@@ -76,6 +76,28 @@ export interface ApiTripCounts {
 
 export type ApiTripShell = ApiTrip & { counts: ApiTripCounts };
 
+export interface ApiPaginated<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface ApiTripPhoto {
+  id: string;
+  url: string;
+  caption: string | null;
+  createAt: string;
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
 export interface ApiActivity {
   id: string;
   tripId: string;

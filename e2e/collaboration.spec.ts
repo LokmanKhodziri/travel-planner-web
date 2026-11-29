@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const password = "E2ePassword123!";
+const photoUrl =
+  "https://upload.wikimedia.org/wikipedia/commons/6/6c/Eagle_square_at_Kuah_Langkawi.jpg";
 
 function uniqueEmail(prefix: string) {
   return `${prefix}+${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
@@ -52,6 +54,17 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   expect(ownerCalendar.headers()["content-type"]).toContain("text/calendar");
   expect(await ownerCalendar.text()).toContain("BEGIN:VCALENDAR");
 
+  const photoResponse = await page.request.post(
+    `${API_URL}/api/trips/${trip.id}/photos`,
+    { data: { url: photoUrl, caption: "E2E photo" } },
+  );
+  expect(photoResponse.ok()).toBeTruthy();
+  await page.getByRole("tab", { name: "Photos" }).click();
+  await expect(page.getByText("E2E photo")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Choose photo/ }),
+  ).toBeVisible();
+
   // Sign the viewer up in an isolated browser context.
   const viewerContext = await browser.newContext();
   const viewerPage = await viewerContext.newPage();
@@ -84,6 +97,17 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   );
   expect(viewerCalendar.status()).toBe(200);
   expect(await viewerCalendar.text()).toContain("BEGIN:VCALENDAR");
+
+  await viewerPage.getByRole("tab", { name: "Photos" }).click();
+  await expect(viewerPage.getByText("E2E photo")).toBeVisible();
+  await expect(
+    viewerPage.getByRole("button", { name: /Choose photo/ }),
+  ).toHaveCount(0);
+  const viewerPhotoAttempt = await viewerContext.request.post(
+    `${API_URL}/api/trips/${trip.id}/photos`,
+    { data: { url: photoUrl, caption: "Viewer photo" } },
+  );
+  expect(viewerPhotoAttempt.status()).toBe(404);
 
   // Owner promotes the viewer to editor.
   const roleSelect = page.locator('select[aria-label^="Role for"]').first();
