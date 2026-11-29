@@ -33,6 +33,20 @@ export interface ApiLocation {
   updateAt: string | null;
 }
 
+export type TripRole = "OWNER" | "EDITOR" | "VIEWER";
+
+export interface ApiTripMember {
+  id: string;
+  role: TripRole;
+  createAt: string;
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
 export interface ApiTrip {
   id: string;
   title: string;
@@ -47,6 +61,7 @@ export interface ApiTrip {
   destinationLat?: number | null;
   destinationLng?: number | null;
   travelers?: string[];
+  role?: TripRole | null;
   createAt: string;
   updateAt: string | null;
   locations?: ApiLocation[];

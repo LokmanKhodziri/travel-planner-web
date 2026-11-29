@@ -16,6 +16,7 @@ import ItineraryActivities from "./itinerary-activities";
 import TripExpensesPanel from "./trip-expenses-panel";
 import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
+import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
@@ -51,6 +52,7 @@ export type TripWithLocations = Omit<
 
 interface TripDetailClientProps {
   trip: TripWithLocations;
+  currentUserId: string;
 }
 
 interface OverviewDay {
@@ -116,7 +118,13 @@ function locationsAreNearby(
   return distanceM < 150;
 }
 
-export default function TripDetailClient({ trip }: TripDetailClientProps) {
+export default function TripDetailClient({
+  trip,
+  currentUserId,
+}: TripDetailClientProps) {
+  const role = trip.role ?? "OWNER";
+  const canEdit = role !== "VIEWER";
+  const isOwner = role === "OWNER";
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("overview");
   const [tripLocations, setTripLocations] = useState(trip.locations);
@@ -126,19 +134,21 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    const validTabs = [
-      "overview",
-      "itinerary",
-      "activities",
-      "expenses",
-      "prayer",
-      "nearby",
-      "map",
-    ];
+    const validTabs = canEdit
+      ? [
+          "overview",
+          "itinerary",
+          "activities",
+          "expenses",
+          "prayer",
+          "nearby",
+          "map",
+        ]
+      : ["overview", "itinerary", "prayer", "nearby", "map"];
     if (tab && validTabs.includes(tab)) {
       setActiveTab(tab);
     }
-  }, [searchParams]);
+  }, [searchParams, canEdit]);
 
   const handleLocationAdded = (location: ApiLocation) => {
     setTripLocations((prev) => {
@@ -312,6 +322,17 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
           <h1 className='mb-2 break-words text-2xl font-extrabold text-gray-800 sm:text-3xl'>
             {trip.title}
           </h1>
+          {role !== "OWNER" && (
+            <span
+              className={`mb-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                role === "EDITOR"
+                  ? "border-blue-200 bg-blue-50 text-blue-800"
+                  : "border-gray-200 bg-gray-50 text-gray-700"
+              }`}
+            >
+              {role === "EDITOR" ? "Editor access" : "View only"}
+            </span>
+          )}
           <div className='flex flex-col items-center gap-2 text-gray-600 md:flex-row'>
             <Calendar className='h-5 w-5 shrink-0 text-gray-500' />
             <span className='text-base sm:text-lg'>
@@ -319,24 +340,38 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
             </span>
           </div>
         </div>
-        <div className='grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:flex sm:items-center sm:justify-end'>
-          <Button asChild className='w-full sm:w-auto'>
-            <Link href={`/trips/${trip.id}/itinerary/new`}>
-              <Plus className='mr-1.5 h-5 w-5 sm:mr-2' />
-              Add Location
-            </Link>
-          </Button>
-          <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
-          <div className='sm:hidden'>
-            <DeleteTripButton
-              tripId={trip.id}
-              tripTitle={trip.title}
-              variant='icon'
-            />
-          </div>
-          <div className='hidden sm:block'>
-            <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
-          </div>
+        <div className='flex flex-wrap items-center justify-center gap-2 md:justify-end'>
+          {canEdit && (
+            <Button asChild className='w-full sm:w-auto'>
+              <Link href={`/trips/${trip.id}/itinerary/new`}>
+                <Plus className='mr-1.5 h-5 w-5 sm:mr-2' />
+                Add Location
+              </Link>
+            </Button>
+          )}
+          <TripMembersButton
+            tripId={trip.id}
+            tripTitle={trip.title}
+            role={role}
+            currentUserId={currentUserId}
+          />
+          {isOwner && (
+            <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
+          )}
+          {isOwner && (
+            <>
+              <div className='sm:hidden'>
+                <DeleteTripButton
+                  tripId={trip.id}
+                  tripTitle={trip.title}
+                  variant='icon'
+                />
+              </div>
+              <div className='hidden sm:block'>
+                <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -356,18 +391,22 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
             >
               Locations
             </TabsTrigger>
-            <TabsTrigger
-              value='activities'
-              className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
-            >
-              Planner
-            </TabsTrigger>
-            <TabsTrigger
-              value='expenses'
-              className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
-            >
-              Expenses
-            </TabsTrigger>
+            {canEdit && (
+              <>
+                <TabsTrigger
+                  value='activities'
+                  className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
+                >
+                  Planner
+                </TabsTrigger>
+                <TabsTrigger
+                  value='expenses'
+                  className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
+                >
+                  Expenses
+                </TabsTrigger>
+              </>
+            )}
             <TabsTrigger
               value='prayer'
               className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
@@ -441,13 +480,15 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
                       activities.
                     </p>
                   </div>
-                  <Button
-                    type='button'
-                    size='sm'
-                    onClick={() => setActiveTab("activities")}
-                  >
-                    Open Planner
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      type='button'
+                      size='sm'
+                      onClick={() => setActiveTab("activities")}
+                    >
+                      Open Planner
+                    </Button>
+                  )}
                 </div>
 
                 <div className='mt-4 grid gap-3 sm:grid-cols-2'>
@@ -516,27 +557,32 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
                   <h2 className='text-xl text-gray-500 mb-4'>
                     No locations added yet.
                   </h2>
-                  <Button asChild>
-                    <Link href={`/trips/${trip.id}/itinerary/new`}>
-                      <Plus className='mr-2 h-5 w-5' />
-                      Add Your First Location
-                    </Link>
-                  </Button>
+                  {canEdit && (
+                    <Button asChild>
+                      <Link href={`/trips/${trip.id}/itinerary/new`}>
+                        <Plus className='mr-2 h-5 w-5' />
+                        Add Your First Location
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <>
                   <div className='flex justify-between items-center'>
                     <h2 className='text-xl font-semibold'>Full Itinerary</h2>
-                    <Button asChild size='sm'>
-                      <Link href={`/trips/${trip.id}/itinerary/new`}>
-                        <Plus className='mr-2 h-4 w-4' />
-                        Add Location
-                      </Link>
-                    </Button>
+                    {canEdit && (
+                      <Button asChild size='sm'>
+                        <Link href={`/trips/${trip.id}/itinerary/new`}>
+                          <Plus className='mr-2 h-4 w-4' />
+                          Add Location
+                        </Link>
+                      </Button>
+                    )}
                   </div>
                   <div className='content-well mt-4'>
                     <SortableItinerary
                       tripId={trip.id}
+                      readOnly={!canEdit}
                       locations={tripLocations.map((loc) => ({
                         id: loc.id,
                         locationTitle: loc.locationTitle,
@@ -553,39 +599,43 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
               )}
             </div>
           </TabsContent>
-          <TabsContent value='activities' className='mt-0'>
-            <div className='-mx-3 sm:-mx-4 md:-mx-6'>
-            <ItineraryActivities
-              tripId={trip.id}
-              startDate={trip.startDate.toISOString()}
-              endDate={trip.endDate.toISOString()}
-              locations={tripLocations.map((loc) => ({
-                id: loc.id,
-                locationTitle: loc.locationTitle,
-                latitude: loc.latitude,
-                longitude: loc.longitude,
-                order: loc.order,
-              }))}
-              hasLocations={hasLocations}
-              onLocationAdded={handleLocationAdded}
-            />
-            </div>
-          </TabsContent>
-          <TabsContent value='expenses'>
-            <TripExpensesPanel
-              tripId={trip.id}
-              startDate={trip.startDate.toISOString()}
-              endDate={trip.endDate.toISOString()}
-              travelers={travelers}
-              onTravelersChange={setTravelers}
-              activities={tripActivities.map((activity) => ({
-                id: activity.id,
-                title: activity.title,
-                startTime: activity.startTime,
-                endTime: activity.endTime,
-              }))}
-            />
-          </TabsContent>
+          {canEdit && (
+            <TabsContent value='activities' className='mt-0'>
+              <div className='-mx-3 sm:-mx-4 md:-mx-6'>
+              <ItineraryActivities
+                tripId={trip.id}
+                startDate={trip.startDate.toISOString()}
+                endDate={trip.endDate.toISOString()}
+                locations={tripLocations.map((loc) => ({
+                  id: loc.id,
+                  locationTitle: loc.locationTitle,
+                  latitude: loc.latitude,
+                  longitude: loc.longitude,
+                  order: loc.order,
+                }))}
+                hasLocations={hasLocations}
+                onLocationAdded={handleLocationAdded}
+              />
+              </div>
+            </TabsContent>
+          )}
+          {canEdit && (
+            <TabsContent value='expenses'>
+              <TripExpensesPanel
+                tripId={trip.id}
+                startDate={trip.startDate.toISOString()}
+                endDate={trip.endDate.toISOString()}
+                travelers={travelers}
+                onTravelersChange={setTravelers}
+                activities={tripActivities.map((activity) => ({
+                  id: activity.id,
+                  title: activity.title,
+                  startTime: activity.startTime,
+                  endTime: activity.endTime,
+                }))}
+              />
+            </TabsContent>
+          )}
           <TabsContent value='prayer'>
             <PrayerTimesPanel
               tripId={trip.id}

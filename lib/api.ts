@@ -18,6 +18,7 @@ import type {
   GuestSuggestion,
   PlaceTrustSummary,
   TravelMode,
+  ApiTripMember,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -193,6 +194,30 @@ export const api = {
   getTripShare: (id: string) =>
     fetchApi<{ enabled: boolean; token: string | null }>(
       `/api/trips/${id}/share`,
+    ),
+  getTripMembers: (id: string) =>
+    fetchApi<ApiTripMember[]>(`/api/trips/${id}/members`),
+  addTripMember: (
+    id: string,
+    body: { email: string; role: "EDITOR" | "VIEWER" },
+  ) =>
+    fetchApi<ApiTripMember>(`/api/trips/${id}/members`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateTripMember: (
+    id: string,
+    memberId: string,
+    role: "EDITOR" | "VIEWER",
+  ) =>
+    fetchApi<ApiTripMember>(
+      `/api/trips/${id}/members/${encodeURIComponent(memberId)}`,
+      { method: "PATCH", body: JSON.stringify({ role }) },
+    ),
+  removeTripMember: (id: string, memberId: string) =>
+    fetchApi<{ success: boolean }>(
+      `/api/trips/${id}/members/${encodeURIComponent(memberId)}`,
+      { method: "DELETE" },
     ),
   enableTripShare: (id: string) =>
     fetchApi<{ enabled: true; token: string }>(`/api/trips/${id}/share`, {

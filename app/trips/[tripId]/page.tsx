@@ -55,5 +55,7 @@ export default async function TripDetailPage({
     })),
   } as TripWithLocations;
 
-  return <TripDetailClient trip={tripWithDates} />;
+  return (
+    <TripDetailClient trip={tripWithDates} currentUserId={session.id} />
+  );
 }
