@@ -1,10 +1,21 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     root: path.join(__dirname),
+  },
+  async rewrites() {
+    if (!apiProxyTarget) return [];
+    return [
+      {
+        source: "/backend/:path*",
+        destination: `${apiProxyTarget}/:path*`,
+      },
+    ];
   },
   images: {
     remotePatterns: [
