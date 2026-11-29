@@ -52,7 +52,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
 
   const navLinkClass = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`)
-      ? "font-semibold text-sky-600"
+      ? "font-semibold text-sky-700"
       : "text-slate-900 hover:text-sky-500";
 
   return (
@@ -71,7 +71,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
             <span
               className={`text-xl font-bold md:text-2xl ${
                 pathname === "/dashboard"
-                  ? "text-sky-600"
+                  ? "text-sky-700"
                   : "text-gray-800"
               }`}
             >
