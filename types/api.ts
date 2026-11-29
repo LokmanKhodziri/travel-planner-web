@@ -279,6 +279,20 @@ export interface ActivityRecommendationsResponse {
 
 export type TravelMode = "walking" | "driving" | "transit";
 
+export type ApiJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
+
+export interface ApiJob<T = unknown> {
+  id: string;
+  type: "ACTIVITY_RECOMMENDATIONS";
+  status: ApiJobStatus;
+  result: T | null;
+  error: string | null;
+  attempts: number;
+  createAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
 export interface ActivityTravelTimeSegment {
   fromActivityId: string;
   fromTitle: string;
