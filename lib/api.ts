@@ -20,6 +20,7 @@ import type {
   TravelMode,
   ApiTripMember,
   ApiJob,
+  ApiTripShell,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -179,6 +180,8 @@ export const api = {
     fetchApi<ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }>(
       `/api/trips/${id}`,
     ),
+  getTripShell: (id: string) =>
+    fetchApi<ApiTripShell>(`/api/trips/${id}/shell`),
   createTrip: (body: {
     title: string;
     description: string;
