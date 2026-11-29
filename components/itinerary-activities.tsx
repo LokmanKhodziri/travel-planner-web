@@ -332,22 +332,55 @@ export default function ItineraryActivities({
     setRecommendationTimes({});
   }, [firstPlannerDate, tripId]);
 
+  const loadRecommendations = useCallback(
+    async (options?: { exclude?: string[]; extended?: boolean }) => {
+      const { jobId } = await api.enqueueRecommendations(tripId, options);
+      const deadline = Date.now() + 30_000;
+
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const job = await api.getJob<ActivityRecommendationsResponse>(jobId);
+        if (job.status === "SUCCEEDED" && job.result) return job.result;
+        if (job.status === "FAILED") {
+          throw new Error(
+            job.error ?? "Recommendations could not be generated",
+          );
+        }
+      }
+
+      throw new Error(
+        "Recommendations are taking longer than expected. Please try again.",
+      );
+    },
+    [tripId],
+  );
+
   useEffect(() => {
     if (!hasLocations) return;
 
+    let cancelled = false;
     setRecommendationsLoading(true);
-    api
-      .getActivityRecommendations(tripId)
-      .then(setRecommendations)
-      .catch((err) =>
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load activity recommendations",
-        ),
-      )
-      .finally(() => setRecommendationsLoading(false));
-  }, [tripId, hasLocations]);
+    loadRecommendations()
+      .then((result) => {
+        if (!cancelled) setRecommendations(result);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load activity recommendations",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRecommendationsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLocations, loadRecommendations]);
 
   async function handleRefreshRecommendations() {
     if (!hasLocations || recommendationsRefreshing) return;
@@ -367,7 +400,7 @@ export default function ItineraryActivities({
     setError(null);
 
     try {
-      const refreshed = await api.getActivityRecommendations(tripId, 5000, {
+      const refreshed = await loadRecommendations({
         exclude,
         extended: nextRefreshCount % 2 === 1,
       });

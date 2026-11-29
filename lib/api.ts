@@ -19,6 +19,7 @@ import type {
   PlaceTrustSummary,
   TravelMode,
   ApiTripMember,
+  ApiJob,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -403,6 +404,19 @@ export const api = {
       `/api/trips/${tripId}/activity-recommendations?${params.toString()}`,
     );
   },
+  enqueueRecommendations: (
+    tripId: string,
+    options?: { radius?: number; exclude?: string[]; extended?: boolean },
+  ) =>
+    fetchApi<{ jobId: string; status: string; pollUrl: string }>(
+      `/api/trips/${tripId}/enrichment/recommendations`,
+      {
+        method: "POST",
+        body: JSON.stringify(options ?? {}),
+      },
+    ),
+  getJob: <T>(jobId: string) =>
+    fetchApi<ApiJob<T>>(`/api/jobs/${encodeURIComponent(jobId)}`),
   searchPlaces: (input: string) =>
     fetchApi<PlaceSuggestion[]>(
       `/api/places/search?input=${encodeURIComponent(input)}`,
