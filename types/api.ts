@@ -79,6 +79,7 @@ export interface ApiActivity {
   startTime: string;
   endTime: string;
   order: number;
+  version: number;
   createAt: string;
   updateAt: string | null;
   syncedLocation?: ApiLocation | null;

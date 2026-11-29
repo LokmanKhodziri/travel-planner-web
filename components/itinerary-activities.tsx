@@ -12,7 +12,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type {
   ActivityRecommendationsResponse,
   ActivityTravelTimeSegment,
@@ -71,6 +71,10 @@ import {
 } from "lucide-react";
 
 type PlannerView = "timeline" | "discover" | "places";
+
+function isConflictError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
+}
 
 interface ItineraryActivitiesProps {
   tripId: string;
@@ -763,11 +767,15 @@ export default function ItineraryActivities({
         return;
       }
 
+      const versionById = new Map(
+        activities.map((activity) => [activity.id, activity.version]),
+      );
       const updatedActivities = await Promise.all(
         updates.map((update) =>
           api.updateActivity(tripId, update.activityId, {
             startTime: update.startTime,
             endTime: update.endTime,
+            version: versionById.get(update.activityId) ?? 0,
           }),
         ),
       );
@@ -785,6 +793,13 @@ export default function ItineraryActivities({
         `Reordered ${ordered.length} activities and updated times with ${travelModeLabel(travelMode).toLowerCase()} gaps.`,
       );
     } catch (err) {
+      if (isConflictError(err)) {
+        loadActivities();
+        setScheduleNotice(
+          "Someone else changed these activities. Loaded the latest version.",
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to reorder activities",
       );
@@ -1027,6 +1042,7 @@ export default function ItineraryActivities({
         startTime: start.toISOString(),
         endTime: end.toISOString(),
         address: values.address || undefined,
+        version: editingActivity.version,
       });
       setActivities((prev) =>
         prev
@@ -1036,6 +1052,14 @@ export default function ItineraryActivities({
       setEditingActivity(null);
       setScheduleNotice(`Updated "${updated.title}".`);
     } catch (err) {
+      if (isConflictError(err)) {
+        setEditingActivity(null);
+        loadActivities();
+        setScheduleNotice(
+          "Someone else changed this activity. Loaded the latest version.",
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to update activity",
       );
@@ -1098,11 +1122,15 @@ export default function ItineraryActivities({
     setScheduleNotice(null);
 
     try {
+      const versionById = new Map(
+        activities.map((activity) => [activity.id, activity.version]),
+      );
       const updatedActivities = await Promise.all(
         updates.map((update) =>
           api.updateActivity(tripId, update.activityId, {
             startTime: update.startTime,
             endTime: update.endTime,
+            version: versionById.get(update.activityId) ?? 0,
           }),
         ),
       );
@@ -1119,6 +1147,13 @@ export default function ItineraryActivities({
         `Updated ${updates.length} activit${updates.length === 1 ? "y" : "ies"} that needed more travel time. Free-time gaps were kept.`,
       );
     } catch (err) {
+      if (isConflictError(err)) {
+        loadActivities();
+        setScheduleNotice(
+          "Someone else changed these activities. Loaded the latest version.",
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to adjust schedule",
       );
@@ -1149,6 +1184,7 @@ export default function ItineraryActivities({
       const updated = await api.updateActivity(tripId, activity.id, {
         startTime: start.toISOString(),
         endTime: end.toISOString(),
+        version: activity.version,
       });
       setActivities((prev) =>
         [...prev.filter((item) => item.id !== activity.id), updated].sort(
@@ -1157,6 +1193,13 @@ export default function ItineraryActivities({
       );
       handleAssignDay(targetDateKey);
     } catch (err) {
+      if (isConflictError(err)) {
+        loadActivities();
+        setScheduleNotice(
+          "Someone else changed this activity. Loaded the latest version.",
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to move activity",
       );

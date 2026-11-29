@@ -75,9 +75,25 @@ export async function fetchApi<T>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as { error?: string }).error ?? "Request failed");
+    throw new ApiError(
+      (err as { error?: string }).error ?? "Request failed",
+      res.status,
+      err,
+    );
   }
   return res.json() as Promise<T>;
+}
+
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+
+  constructor(message: string, status: number, body: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
 }
 
 export const api = {
@@ -427,6 +443,7 @@ export const api = {
       address?: string;
       latitude?: number;
       longitude?: number;
+      version: number;
     },
   ) =>
     fetchApi<ApiActivity>(`/api/trips/${tripId}/activities/${activityId}`, {
