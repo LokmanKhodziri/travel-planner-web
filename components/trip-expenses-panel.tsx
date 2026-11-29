@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import {
+  enqueueMutation,
+  isNetworkError,
+  newOfflineId,
+  OFFLINE_ID_PREFIX,
+} from "@/lib/offline-mutations";
 import { saveExpenses } from "@/lib/offline-pack";
 import { computeSettlement } from "@/lib/expense-settlement";
 import type {
@@ -79,6 +85,7 @@ export default function TripExpensesPanel({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("MYR");
@@ -133,7 +140,7 @@ export default function TripExpensesPanel({
     [activities, activityId],
   );
 
-  useEffect(() => {
+  const loadExpenses = useCallback(() => {
     setLoading(true);
     api
       .getExpenses(tripId)
@@ -143,6 +150,16 @@ export default function TripExpensesPanel({
       )
       .finally(() => setLoading(false));
   }, [tripId]);
+
+  useEffect(() => {
+    loadExpenses();
+  }, [loadExpenses]);
+
+  useEffect(() => {
+    const onSynced = () => loadExpenses();
+    window.addEventListener("musafir:offline-synced", onSynced);
+    return () => window.removeEventListener("musafir:offline-synced", onSynced);
+  }, [loadExpenses]);
 
   useEffect(() => {
     if (loading) return;
@@ -357,6 +374,17 @@ export default function TripExpensesPanel({
     setDateTouched(false);
   }
 
+  function resetExpenseForm() {
+    setTitle("");
+    setAmount("");
+    setNotes("");
+    setActivityId("");
+    setPaidBy("");
+    setSplitBetween([]);
+    setSplitTouched(false);
+    setDateTouched(false);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const parsedAmount = Number(amount);
@@ -373,28 +401,71 @@ export default function TripExpensesPanel({
 
     setSubmitting(true);
     setError(null);
+
+    const clientId = newOfflineId();
+    const expenseDateIso = new Date(`${expenseDate}T12:00:00`).toISOString();
+    const linkedActivityId =
+      activityId && !activityId.startsWith(OFFLINE_ID_PREFIX)
+        ? activityId
+        : undefined;
+
     try {
       const created = await api.createExpense(tripId, {
         title: title.trim(),
         amount: parsedAmount,
         currency,
         category,
-        expenseDate: new Date(`${expenseDate}T12:00:00`).toISOString(),
+        expenseDate: expenseDateIso,
         notes: notes.trim() || undefined,
-        activityId: activityId || undefined,
+        activityId: linkedActivityId,
         paidBy: paidBy || undefined,
         splitBetween: chosenSplit,
+        clientId,
       });
       setExpenses((prev) => [created, ...prev]);
-      setTitle("");
-      setAmount("");
-      setNotes("");
-      setActivityId("");
-      setPaidBy("");
-      setSplitBetween([]);
-      setSplitTouched(false);
-      setDateTouched(false);
+      resetExpenseForm();
+      setOfflineNotice(null);
     } catch (err) {
+      if (isNetworkError(err)) {
+        const pending: ApiExpense = {
+          id: clientId,
+          tripId,
+          title: title.trim(),
+          amount: parsedAmount,
+          currency,
+          category,
+          expenseDate: expenseDateIso,
+          notes: notes.trim() || null,
+          activityId: linkedActivityId ?? null,
+          paidBy: paidBy || null,
+          splitBetween: chosenSplit,
+          clientId,
+          createAt: new Date().toISOString(),
+          updateAt: null,
+        };
+        setExpenses((prev) => [pending, ...prev]);
+        enqueueMutation({
+          kind: "expense.create",
+          tripId,
+          payload: {
+            clientId,
+            title: pending.title,
+            amount: pending.amount,
+            currency,
+            category,
+            expenseDate: expenseDateIso,
+            notes: notes.trim() || undefined,
+            activityId: linkedActivityId,
+            paidBy: paidBy || null,
+            splitBetween: chosenSplit,
+          },
+        });
+        resetExpenseForm();
+        setOfflineNotice(
+          "Saved on this device. It will sync when you reconnect.",
+        );
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to add expense");
     } finally {
       setSubmitting(false);
@@ -409,6 +480,18 @@ export default function TripExpensesPanel({
       await api.deleteExpense(tripId, expense.id);
       setExpenses((prev) => prev.filter((item) => item.id !== expense.id));
     } catch (err) {
+      if (isNetworkError(err)) {
+        setExpenses((prev) => prev.filter((item) => item.id !== expense.id));
+        enqueueMutation({
+          kind: "expense.delete",
+          tripId,
+          expenseId: expense.id,
+        });
+        setOfflineNotice(
+          "Removed on this device. It will sync when you reconnect.",
+        );
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to delete expense");
     }
   }
@@ -853,6 +936,11 @@ export default function TripExpensesPanel({
           </label>
         </div>
         {error && <p className='text-sm text-red-600'>{error}</p>}
+        {offlineNotice && (
+          <p className='text-sm text-blue-700' role='status'>
+            {offlineNotice}
+          </p>
+        )}
         <Button type='submit' disabled={submitting} className='w-full sm:w-auto'>
           {submitting ? "Saving..." : "Add expense"}
         </Button>

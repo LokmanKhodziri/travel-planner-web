@@ -13,6 +13,12 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { api, ApiError } from "@/lib/api";
+import {
+  enqueueMutation,
+  isNetworkError,
+  newOfflineId,
+  OFFLINE_ID_PREFIX,
+} from "@/lib/offline-mutations";
 import type {
   ActivityRecommendationsResponse,
   ActivityTravelTimeSegment,
@@ -328,6 +334,12 @@ export default function ItineraryActivities({
   }, [loadActivities]);
 
   useEffect(() => {
+    const onSynced = () => loadActivities();
+    window.addEventListener("musafir:offline-synced", onSynced);
+    return () => window.removeEventListener("musafir:offline-synced", onSynced);
+  }, [loadActivities]);
+
+  useEffect(() => {
     setSelectedDate(firstPlannerDate);
     setRecommendationTimes({});
   }, [firstPlannerDate, tripId]);
@@ -572,16 +584,54 @@ export default function ItineraryActivities({
     latitude?: number;
     longitude?: number;
   }) {
-    const created = await api.createActivity(tripId, body);
-    setActivities((prev) =>
-      [...prev, created].sort((a, b) =>
-        a.startTime.localeCompare(b.startTime),
-      ),
-    );
-    if (created.syncedLocation) {
-      onLocationAdded?.(created.syncedLocation);
+    const clientId = newOfflineId();
+    try {
+      const created = await api.createActivity(tripId, { ...body, clientId });
+      setActivities((prev) =>
+        [...prev, created].sort((a, b) =>
+          a.startTime.localeCompare(b.startTime),
+        ),
+      );
+      if (created.syncedLocation) {
+        onLocationAdded?.(created.syncedLocation);
+      }
+      return created;
+    } catch (err) {
+      if (isNetworkError(err)) {
+        const now = new Date().toISOString();
+        const pending: ApiActivity = {
+          id: clientId,
+          tripId,
+          title: body.title,
+          description: body.description ?? null,
+          address: body.address ?? null,
+          latitude: body.latitude ?? null,
+          longitude: body.longitude ?? null,
+          startTime: body.startTime,
+          endTime: body.endTime,
+          order: activities.length,
+          version: 0,
+          clientId,
+          createAt: now,
+          updateAt: null,
+        };
+        setActivities((prev) =>
+          [...prev, pending].sort((a, b) =>
+            a.startTime.localeCompare(b.startTime),
+          ),
+        );
+        enqueueMutation({
+          kind: "activity.create",
+          tripId,
+          payload: { ...body, clientId },
+        });
+        setScheduleNotice(
+          "Saved on this device. It will sync when you reconnect.",
+        );
+        return pending;
+      }
+      throw err;
     }
-    return created;
   }
 
   async function handleAddActivitySave(values: {
@@ -606,7 +656,7 @@ export default function ItineraryActivities({
     setSubmitting(true);
     setError(null);
     try {
-      await createActivity({
+      const created = await createActivity({
         title: values.title,
         description: values.description,
         address: values.address,
@@ -618,7 +668,9 @@ export default function ItineraryActivities({
       setShowAddActivityDialog(false);
       setPlannerView("timeline");
       setScheduleNotice(
-        `Added "${values.title}" to ${selectedDay?.label ?? "your day"}.`,
+        created?.id.startsWith(OFFLINE_ID_PREFIX)
+          ? "Saved on this device. It will sync when you reconnect."
+          : `Added "${values.title}" to ${selectedDay?.label ?? "your day"}.`,
       );
     } catch (err) {
       setError(
@@ -735,7 +787,10 @@ export default function ItineraryActivities({
         startTime: start.toISOString(),
         endTime: end.toISOString(),
       });
-      if (!created.syncedLocation) {
+      if (
+        !created.syncedLocation &&
+        !created.id.startsWith(OFFLINE_ID_PREFIX)
+      ) {
         await syncActivityToTripLocation({
           title: place.name,
           address: place.address || undefined,
@@ -1085,6 +1140,42 @@ export default function ItineraryActivities({
       setEditingActivity(null);
       setScheduleNotice(`Updated "${updated.title}".`);
     } catch (err) {
+      if (isNetworkError(err)) {
+        const offlineUpdated: ApiActivity = {
+          ...editingActivity,
+          title: values.title,
+          description: values.description || null,
+          address: values.address || null,
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+          updateAt: new Date().toISOString(),
+        };
+        setActivities((prev) =>
+          prev
+            .map((activity) =>
+              activity.id === editingActivity.id ? offlineUpdated : activity,
+            )
+            .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+        );
+        enqueueMutation({
+          kind: "activity.update",
+          tripId,
+          activityId: editingActivity.id,
+          payload: {
+            version: editingActivity.version,
+            title: values.title,
+            description: values.description || undefined,
+            address: values.address || undefined,
+            startTime: start.toISOString(),
+            endTime: end.toISOString(),
+          },
+        });
+        setEditingActivity(null);
+        setScheduleNotice(
+          "Saved on this device. It will sync when you reconnect.",
+        );
+        return;
+      }
       if (isConflictError(err)) {
         setEditingActivity(null);
         loadActivities();
@@ -1107,12 +1198,39 @@ export default function ItineraryActivities({
     );
     if (!confirmed) return;
 
+    if (activityId.startsWith(OFFLINE_ID_PREFIX)) {
+      setActivities((prev) =>
+        prev.filter((activity) => activity.id !== activityId),
+      );
+      enqueueMutation({
+        kind: "activity.delete",
+        tripId,
+        activityId,
+      });
+      setScheduleNotice("Removed on this device.");
+      return;
+    }
+
     try {
       await api.deleteActivity(tripId, activityId);
       setActivities((prev) =>
         prev.filter((activity) => activity.id !== activityId),
       );
     } catch (err) {
+      if (isNetworkError(err)) {
+        setActivities((prev) =>
+          prev.filter((activity) => activity.id !== activityId),
+        );
+        enqueueMutation({
+          kind: "activity.delete",
+          tripId,
+          activityId,
+        });
+        setScheduleNotice(
+          "Removed on this device. It will sync when you reconnect.",
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Failed to delete activity",
       );

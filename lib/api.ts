@@ -436,6 +436,7 @@ export const api = {
       address?: string;
       latitude?: number;
       longitude?: number;
+      clientId?: string;
     },
   ) =>
     fetchApi<ApiActivity>(`/api/trips/${tripId}/activities`, {
@@ -498,6 +499,7 @@ export const api = {
       activityId?: string;
       paidBy?: string | null;
       splitBetween?: string[];
+      clientId?: string;
     },
   ) =>
     fetchApi<ApiExpense>(`/api/trips/${tripId}/expenses`, {
