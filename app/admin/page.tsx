@@ -224,7 +224,87 @@ function PlacesSection({ data }: { data: AdminPlacesResponse }) {
   );
 }
 
-export default async function AdminPage() {
+interface Paginated<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+function pageParam(value: string | string[] | undefined): number {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 1;
+}
+
+function asParams(
+  input: Record<string, string | string[] | undefined>,
+): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) params[key] = first;
+  }
+  return params;
+}
+
+function Pager({
+  section,
+  page,
+  totalPages,
+  total,
+  params,
+}: {
+  section: string;
+  page: number;
+  totalPages: number;
+  total: number;
+  params: Record<string, string>;
+}) {
+  const hrefFor = (nextPage: number) => {
+    const next = new URLSearchParams(params);
+    if (nextPage <= 1) next.delete(`${section}Page`);
+    else next.set(`${section}Page`, String(nextPage));
+    const query = next.toString();
+    return `/admin${query ? `?${query}` : ""}#${section}`;
+  };
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4 text-sm">
+      <span className="text-gray-500">
+        {total} total{totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}
+      </span>
+      {totalPages > 1 && (
+        <div className="flex items-center gap-3">
+          {page > 1 ? (
+            <Link href={hrefFor(page - 1)} className="text-blue-600 hover:underline">
+              ← Previous
+            </Link>
+          ) : (
+            <span className="text-gray-300">← Previous</span>
+          )}
+          {page < totalPages ? (
+            <Link href={hrefFor(page + 1)} className="text-blue-600 hover:underline">
+              Next →
+            </Link>
+          ) : (
+            <span className="text-gray-300">Next →</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ADMIN_PAGE_SIZE = 10;
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
 
   if (!session) {
@@ -251,11 +331,23 @@ export default async function AdminPage() {
     );
   }
 
+  const rawParams = await searchParams;
+  const params = asParams(rawParams);
+  const usersPage = pageParam(rawParams.usersPage);
+  const tripsPage = pageParam(rawParams.tripsPage);
+  const locationsPage = pageParam(rawParams.locationsPage);
+
   const [summary, users, trips, locations, prayerFacilities, halalRestaurants, settings] = await Promise.all([
     fetchApiServer<AdminSummary>("/api/admin/summary"),
-    fetchApiServer<AdminUser[]>("/api/admin/users"),
-    fetchApiServer<AdminTrip[]>("/api/admin/trips"),
-    fetchApiServer<AdminLocation[]>("/api/admin/locations"),
+    fetchApiServer<Paginated<AdminUser>>(
+      `/api/admin/users?page=${usersPage}&limit=${ADMIN_PAGE_SIZE}`,
+    ),
+    fetchApiServer<Paginated<AdminTrip>>(
+      `/api/admin/trips?page=${tripsPage}&limit=${ADMIN_PAGE_SIZE}`,
+    ),
+    fetchApiServer<Paginated<AdminLocation>>(
+      `/api/admin/locations?page=${locationsPage}&limit=${ADMIN_PAGE_SIZE}`,
+    ),
     fetchApiServer<AdminPlacesResponse>("/api/admin/prayer-facilities"),
     fetchApiServer<AdminPlacesResponse>("/api/admin/halal-restaurants"),
     fetchApiServer<AdminSettings>("/api/admin/settings"),
@@ -302,7 +394,7 @@ export default async function AdminPage() {
 
           <Section id="users" title="👥 Users" description="Recent registered users and their platform activity.">
             <div className="space-y-4">
-              {users.map((user) => (
+              {users.items.map((user) => (
                 <div key={user.id} className="rounded-lg border border-gray-100 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -320,11 +412,18 @@ export default async function AdminPage() {
                 </div>
               ))}
             </div>
+            <Pager
+              section="users"
+              page={users.page}
+              totalPages={users.totalPages}
+              total={users.total}
+              params={params}
+            />
           </Section>
 
           <Section id="trips" title="🧳 Trips" description="Recent trips created by users.">
             <div className="space-y-4">
-              {trips.map((trip) => (
+              {trips.items.map((trip) => (
                 <div key={trip.id} className="rounded-lg border border-gray-100 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -344,6 +443,13 @@ export default async function AdminPage() {
                 </div>
               ))}
             </div>
+            <Pager
+              section="trips"
+              page={trips.page}
+              totalPages={trips.totalPages}
+              total={trips.total}
+              params={params}
+            />
           </Section>
 
           <Section id="locations" title="📍 Locations" description="Latest saved destination locations across all trips.">
@@ -359,7 +465,7 @@ export default async function AdminPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {locations.map((location) => (
+                  {locations.items.map((location) => (
                     <tr key={location.id}>
                       <td className="py-3 pr-4 font-medium text-gray-900">{location.locationTitle}</td>
                       <td className="py-3 pr-4 text-gray-600">{location.trip.title}</td>
@@ -376,8 +482,15 @@ export default async function AdminPage() {
                   ))}
                 </tbody>
               </table>
-              {locations.length === 0 && <p className="py-4 text-sm text-gray-500">No locations saved yet.</p>}
+              {locations.items.length === 0 && <p className="py-4 text-sm text-gray-500">No locations saved yet.</p>}
             </div>
+            <Pager
+              section="locations"
+              page={locations.page}
+              totalPages={locations.totalPages}
+              total={locations.total}
+              params={params}
+            />
           </Section>
 
           <Section
