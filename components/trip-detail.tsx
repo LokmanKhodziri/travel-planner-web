@@ -14,6 +14,7 @@ import PrayerTimesPanel from "./prayer-times-panel";
 import NearbyPlacesPanel from "./nearby-places-panel";
 import ItineraryActivities from "./itinerary-activities";
 import TripExpensesPanel from "./trip-expenses-panel";
+import TripPhotosPanel from "./trip-photos-panel";
 import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripMembersButton from "./trip-members-button";
@@ -147,11 +148,12 @@ export default function TripDetailClient({
           "itinerary",
           "activities",
           "expenses",
+          "photos",
           "prayer",
           "nearby",
           "map",
         ]
-      : ["overview", "itinerary", "prayer", "nearby", "map"];
+      : ["overview", "itinerary", "photos", "prayer", "nearby", "map"];
     if (tab && validTabs.includes(tab)) {
       setActiveTab(tab);
     }
@@ -460,6 +462,12 @@ export default function TripDetailClient({
               </>
             )}
             <TabsTrigger
+              value='photos'
+              className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
+            >
+              Photos
+            </TabsTrigger>
+            <TabsTrigger
               value='prayer'
               className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
             >
@@ -699,6 +707,13 @@ export default function TripDetailClient({
               />
             </TabsContent>
           )}
+          <TabsContent value='photos'>
+            <TripPhotosPanel
+              tripId={trip.id}
+              role={role}
+              currentUserId={currentUserId}
+            />
+          </TabsContent>
           <TabsContent value='prayer'>
             <PrayerTimesPanel
               tripId={trip.id}

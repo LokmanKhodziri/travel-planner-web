@@ -21,6 +21,8 @@ import type {
   ApiTripMember,
   ApiJob,
   ApiTripShell,
+  ApiPaginated,
+  ApiTripPhoto,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -184,6 +186,28 @@ export const api = {
     fetchApi<ApiTripShell>(`/api/trips/${id}/shell`),
   getTripCalendarUrl: (id: string) =>
     `${API_URL}/api/trips/${id}/calendar.ics`,
+  getTripPhotos: (tripId: string, page = 1, limit = 24) =>
+    fetchApi<ApiPaginated<ApiTripPhoto>>(
+      `/api/trips/${tripId}/photos?page=${page}&limit=${limit}`,
+    ),
+  addTripPhoto: (
+    tripId: string,
+    body: { url: string; key?: string; caption?: string },
+  ) =>
+    fetchApi<ApiTripPhoto>(`/api/trips/${tripId}/photos`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateTripPhoto: (tripId: string, photoId: string, caption: string | null) =>
+    fetchApi<ApiTripPhoto>(
+      `/api/trips/${tripId}/photos/${encodeURIComponent(photoId)}`,
+      { method: "PATCH", body: JSON.stringify({ caption }) },
+    ),
+  deleteTripPhoto: (tripId: string, photoId: string) =>
+    fetchApi<{ success: boolean }>(
+      `/api/trips/${tripId}/photos/${encodeURIComponent(photoId)}`,
+      { method: "DELETE" },
+    ),
   createTrip: (body: {
     title: string;
     description: string;
