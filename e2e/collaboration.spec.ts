@@ -45,6 +45,12 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await expect(
     page.getByRole("heading", { name: tripTitle, exact: true }),
   ).toBeVisible();
+  const ownerCalendar = await page.request.get(
+    `${API_URL}/api/trips/${trip.id}/calendar.ics`,
+  );
+  expect(ownerCalendar.status()).toBe(200);
+  expect(ownerCalendar.headers()["content-type"]).toContain("text/calendar");
+  expect(await ownerCalendar.text()).toContain("BEGIN:VCALENDAR");
 
   // Sign the viewer up in an isolated browser context.
   const viewerContext = await browser.newContext();
@@ -72,6 +78,12 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   ).toHaveCount(0);
   await expect(viewerPage.getByRole("tab", { name: "Planner" })).toHaveCount(0);
   await expect(viewerPage.getByRole("tab", { name: "Expenses" })).toHaveCount(0);
+
+  const viewerCalendar = await viewerContext.request.get(
+    `${API_URL}/api/trips/${trip.id}/calendar.ics`,
+  );
+  expect(viewerCalendar.status()).toBe(200);
+  expect(await viewerCalendar.text()).toContain("BEGIN:VCALENDAR");
 
   // Owner promotes the viewer to editor.
   const roleSelect = page.locator('select[aria-label^="Role for"]').first();
