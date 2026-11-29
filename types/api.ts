@@ -88,6 +88,7 @@ export interface ApiActivity {
   endTime: string;
   order: number;
   version: number;
+  clientId?: string | null;
   createAt: string;
   updateAt: string | null;
   syncedLocation?: ApiLocation | null;
@@ -113,6 +114,7 @@ export interface ApiExpense {
   activityId: string | null;
   paidBy?: string | null;
   splitBetween?: string[];
+  clientId?: string | null;
   createAt: string;
   updateAt: string | null;
   /** Client-side conversion metadata. */
