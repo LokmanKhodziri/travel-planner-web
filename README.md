@@ -41,7 +41,8 @@ Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEP
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `NEXT_PUBLIC_API_URL` | Yes | Backend API URL (e.g. `http://localhost:4000`) |
+| `NEXT_PUBLIC_API_URL` | Yes | Backend API URL; use `https://your-web/backend` with the same-origin proxy |
+| `API_PROXY_TARGET` | For cross-site deploys | Server-only rewrite target, e.g. `https://api.onrender.com` |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | Only for legacy Google Static Maps trip covers; the Map tab uses MapLibre/OpenFreeMap |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional | Browser Sentry DSN |
 | `SENTRY_DSN` | Optional | Server/edge Sentry DSN |
