@@ -3,7 +3,7 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock, MapPin, Plus } from "lucide-react";
+import { Calendar, CalendarPlus, Clock, MapPin, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
@@ -398,6 +398,15 @@ export default function TripDetailClient({
             role={role}
             currentUserId={currentUserId}
           />
+          <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
+            <a
+              href={api.getTripCalendarUrl(trip.id)}
+              aria-label='Add trip to calendar'
+            >
+              <CalendarPlus className='h-4 w-4' />
+              <span className='hidden sm:inline'>Calendar</span>
+            </a>
+          </Button>
           {isOwner && (
             <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
           )}

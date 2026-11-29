@@ -182,6 +182,8 @@ export const api = {
     ),
   getTripShell: (id: string) =>
     fetchApi<ApiTripShell>(`/api/trips/${id}/shell`),
+  getTripCalendarUrl: (id: string) =>
+    `${API_URL}/api/trips/${id}/calendar.ics`,
   createTrip: (body: {
     title: string;
     description: string;
