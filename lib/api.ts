@@ -81,6 +81,27 @@ export async function fetchApi<T>(
 
 export const api = {
   getMe: () => fetchApi<ApiUser>("/api/auth/me"),
+  uploadImage: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(`${API_URL}/api/uploads/image`, {
+      method: "POST",
+      credentials: "include",
+      body: form,
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw new Error(
+        (error as { error?: string } | null)?.error ?? "Image upload failed",
+      );
+    }
+    return (await response.json()) as {
+      url: string;
+      key: string;
+      size: number;
+      contentType: string;
+    };
+  },
   exportAccountData: () =>
     fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {

@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
       { hostname: "images.unsplash.com" },
       { hostname: "upload.wikimedia.org" },
       { hostname: "commons.wikimedia.org" },
+      { hostname: "**.neon.tech" },
     ],
   },
   async headers() {

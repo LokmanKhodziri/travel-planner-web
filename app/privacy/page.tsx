@@ -70,7 +70,7 @@ export default function PrivacyPage() {
             <li>Geoapify and OpenStreetMap for maps, places, geocoding and place photos.</li>
             <li>Aladhan for prayer times and Hijri dates.</li>
             <li>Wikipedia/Wikimedia for destination photo lookups.</li>
-            <li>UploadThing for user-uploaded images.</li>
+            <li>Neon Object Storage for user-uploaded images.</li>
             <li>Resend for verification and password-reset emails.</li>
             <li>Hosting and analytics providers for operating and improving the service.</li>
           </ul>
