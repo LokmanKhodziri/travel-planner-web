@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Calendar, Clock, MapPin, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Map from "./map";
 import SortableItinerary from "./sortable-itinerary";
@@ -131,6 +131,13 @@ export default function TripDetailClient({
   const [travelers, setTravelers] = useState<string[]>(
     trip.travelers ?? [],
   );
+  const [tripActivities, setTripActivities] = useState<TripActivity[]>(
+    trip.activities ?? [],
+  );
+  const [activitiesLoading, setActivitiesLoading] = useState(
+    !trip.activities,
+  );
+  const [activitiesError, setActivitiesError] = useState<string | null>(null);
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -198,6 +205,43 @@ export default function TripDetailClient({
     };
   }, [trip.id]);
 
+  useEffect(() => {
+    if (trip.activities) return;
+
+    let cancelled = false;
+    setActivitiesLoading(true);
+    setActivitiesError(null);
+
+    api
+      .getActivities(trip.id)
+      .then((list) => {
+        if (cancelled) return;
+        setTripActivities(
+          list.map((activity) => ({
+            ...activity,
+            createAt: new Date(activity.createAt),
+            updateAt: activity.updateAt ? new Date(activity.updateAt) : null,
+          })),
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setActivitiesError(
+            err instanceof Error
+              ? err.message
+              : "Could not load the planner",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setActivitiesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [trip.id, trip.activities]);
+
   const hasLocations = tripLocations.length > 0;
   const tripStartKey = trip.startDate.toISOString().slice(0, 10);
   const tripEndKey = trip.endDate.toISOString().slice(0, 10);
@@ -206,12 +250,10 @@ export default function TripDetailClient({
     todayKey >= tripStartKey && todayKey <= tripEndKey;
   const defaultDate = tripIsActiveToday ? todayKey : tripStartKey;
   const overviewDays = buildOverviewDays(trip.startDate, trip.endDate);
-  const tripActivities = useMemo(
-    () => trip.activities ?? [],
-    [trip.activities],
-  );
 
   useEffect(() => {
+    if (activitiesLoading) return;
+
     saveTripPlan({
       id: trip.id,
       title: trip.title,
@@ -244,6 +286,7 @@ export default function TripDetailClient({
     trip.endDate,
     tripActivities,
     tripLocations,
+    activitiesLoading,
   ]);
 
   // Prefetch today's prayer times so the offline pack is useful on the day,
@@ -475,9 +518,13 @@ export default function TripDetailClient({
                       Daily plan summary
                     </h3>
                     <p className='text-sm text-gray-600'>
-                      {plannedDayCount} of {overviewDays.length} day
-                      {overviewDays.length === 1 ? "" : "s"} have planned
-                      activities.
+                      {activitiesError
+                        ? activitiesError
+                        : activitiesLoading
+                          ? "Loading your plan…"
+                          : `${plannedDayCount} of ${overviewDays.length} day${
+                              overviewDays.length === 1 ? "" : "s"
+                            } have planned activities.`}
                     </p>
                   </div>
                   {canEdit && (
@@ -517,7 +564,11 @@ export default function TripDetailClient({
                           </span>
                         </div>
 
-                        {dayActivities.length === 0 ? (
+                        {activitiesLoading ? (
+                          <p className='mt-3 text-sm text-gray-500'>
+                            Loading activities…
+                          </p>
+                        ) : dayActivities.length === 0 ? (
                           <p className='mt-3 text-sm text-gray-500'>
                             No activities planned yet.
                           </p>

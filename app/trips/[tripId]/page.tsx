@@ -2,7 +2,7 @@ import { getSession, fetchApiServer } from "@/lib/auth";
 import TripDetailClient, {
   type TripWithLocations,
 } from "@/components/trip-detail";
-import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
+import type { ApiTripShell } from "@/types/api";
 
 export default async function TripDetailPage({
   params,
@@ -20,13 +20,9 @@ export default async function TripDetailPage({
     );
   }
 
-  let trip:
-    | (ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] })
-    | null = null;
+  let trip: ApiTripShell | null = null;
   try {
-    trip = await fetchApiServer<
-      ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
-    >(`/api/trips/${tripId}`);
+    trip = await fetchApiServer<ApiTripShell>(`/api/trips/${tripId}/shell`);
   } catch {
     trip = null;
   }
@@ -43,15 +39,10 @@ export default async function TripDetailPage({
     ...trip,
     startDate: new Date(trip.startDate),
     endDate: new Date(trip.endDate),
-    locations: trip.locations.map((loc) => ({
+    locations: (trip.locations ?? []).map((loc) => ({
       ...loc,
       createAt: new Date(loc.createAt),
       updateAt: loc.updateAt ? new Date(loc.updateAt) : null,
-    })),
-    activities: trip.activities.map((activity) => ({
-      ...activity,
-      createAt: new Date(activity.createAt),
-      updateAt: activity.updateAt ? new Date(activity.updateAt) : null,
     })),
   } as TripWithLocations;
 

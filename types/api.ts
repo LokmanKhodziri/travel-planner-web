@@ -68,6 +68,14 @@ export interface ApiTrip {
   activities?: ApiActivity[];
 }
 
+export interface ApiTripCounts {
+  activities: number;
+  expenses: number;
+  suggestions: number;
+}
+
+export type ApiTripShell = ApiTrip & { counts: ApiTripCounts };
+
 export interface ApiActivity {
   id: string;
   tripId: string;
