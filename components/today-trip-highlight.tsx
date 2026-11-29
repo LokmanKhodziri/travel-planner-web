@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import TripCoverCredit from "@/components/trip-cover-credit";
 import type { ApiActivity, ApiLocation, ApiTrip, PrayerTimings } from "@/types/api";
 import {
   getTotalTripDays,
   getTripDayNumber,
   localDateKey,
 } from "@/lib/trip-dates";
-import { isGoogleStaticMapUrl } from "@/lib/trip-image";
+import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import {
   ArrowRight,
   CalendarDays,
@@ -96,41 +97,47 @@ export default function TodayTripHighlight({
           </h2>
           <p className='mt-2 max-w-xl text-gray-600'>{trip.description}</p>
 
-          <div className='mt-5 grid gap-3 sm:grid-cols-3'>
+          <div className='mt-5 grid grid-cols-3 gap-2 sm:gap-3'>
             <Card className='border-blue-100 bg-white/80 shadow-none'>
-              <CardContent className='p-4'>
-                <p className='text-xs font-medium uppercase text-gray-500'>
+              <CardContent className='p-3 sm:p-4'>
+                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
                   Today&apos;s plan
                 </p>
-                <p className='mt-1 text-2xl font-bold text-gray-900'>
+                <p className='mt-1 text-xl font-bold text-gray-900 sm:text-2xl'>
                   {todayActivities.length}
                 </p>
-                <p className='text-xs text-gray-500'>
+                <p className='text-[10px] leading-tight text-gray-500 sm:text-xs'>
                   activit{todayActivities.length === 1 ? "y" : "ies"} scheduled
                 </p>
               </CardContent>
             </Card>
             <Card className='border-blue-100 bg-white/80 shadow-none'>
-              <CardContent className='p-4'>
-                <p className='text-xs font-medium uppercase text-gray-500'>
+              <CardContent className='p-3 sm:p-4'>
+                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
                   Locations
                 </p>
-                <p className='mt-1 text-2xl font-bold text-gray-900'>
+                <p className='mt-1 text-xl font-bold text-gray-900 sm:text-2xl'>
                   {trip.locations.length}
                 </p>
-                <p className='text-xs text-gray-500'>saved stops</p>
+                <p className='text-[10px] leading-tight text-gray-500 sm:text-xs'>
+                  saved stops
+                </p>
               </CardContent>
             </Card>
             <Card className='border-emerald-100 bg-white/80 shadow-none'>
-              <CardContent className='p-4'>
-                <p className='text-xs font-medium uppercase text-gray-500'>
+              <CardContent className='p-3 sm:p-4'>
+                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
                   Next prayer
                 </p>
-                <p className='mt-1 text-lg font-bold text-emerald-900'>
+                <p className='mt-1 text-base font-bold text-emerald-900 sm:text-lg'>
                   {nextPrayer ? nextPrayer.name : "—"}
                 </p>
-                <p className='text-xs text-emerald-700'>
-                  {nextPrayer ? nextPrayer.time : "Add a location for times"}
+                <p className='text-[10px] leading-tight text-emerald-700 sm:text-xs'>
+                  {nextPrayer
+                    ? nextPrayer.time
+                    : trip.locations.length > 0
+                      ? "Times unavailable"
+                      : "Add a location"}
                 </p>
               </CardContent>
             </Card>
@@ -176,24 +183,24 @@ export default function TodayTripHighlight({
           </div>
 
           <div className='mt-5 flex flex-wrap gap-3'>
-            <Link href={`/trips/${trip.id}?tab=activities`}>
-              <Button className='gap-2'>
+            <Button asChild className='gap-2'>
+              <Link href={`/trips/${trip.id}?tab=activities`}>
                 <CalendarDays className='h-4 w-4' />
                 Open today&apos;s planner
-              </Button>
-            </Link>
-            <Link href={`/trips/${trip.id}?tab=prayer`}>
-              <Button variant='outline' className='gap-2'>
+              </Link>
+            </Button>
+            <Button asChild variant='outline' className='gap-2'>
+              <Link href={`/trips/${trip.id}?tab=prayer`}>
                 <Moon className='h-4 w-4' />
                 Prayer times
-              </Button>
-            </Link>
-            <Link href={`/trips/${trip.id}`}>
-              <Button variant='outline' className='gap-2'>
+              </Link>
+            </Button>
+            <Button asChild variant='outline' className='gap-2'>
+              <Link href={`/trips/${trip.id}`}>
                 Full trip
                 <ArrowRight className='h-4 w-4' />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
 
@@ -204,7 +211,7 @@ export default function TodayTripHighlight({
                 src={trip.imageUrl}
                 alt={trip.title}
                 fill
-                unoptimized={isGoogleStaticMapUrl(trip.imageUrl)}
+                unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
                 className='object-cover'
               />
             ) : (
@@ -212,6 +219,7 @@ export default function TodayTripHighlight({
                 No trip image
               </div>
             )}
+            <TripCoverCredit credit={trip.imageCredit} />
           </div>
 
           <h3 className='mb-3 text-sm font-semibold text-gray-900'>

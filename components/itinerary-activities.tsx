@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -19,7 +19,6 @@ import type {
   ApiActivity,
   ApiLocation,
   NearbyPlace,
-  PlaceSuggestion,
   PrayerTimings,
   TravelMode,
 } from "@/types/api";
@@ -32,6 +31,7 @@ import {
   plannerDateKey,
 } from "@/lib/planner-dates";
 import { filterRecommendationRows } from "@/lib/recommendation-matching";
+import { useMediaQuery } from "@/lib/use-media-query";
 import {
   getOpeningHoursLabel,
   isVisitWithinOpeningHours,
@@ -162,13 +162,6 @@ function buildPlannerDays(startDate: string, endDate: string): PlannerDay[] {
   return days;
 }
 
-function timeOnly(value: string) {
-  return new Date(value).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function addMinutes(date: Date, minutes: number) {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
@@ -249,6 +242,7 @@ export default function ItineraryActivities({
   hasLocations,
   onLocationAdded,
 }: ItineraryActivitiesProps) {
+  const isDesktopPlanner = useMediaQuery("(min-width: 1024px)");
   const plannerDays = buildPlannerDays(startDate, endDate);
   const firstPlannerDate =
     plannerDays[0]?.dateKey ?? toDateKey(new Date(startDate));
@@ -271,21 +265,6 @@ export default function ItineraryActivities({
   const [selectedDate, setSelectedDate] = useState(firstPlannerDate);
   const [activeRecommendationCategory, setActiveRecommendationCategory] =
     useState("All");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [activityLocationId, setActivityLocationId] = useState("");
-  const [activityAddress, setActivityAddress] = useState("");
-  const [activityLatitude, setActivityLatitude] = useState<number | null>(null);
-  const [activityLongitude, setActivityLongitude] = useState<number | null>(
-    null,
-  );
-  const [addressSuggestions, setAddressSuggestions] = useState<
-    PlaceSuggestion[]
-  >([]);
-  const [addressSuggestionsLoading, setAddressSuggestionsLoading] =
-    useState(false);
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
   const [recommendationTimes, setRecommendationTimes] = useState<
     Record<string, { startTime: string; endTime: string }>
   >({});
@@ -310,7 +289,12 @@ export default function ItineraryActivities({
     null,
   );
   const [addingSavedPlaceId, setAddingSavedPlaceId] = useState<string | null>(null);
-  const addressDebounceRef = useRef<number | null>(null);
+
+  const getActivitiesForDate = useCallback(
+    (dateKey: string, activityList: ApiActivity[] = activities) =>
+      getActivitiesOverlappingDate(activityList, dateKey),
+    [activities],
+  );
 
   const plannerSensors = useSensors(
     useSensor(PointerSensor, {
@@ -318,7 +302,7 @@ export default function ItineraryActivities({
     }),
   );
 
-  const loadActivities = () => {
+  const loadActivities = useCallback(() => {
     setLoading(true);
     api
       .getActivities(tripId)
@@ -329,7 +313,7 @@ export default function ItineraryActivities({
         ),
       )
       .finally(() => setLoading(false));
-  };
+  }, [tripId]);
 
   useEffect(() => {
     setTravelMode(getStoredTravelMode());
@@ -337,45 +321,12 @@ export default function ItineraryActivities({
 
   useEffect(() => {
     loadActivities();
-  }, [tripId]);
+  }, [loadActivities]);
 
   useEffect(() => {
     setSelectedDate(firstPlannerDate);
-    setStartTime("");
-    setEndTime("");
     setRecommendationTimes({});
-    resetActivityLocation();
   }, [firstPlannerDate, tripId]);
-
-  useEffect(() => {
-    const trimmedAddress = activityAddress.trim();
-    if (activityLocationId || trimmedAddress.length < 2) {
-      setAddressSuggestions([]);
-      return;
-    }
-
-    setAddressSuggestionsLoading(true);
-    if (addressDebounceRef.current) {
-      window.clearTimeout(addressDebounceRef.current);
-    }
-
-    addressDebounceRef.current = window.setTimeout(async () => {
-      try {
-        const results = await api.searchPlaces(trimmedAddress);
-        setAddressSuggestions(results);
-      } catch {
-        setAddressSuggestions([]);
-      } finally {
-        setAddressSuggestionsLoading(false);
-      }
-    }, 300);
-
-    return () => {
-      if (addressDebounceRef.current) {
-        window.clearTimeout(addressDebounceRef.current);
-      }
-    };
-  }, [activityAddress, activityLocationId]);
 
   useEffect(() => {
     if (!hasLocations) return;
@@ -453,7 +404,7 @@ export default function ItineraryActivities({
         );
       })
       .finally(() => setTravelTimesLoading(false));
-  }, [tripId, selectedDate, activities, travelMode]);
+  }, [tripId, selectedDate, activities, travelMode, getActivitiesForDate]);
 
   function handleTravelModeChange(mode: TravelMode) {
     setTravelMode(mode);
@@ -480,54 +431,6 @@ export default function ItineraryActivities({
       })
       .finally(() => setPrayerTimesLoading(false));
   }, [tripId, selectedDate, hasLocations]);
-
-  function resetActivityLocation() {
-    setActivityLocationId("");
-    setActivityAddress("");
-    setActivityLatitude(null);
-    setActivityLongitude(null);
-    setAddressSuggestions([]);
-  }
-
-  function handleSelectSavedLocation(locationId: string) {
-    setActivityLocationId(locationId);
-    if (!locationId) {
-      setActivityAddress("");
-      setActivityLatitude(null);
-      setActivityLongitude(null);
-      return;
-    }
-
-    const location = locations.find((item) => item.id === locationId);
-    if (!location) return;
-
-    setActivityAddress(location.locationTitle);
-    setActivityLatitude(location.latitude);
-    setActivityLongitude(location.longitude);
-    setAddressSuggestions([]);
-  }
-
-  function handleActivityAddressChange(value: string) {
-    setActivityLocationId("");
-    setActivityAddress(value);
-    setActivityLatitude(null);
-    setActivityLongitude(null);
-  }
-
-  function handleSelectAddressSuggestion(description: string) {
-    setActivityLocationId("");
-    setActivityAddress(description);
-    setActivityLatitude(null);
-    setActivityLongitude(null);
-    setAddressSuggestions([]);
-  }
-
-  function getActivitiesForDate(
-    dateKey: string,
-    activityList: ApiActivity[] = activities,
-  ) {
-    return getActivitiesOverlappingDate(activityList, dateKey);
-  }
 
   function findOverlappingActivity(
     start: Date,
@@ -580,18 +483,6 @@ export default function ItineraryActivities({
       scheduleNote: suggested.scheduleNote,
       withinOpeningHours: suggested.withinOpeningHours,
     };
-  }
-
-  function showNextAvailableRecommendationTime(place: NearbyPlace) {
-    const nextSlot = computeRecommendationTime(place);
-    setRecommendationTimes((prev) => ({
-      ...prev,
-      [place.id]: {
-        startTime: nextSlot.startTime,
-        endTime: nextSlot.endTime,
-      },
-    }));
-    return nextSlot;
   }
 
   function defaultRecommendationTime(place: NearbyPlace) {
@@ -739,54 +630,6 @@ export default function ItineraryActivities({
       onLocationAdded?.(location);
     } catch (err) {
       console.error("Failed to sync activity location:", err);
-    }
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const defaultSlot = findNextAvailableSlot();
-    const activityStartTime = startTime || defaultSlot.startTime;
-    const activityEndTime = endTime || defaultSlot.endTime;
-    if (!title || !activityStartTime || !activityEndTime) return;
-
-    const start = new Date(activityStartTime);
-    const end = new Date(activityEndTime);
-    const overlappingActivity = findOverlappingActivity(start, end);
-    if (overlappingActivity) {
-      const nextSlot = findNextAvailableSlot();
-      setStartTime(nextSlot.startTime);
-      setEndTime(nextSlot.endTime);
-      setError(
-        `"${overlappingActivity.title}" already uses that time. Showing next available time: ${timeOnly(
-          nextSlot.startTime,
-        )} - ${timeOnly(nextSlot.endTime)}.`,
-      );
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-    try {
-      await createActivity({
-        title,
-        description: description || undefined,
-        address: activityAddress.trim() || undefined,
-        latitude: activityLatitude ?? undefined,
-        longitude: activityLongitude ?? undefined,
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
-      });
-      setTitle("");
-      setDescription("");
-      setStartTime("");
-      setEndTime("");
-      resetActivityLocation();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create activity",
-      );
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -1324,11 +1167,8 @@ export default function ItineraryActivities({
 
   function handleAssignDay(dateKey: string) {
     setSelectedDate(dateKey);
-    setStartTime("");
-    setEndTime("");
     setRecommendationTimes({});
     setScheduleNotice(null);
-    resetActivityLocation();
   }
 
   function handleSuggestDay() {
@@ -1710,9 +1550,8 @@ export default function ItineraryActivities({
               onMoveActivity={handleMoveActivity}
               onDeleteActivity={handleDelete}
               onEditActivity={setEditingActivity}
-              onReorderActivities={handleReorderActivities}
               showInsertDropZones={draggingSavedPlaceId != null}
-              stretchHeight
+              stretchHeight={isDesktopPlanner}
             />
             </div>
           )}
@@ -1804,6 +1643,11 @@ export default function ItineraryActivities({
             <p className='rounded-lg bg-white p-3 text-sm text-blue-800'>
               {visibleRecommendations.note}
             </p>
+            {visibleRecommendations.attribution && (
+              <p className='text-xs text-gray-400'>
+                {visibleRecommendations.attribution}
+              </p>
+            )}
             <div className='touch-scroll-x flex gap-2 overflow-x-auto pb-1'>
               {recommendationCategories.map((category) => (
                 <button

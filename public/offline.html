@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#020617" />
+    <title>Saved plan | Musafir-Go</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f1f5f9;
+        --bg-soft: #e2e8f0;
+        --card: #ffffff;
+        --card-2: #f8fafc;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --faint: #94a3b8;
+        --blue: #2563eb;
+        --blue-soft: #eff6ff;
+        --blue-border: #bfdbfe;
+        --emerald: #047857;
+        --emerald-soft: #ecfdf5;
+        --emerald-border: #a7f3d0;
+        --amber: #92400e;
+        --amber-soft: #fffbeb;
+        --amber-border: #fde68a;
+        --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -16px rgb(15 23 42 / 0.25);
+      }
+      html.dark {
+        color-scheme: dark;
+        --bg: #020617;
+        --bg-soft: #0b1220;
+        --card: #0f172a;
+        --card-2: #111c31;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --faint: #64748b;
+        --blue: #60a5fa;
+        --blue-soft: #0b1e3a;
+        --blue-border: #1e3a8a;
+        --emerald: #34d399;
+        --emerald-soft: #052e26;
+        --emerald-border: #065f46;
+        --amber: #fbbf24;
+        --amber-soft: #2a1e05;
+        --amber-border: #78350f;
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -20px rgb(0 0 0 / 0.9);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+      a {
+        color: var(--blue);
+      }
+      header.app-bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: color-mix(in srgb, var(--bg) 86%, transparent);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #059669);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+        font-size: 15px;
+        flex: 0 0 auto;
+      }
+      .brand-name {
+        font-weight: 750;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+      }
+      .brand-sub {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .bar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 650;
+        padding: 5px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--blue-border);
+        background: var(--blue-soft);
+        color: var(--blue);
+        white-space: nowrap;
+      }
+      .status.offline {
+        border-color: var(--amber-border);
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: currentColor;
+        flex: 0 0 auto;
+      }
+      main {
+        width: 100%;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+        min-width: 0;
+      }
+      .hero {
+        background:
+          radial-gradient(120% 130% at 100% 0%, rgb(37 99 235 / 0.13), transparent 60%),
+          var(--card);
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin: 0 0 6px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(22px, 5.2vw, 30px);
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+      }
+      .dates {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .stat {
+        background: var(--card-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 8px;
+        text-align: center;
+        min-width: 0;
+      }
+      .stat b {
+        display: block;
+        font-size: 20px;
+        line-height: 1.1;
+      }
+      .stat span {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .saved-note {
+        margin: 12px 0 0;
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+      }
+      .section-title svg {
+        width: 17px;
+        height: 17px;
+        color: var(--blue);
+        flex: 0 0 auto;
+      }
+      .section-meta {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: right;
+      }
+      .day-tabs {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        margin: 0 -2px 4px;
+        scrollbar-width: thin;
+      }
+      .day-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: 0 0 auto;
+      }
+      .day-tab[aria-selected="true"] {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+      .timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .activity {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .activity-time {
+        flex: 0 0 54px;
+        font-size: 12px;
+        font-weight: 750;
+        color: var(--blue);
+        line-height: 1.3;
+        padding-top: 1px;
+        white-space: nowrap;
+      }
+      .activity-time span {
+        display: block;
+        color: var(--faint);
+        font-weight: 500;
+        font-size: 11px;
+      }
+      .activity-body {
+        min-width: 0;
+        flex: 1;
+      }
+      .activity-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .activity-meta {
+        margin: 3px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .activity-desc {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .empty-inline {
+        margin: 0;
+        padding: 14px;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        background: var(--card-2);
+      }
+      .prayer-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .prayer {
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        border-radius: 12px;
+        padding: 9px 6px;
+        text-align: center;
+        min-width: 0;
+      }
+      .prayer span {
+        display: block;
+        font-size: 10.5px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .prayer b {
+        display: block;
+        margin-top: 3px;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+      }
+      .prayer.next {
+        border-color: var(--emerald-border);
+        background: var(--emerald-soft);
+      }
+      .prayer.next b,
+      .prayer.next span {
+        color: var(--emerald);
+      }
+      .nearby-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .subcard {
+        border: 1px solid var(--border);
+        background: var(--card-2);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+      }
+      .subcard h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .place-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .place-list li {
+        display: flex;
+        gap: 8px;
+        font-size: 13px;
+        min-width: 0;
+      }
+      .place-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        font-size: 10px;
+        font-weight: 800;
+        background: var(--blue-soft);
+        color: var(--blue);
+        border: 1px solid var(--blue-border);
+      }
+      .place-dot.halal {
+        background: var(--emerald-soft);
+        color: var(--emerald);
+        border-color: var(--emerald-border);
+      }
+      .place-name {
+        display: block;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+      .place-sub {
+        display: block;
+        font-size: 11.5px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+        margin-top: 1px;
+      }
+      .money-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .money-big {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .money-sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .bar {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--bg-soft);
+        overflow: hidden;
+        margin: 10px 0 6px;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--emerald);
+      }
+      .bar.over > i {
+        background: #ef4444;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .chip {
+        font-size: 12px;
+        font-weight: 650;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--card-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .expense-list {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--border);
+      }
+      .expense-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .expense-list li:last-child {
+        border-bottom: 0;
+      }
+      .expense-title {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .expense-meta {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .expense-amount {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        background: var(--blue);
+        color: #fff;
+        min-height: 40px;
+      }
+      .btn.secondary {
+        background: var(--card);
+        border-color: var(--border);
+        color: var(--text);
+      }
+      .empty-state {
+        text-align: center;
+        padding: 36px 18px;
+      }
+      .empty-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        background: var(--blue-soft);
+        color: var(--blue);
+        border: 1px solid var(--blue-border);
+      }
+      .empty-state h1 {
+        font-size: 22px;
+      }
+      .empty-state p {
+        color: var(--muted);
+        font-size: 14px;
+        max-width: 380px;
+        margin: 8px auto 0;
+      }
+      .empty-state .actions {
+        justify-content: center;
+      }
+      .trip-select {
+        width: 100%;
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      footer {
+        text-align: center;
+        font-size: 11px;
+        color: var(--faint);
+        padding: 4px 0 8px;
+      }
+      @media (max-width: 560px) {
+        .nearby-grid {
+          grid-template-columns: 1fr;
+        }
+        .day-tab {
+          padding: 7px 10px;
+        }
+        .day-tab-date {
+          display: none;
+        }
+        .prayer-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 5px;
+        }
+        .prayer b {
+          font-size: 12.5px;
+        }
+        .prayer span {
+          font-size: 9.5px;
+        }
+        .activity-time {
+          flex-basis: 46px;
+        }
+        .brand-sub {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .card {
+          animation: rise 0.3s ease both;
+        }
+        @keyframes rise {
+          from {
+            opacity: 0;
+            transform: translateY(6px);
+          }
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("musafir-theme");
+          var dark = saved
+            ? saved === "dark"
+            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.classList.toggle("dark", dark);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="app-bar">
+      <a class="brand" href="/dashboard">
+        <span class="brand-mark">M</span>
+        <span>
+          <span class="brand-name">Musafir-Go</span>
+          <span class="brand-sub">Travel companion</span>
+        </span>
+      </a>
+      <div class="bar-actions">
+        <span class="status" id="status"><i class="dot"></i>Saved copy</span>
+      </div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var KEY = "musafir-offline-packs-v1";
+        var CATEGORY_LABELS = {
+          TRANSPORT: "Transport",
+          ACCOMMODATION: "Stay",
+          FOOD: "Food",
+          ACTIVITIES: "Activities",
+          SHOPPING: "Shopping",
+          OTHER: "Other",
+        };
+        var PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+
+        var app = document.getElementById("app");
+        var statusEl = document.getElementById("status");
+        var packs = [];
+        var activeTripId = null;
+        var activeDayKey = null;
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text != null) node.textContent = text;
+          return node;
+        }
+
+        function svg(path) {
+          return (
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            path +
+            "</svg>"
+          );
+        }
+
+        var ICONS = {
+          calendar:
+            '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+          clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+          pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+          moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
+          wallet:
+            '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M16 13h.01"/>',
+          map:
+            '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/>',
+          route:
+            '<circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h3"/>',
+          download:
+            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+        };
+
+        function loadPacks() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            return [];
+          }
+        }
+
+        function pad(value) {
+          return String(value).padStart(2, "0");
+        }
+
+        function dateKey(value) {
+          var date = value instanceof Date ? value : new Date(value);
+          return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+        }
+
+        function normalizeDateKey(value) {
+          if (!value) return "";
+          var parts = String(value).split("-");
+          if (parts.length !== 3) return String(value);
+          return parts[0].length === 4
+            ? value
+            : parts[2] + "-" + parts[1] + "-" + parts[0];
+        }
+
+        function formatDate(value, withYear) {
+          var date = new Date(value);
+          if (isNaN(date.getTime())) return "";
+          return date.toLocaleDateString(undefined, {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: withYear ? "numeric" : undefined,
+          });
+        }
+
+        function formatLongDate(value) {
+          var date = new Date(value);
+          if (isNaN(date.getTime())) return "";
+          return date.toLocaleDateString(undefined, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          });
+        }
+
+        function timeOnly(value) {
+          var date = new Date(value);
+          if (isNaN(date.getTime())) return "";
+          return date.toLocaleTimeString(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+        }
+
+        function cleanPrayer(value) {
+          if (!value) return "—";
+          return String(value).replace(/\s*\(.*\)\s*$/, "").slice(0, 5);
+        }
+
+        function relativeTime(value) {
+          var then = new Date(value).getTime();
+          if (!isFinite(then)) return "";
+          var minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+          if (minutes < 1) return "just now";
+          if (minutes < 60) return minutes + " min ago";
+          var hours = Math.round(minutes / 60);
+          if (hours < 24) return hours + " hour" + (hours === 1 ? "" : "s") + " ago";
+          var days = Math.round(hours / 24);
+          if (days < 30) return days + " day" + (days === 1 ? "" : "s") + " ago";
+          return new Date(value).toLocaleDateString();
+        }
+
+        function money(amount, currency) {
+          try {
+            return new Intl.NumberFormat(undefined, {
+              style: "currency",
+              currency: currency,
+              maximumFractionDigits: 2,
+            }).format(amount);
+          } catch (e) {
+            return currency + " " + Number(amount).toFixed(2);
+          }
+        }
+
+        function distance(meters) {
+          if (typeof meters !== "number" || !isFinite(meters)) return "";
+          if (meters < 1000) return Math.round(meters) + " m away";
+          return (meters / 1000).toFixed(1) + " km away";
+        }
+
+        function sectionTitle(icon, title, meta) {
+          var head = el("div", "section-head");
+          var heading = el("h2", "section-title");
+          var mark = el("span");
+          mark.innerHTML = svg(ICONS[icon]);
+          heading.appendChild(mark.firstChild);
+          heading.appendChild(document.createTextNode(title));
+          head.appendChild(heading);
+          if (meta) head.appendChild(el("span", "section-meta", meta));
+          return head;
+        }
+
+        function currentTrip() {
+          for (var i = 0; i < packs.length; i++) {
+            if (packs[i].tripId === activeTripId) return packs[i];
+          }
+          return packs[0] || null;
+        }
+
+        function activityDays(trip) {
+          var days = new Map();
+          (trip.activities || []).forEach(function (activity) {
+            var key = dateKey(activity.startTime);
+            if (!days.has(key)) days.set(key, []);
+            days.get(key).push(activity);
+          });
+          days.forEach(function (items) {
+            items.sort(function (a, b) {
+              return new Date(a.startTime) - new Date(b.startTime);
+            });
+          });
+          return Array.from(days.keys()).sort();
+        }
+
+        function renderHeader(pack) {
+          var section = el("section", "card hero");
+          section.appendChild(el("p", "eyebrow", "Offline day plan"));
+          section.appendChild(el("h1", null, pack.trip.title));
+
+          var dates = el("p", "dates");
+          dates.textContent =
+            formatDate(pack.trip.startDate, true) +
+            " – " +
+            formatDate(pack.trip.endDate, true);
+          section.appendChild(dates);
+
+          var stats = el("div", "stats");
+          var dayKeys = activityDays(pack.trip);
+          [
+            [String(dayKeys.length), "days planned"],
+            [String((pack.trip.locations || []).length), "places"],
+            [String((pack.trip.activities || []).length), "activities"],
+          ].forEach(function (pair) {
+            var stat = el("div", "stat");
+            stat.appendChild(el("b", null, pair[0]));
+            stat.appendChild(el("span", null, pair[1]));
+            stats.appendChild(stat);
+          });
+          section.appendChild(stats);
+          section.appendChild(
+            el(
+              "p",
+              "saved-note",
+              "Saved on this device " + relativeTime(pack.updatedAt) + ". Reconnect and open the trip to refresh.",
+            ),
+          );
+          return section;
+        }
+
+        function renderDay(pack) {
+          var section = el("section", "card");
+          var dayKeys = activityDays(pack.trip);
+          var todayKey = dateKey(new Date());
+
+          if (activeDayKey && dayKeys.indexOf(activeDayKey) === -1) activeDayKey = null;
+          if (!activeDayKey) {
+            activeDayKey = dayKeys.indexOf(todayKey) !== -1 ? todayKey : dayKeys[0] || null;
+          }
+
+          var dayNumber = dayKeys.indexOf(activeDayKey) + 1;
+          section.appendChild(
+            sectionTitle(
+              "calendar",
+              dayKeys.length ? "Day " + dayNumber + " plan" : "Plan",
+              activeDayKey ? formatLongDate(activeDayKey + "T12:00:00") : "",
+            ),
+          );
+
+          if (dayKeys.length) {
+            var tabs = el("div", "day-tabs");
+            tabs.setAttribute("role", "tablist");
+            tabs.setAttribute("aria-label", "Trip days");
+            dayKeys.forEach(function (key, index) {
+              var tab = el("button", "day-tab");
+              tab.appendChild(document.createTextNode("Day " + (index + 1)));
+              tab.appendChild(
+                el(
+                  "span",
+                  "day-tab-date",
+                  " · " + formatDate(key + "T12:00:00", false),
+                ),
+              );
+              tab.type = "button";
+              tab.setAttribute("role", "tab");
+              tab.setAttribute("aria-selected", key === activeDayKey ? "true" : "false");
+              tab.addEventListener("click", function () {
+                activeDayKey = key;
+                render();
+              });
+              tabs.appendChild(tab);
+            });
+            section.appendChild(tabs);
+          }
+
+          var activities = (pack.trip.activities || [])
+            .filter(function (activity) {
+              return dateKey(activity.startTime) === activeDayKey;
+            })
+            .sort(function (a, b) {
+              return new Date(a.startTime) - new Date(b.startTime);
+            });
+
+          if (!activities.length) {
+            section.appendChild(
+              el(
+                "p",
+                "empty-inline",
+                "No activities saved for this day. The places list below is still available.",
+              ),
+            );
+          } else {
+            var list = el("ol", "timeline");
+            activities.forEach(function (activity) {
+              var item = el("li", "activity");
+
+              var time = el("div", "activity-time", timeOnly(activity.startTime));
+              time.appendChild(el("span", null, timeOnly(activity.endTime)));
+              item.appendChild(time);
+
+              var body = el("div", "activity-body");
+              body.appendChild(el("p", "activity-title", activity.title));
+              if (activity.address) {
+                var meta = el("p", "activity-meta");
+                meta.innerHTML = svg(ICONS.pin);
+                meta.firstChild.style.width = "12px";
+                meta.firstChild.style.height = "12px";
+                meta.firstChild.style.verticalAlign = "-2px";
+                meta.firstChild.style.marginRight = "4px";
+                meta.appendChild(document.createTextNode(activity.address));
+                body.appendChild(meta);
+              }
+              if (activity.description) {
+                body.appendChild(el("p", "activity-desc", activity.description));
+              }
+              item.appendChild(body);
+              list.appendChild(item);
+            });
+            section.appendChild(list);
+          }
+
+          if ((pack.trip.locations || []).length) {
+            var places = el("div", "chips");
+            pack.trip.locations.slice(0, 8).forEach(function (place) {
+              places.appendChild(el("span", "chip", place.locationTitle));
+            });
+            section.appendChild(places);
+          }
+
+          return section;
+        }
+
+        function renderPrayer(pack) {
+          var prayer = pack.prayer;
+          if (!prayer || !prayer.timings) return null;
+
+          var section = el("section", "card");
+          var prayerKey = normalizeDateKey(prayer.date);
+          section.appendChild(
+            sectionTitle(
+              "moon",
+              "Prayer times",
+              prayerKey ? formatDate(prayerKey + "T12:00:00", false) : "",
+            ),
+          );
+
+          var grid = el("div", "prayer-grid");
+          var now = new Date();
+          var isToday = prayerKey === dateKey(now);
+          var nowMinutes = now.getHours() * 60 + now.getMinutes();
+          var nextAssigned = false;
+
+          PRAYERS.forEach(function (name) {
+            var value = cleanPrayer(prayer.timings[name]);
+            var box = el("div", "prayer");
+            box.appendChild(el("span", null, name));
+            box.appendChild(el("b", null, value));
+
+            if (isToday && !nextAssigned) {
+              var parts = value.split(":");
+              var minutes = Number(parts[0]) * 60 + Number(parts[1]);
+              if (isFinite(minutes) && minutes > nowMinutes) {
+                box.classList.add("next");
+                nextAssigned = true;
+              }
+            }
+            grid.appendChild(box);
+          });
+          section.appendChild(grid);
+
+          if (prayer.timezone) {
+            section.appendChild(el("p", "saved-note", "Timezone: " + prayer.timezone));
+          }
+          return section;
+        }
+
+        function placeList(items, kind) {
+          var list = el("ul", "place-list");
+          items.slice(0, 5).forEach(function (place) {
+            var item = el("li");
+            item.appendChild(el("span", "place-dot " + kind, kind === "halal" ? "H" : "M"));
+            var body = el("span");
+            body.appendChild(el("span", "place-name", place.name));
+            var subParts = [];
+            if (place.address) subParts.push(place.address);
+            if (place.distanceMeters != null) subParts.push(distance(place.distanceMeters));
+            if (subParts.length) body.appendChild(el("span", "place-sub", subParts.join(" · ")));
+            item.appendChild(body);
+            list.appendChild(item);
+          });
+          return list;
+        }
+
+        function renderNearby(pack) {
+          var nearby = pack.nearby;
+          if (!nearby) return null;
+          var mosques = nearby.mosques || [];
+          var halal = nearby.halal || [];
+          var explore = nearby.explore || [];
+          if (!mosques.length && !halal.length && !explore.length) return null;
+
+          var section = el("section", "card");
+          section.appendChild(
+            sectionTitle("pin", "Saved nearby", "as of " + relativeTime(nearby.updatedAt)),
+          );
+
+          var grid = el("div", "nearby-grid");
+          if (mosques.length) {
+            var mosqueCard = el("div", "subcard");
+            mosqueCard.appendChild(el("h3", null, "Mosques"));
+            mosqueCard.appendChild(placeList(mosques, "mosque"));
+            grid.appendChild(mosqueCard);
+          }
+          if (halal.length) {
+            var halalCard = el("div", "subcard");
+            halalCard.appendChild(el("h3", null, "Halal food"));
+            halalCard.appendChild(placeList(halal, "halal"));
+            grid.appendChild(halalCard);
+          }
+          if (!mosques.length && !halal.length && explore.length) {
+            var exploreCard = el("div", "subcard");
+            exploreCard.appendChild(el("h3", null, "Nearby places"));
+            exploreCard.appendChild(placeList(explore, "mosque"));
+            grid.appendChild(exploreCard);
+          }
+          section.appendChild(grid);
+          return section;
+        }
+
+        function renderMoney(pack) {
+          var expenses = (pack.expenses && pack.expenses.items) || [];
+          var budget = pack.budget;
+          if (!expenses.length && !budget) return null;
+
+          var section = el("section", "card");
+          section.appendChild(sectionTitle("wallet", "Budget snapshot", expenses.length ? expenses.length + " expenses" : ""));
+
+          var totals = {};
+          expenses.forEach(function (expense) {
+            totals[expense.currency] = (totals[expense.currency] || 0) + Number(expense.amount || 0);
+          });
+
+          var budgetCurrency = (budget && budget.currency) || expenses[0] && expenses[0].currency;
+          var spent = budgetCurrency ? totals[budgetCurrency] || 0 : 0;
+
+          if (budget && budget.totalAmount) {
+            var row = el("div", "money-row");
+            var left = el("div");
+            left.appendChild(el("div", "money-big", money(spent, budgetCurrency)));
+            left.appendChild(
+              el("div", "money-sub", "spent of " + money(budget.totalAmount, budgetCurrency) + " budget"),
+            );
+            row.appendChild(left);
+
+            var percent = Math.min(100, (spent / budget.totalAmount) * 100);
+            var remaining = budget.totalAmount - spent;
+            var right = el("div");
+            right.style.textAlign = "right";
+            right.appendChild(
+              el(
+                "div",
+                "money-big",
+                remaining >= 0
+                  ? money(remaining, budgetCurrency) + " left"
+                  : money(Math.abs(remaining), budgetCurrency) + " over",
+              ),
+            );
+            right.firstChild.style.fontSize = "15px";
+            right.firstChild.style.color = remaining >= 0 ? "var(--emerald)" : "#ef4444";
+            row.appendChild(right);
+            section.appendChild(row);
+
+            var bar = el("div", "bar" + (remaining < 0 ? " over" : ""));
+            var fill = el("i");
+            fill.style.width = Math.max(2, percent) + "%";
+            bar.appendChild(fill);
+            section.appendChild(bar);
+          } else if (Object.keys(totals).length) {
+            var chips = el("div", "chips");
+            Object.keys(totals).forEach(function (code) {
+              chips.appendChild(el("span", "chip", money(totals[code], code) + " spent"));
+            });
+            section.appendChild(chips);
+          }
+
+          var foreign = Object.keys(totals).filter(function (code) {
+            return budgetCurrency && code !== budgetCurrency;
+          });
+          if (foreign.length) {
+            section.appendChild(
+              el(
+                "p",
+                "saved-note",
+                "Offline totals are shown in their original currencies. Reconnect to convert them at historical rates.",
+              ),
+            );
+          }
+
+          if (expenses.length) {
+            var list = el("ul", "expense-list");
+            expenses
+              .slice()
+              .sort(function (a, b) {
+                return new Date(b.expenseDate) - new Date(a.expenseDate);
+              })
+              .slice(0, 5)
+              .forEach(function (expense) {
+                var item = el("li");
+                var left = el("div");
+                left.appendChild(el("span", "expense-title", expense.title));
+                left.appendChild(
+                  el(
+                    "span",
+                    "expense-meta",
+                    (CATEGORY_LABELS[expense.category] || "Other") +
+                      " · " +
+                      formatDate(expense.expenseDate, false),
+                  ),
+                );
+                item.appendChild(left);
+                item.appendChild(el("span", "expense-amount", money(expense.amount, expense.currency)));
+                list.appendChild(item);
+              });
+            section.appendChild(list);
+          }
+
+          return section;
+        }
+
+        function renderTripPicker() {
+          if (packs.length < 2) return null;
+          var wrap = el("section", "card");
+          var label = el("label");
+          label.setAttribute("for", "trip-select");
+          label.style.display = "block";
+          label.style.fontSize = "12px";
+          label.style.fontWeight = "700";
+          label.style.color = "var(--muted)";
+          label.style.marginBottom = "6px";
+          label.textContent = "Saved trips";
+          var select = el("select", "trip-select");
+          select.id = "trip-select";
+          packs.forEach(function (pack) {
+            var option = document.createElement("option");
+            option.value = pack.tripId;
+            option.textContent = pack.trip.title;
+            if (pack.tripId === activeTripId) option.selected = true;
+            select.appendChild(option);
+          });
+          select.addEventListener("change", function () {
+            activeTripId = select.value;
+            activeDayKey = null;
+            render();
+          });
+          wrap.appendChild(label);
+          wrap.appendChild(select);
+          return wrap;
+        }
+
+        function renderEmpty() {
+          var section = el("section", "card empty-state");
+          var icon = el("div", "empty-icon");
+          icon.innerHTML = svg(ICONS.download);
+          icon.firstChild.style.width = "26px";
+          icon.firstChild.style.height = "26px";
+          section.appendChild(icon);
+          section.appendChild(el("h1", null, "No saved plans yet"));
+          section.appendChild(
+            el(
+              "p",
+              null,
+              "Open a trip while you are online and its plan, prayer times, nearby places and budget will be saved here automatically.",
+            ),
+          );
+          var actions = el("div", "actions");
+          var retry = el("button", "btn", "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", function () {
+            location.reload();
+          });
+          var open = el("a", "btn secondary", "Open Musafir-Go");
+          open.href = "/dashboard";
+          actions.appendChild(retry);
+          actions.appendChild(open);
+          section.appendChild(actions);
+          app.appendChild(section);
+        }
+
+        function render() {
+          app.innerHTML = "";
+          if (!packs.length) {
+            renderEmpty();
+            updateStatus();
+            return;
+          }
+
+          var pack = currentTrip();
+          if (!pack) {
+            renderEmpty();
+            updateStatus();
+            return;
+          }
+
+          var picker = renderTripPicker();
+          if (picker) app.appendChild(picker);
+          app.appendChild(renderHeader(pack));
+          app.appendChild(renderDay(pack));
+
+          var prayer = renderPrayer(pack);
+          if (prayer) app.appendChild(prayer);
+
+          var nearby = renderNearby(pack);
+          if (nearby) app.appendChild(nearby);
+
+          var moneySection = renderMoney(pack);
+          if (moneySection) app.appendChild(moneySection);
+
+          app.appendChild(
+            el(
+              "footer",
+              null,
+              "Saved on this device · Musafir-Go · Map data © OpenStreetMap contributors",
+            ),
+          );
+          updateStatus();
+        }
+
+        function updateStatus() {
+          var offline = !navigator.onLine;
+          statusEl.className = "status" + (offline ? " offline" : "");
+          statusEl.innerHTML = "";
+          statusEl.appendChild(el("i", "dot"));
+          statusEl.appendChild(
+            document.createTextNode(offline ? "Offline copy" : "Saved copy"),
+          );
+        }
+
+        packs = loadPacks();
+        activeTripId = packs[0] ? packs[0].tripId : null;
+        render();
+
+        window.addEventListener("online", updateStatus);
+        window.addEventListener("offline", updateStatus);
+        window.addEventListener("storage", function (event) {
+          if (event.key === KEY) {
+            packs = loadPacks();
+            if (!currentTrip()) activeTripId = packs[0] ? packs[0].tripId : null;
+            render();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

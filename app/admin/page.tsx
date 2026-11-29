@@ -86,7 +86,13 @@ interface AdminPlacesResponse {
 
 interface AdminSettings {
   sessionTimeoutMinutes: number;
+  accessTokenMinutes: number;
+  refreshTokenDays: number;
   adminEmails: string[];
+  rateLimits?: {
+    placesLookupPerMinute: number;
+    placesSearchPerMinute: number;
+  };
   apiUrl: string;
   frontendUrl: string;
   oauth: {
@@ -96,6 +102,8 @@ interface AdminSettings {
   integrations: {
     googleMapsConfigured: boolean;
     googlePlacesConfigured: boolean;
+    geoapifyConfigured?: boolean;
+    placesProvider?: "geoapify" | "google";
     aladhanBase: string;
   };
 }
@@ -263,7 +271,7 @@ export default async function AdminPage() {
         </p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[260px_1fr]">
         <aside className="lg:sticky lg:top-6 lg:h-fit">
           <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <p className="mb-3 text-sm font-semibold text-gray-900">Admin Dashboard</p>
@@ -281,7 +289,7 @@ export default async function AdminPage() {
           </div>
         </aside>
 
-        <div className="space-y-8">
+        <div className="min-w-0 max-w-full space-y-8">
           <Section id="overview" title="📊 Overview" description="High-level platform statistics.">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               <StatCard label="Users" value={summary.users} />
@@ -339,7 +347,7 @@ export default async function AdminPage() {
           </Section>
 
           <Section id="locations" title="📍 Locations" description="Latest saved destination locations across all trips.">
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-gray-100 text-gray-500">
                   <tr>
@@ -399,9 +407,26 @@ export default async function AdminPage() {
                 <p className="mt-1 break-all font-medium text-gray-900">{settings.frontendUrl}</p>
               </div>
               <div className="rounded-lg bg-gray-50 p-4">
-                <p className="text-sm text-gray-500">Session timeout</p>
-                <p className="mt-1 font-medium text-gray-900">{settings.sessionTimeoutMinutes} minutes</p>
+                <p className="text-sm text-gray-500">Access token</p>
+                <p className="mt-1 font-medium text-gray-900">
+                  {settings.accessTokenMinutes ?? settings.sessionTimeoutMinutes} minutes
+                </p>
               </div>
+              <div className="rounded-lg bg-gray-50 p-4">
+                <p className="text-sm text-gray-500">Refresh token</p>
+                <p className="mt-1 font-medium text-gray-900">
+                  {settings.refreshTokenDays ?? 7} days
+                </p>
+              </div>
+              {settings.rateLimits ? (
+                <div className="rounded-lg bg-gray-50 p-4">
+                  <p className="text-sm text-gray-500">Places rate limits</p>
+                  <p className="mt-1 font-medium text-gray-900">
+                    {settings.rateLimits.placesLookupPerMinute}/min nearby ·{" "}
+                    {settings.rateLimits.placesSearchPerMinute}/min search
+                  </p>
+                </div>
+              ) : null}
               <div className="rounded-lg bg-gray-50 p-4">
                 <p className="text-sm text-gray-500">Admin emails</p>
                 <p className="mt-1 break-all font-medium text-gray-900">{settings.adminEmails.join(", ")}</p>
@@ -416,6 +441,22 @@ export default async function AdminPage() {
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm text-gray-500">GitHub OAuth</p>
                   <StatusBadge enabled={settings.oauth.githubConfigured} />
+                </div>
+              </div>
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-gray-500">Places provider</p>
+                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium capitalize text-gray-700 ring-1 ring-gray-200">
+                    {settings.integrations.placesProvider ?? "google"}
+                  </span>
+                </div>
+              </div>
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-gray-500">Geoapify</p>
+                  <StatusBadge
+                    enabled={Boolean(settings.integrations.geoapifyConfigured)}
+                  />
                 </div>
               </div>
               <div className="rounded-lg bg-gray-50 p-4">

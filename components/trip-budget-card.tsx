@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { saveBudget } from "@/lib/offline-pack";
 import type { ApiExpense, ApiTripBudget, ExpenseCategory } from "@/types/api";
 import {
   CURRENCY_OPTIONS,
@@ -89,11 +90,14 @@ export default function TripBudgetCard({
   >({});
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     api
       .getTripBudget(tripId)
       .then((saved) => {
+        if (cancelled) return;
         setBudget(saved);
+        saveBudget(tripId, saved);
         if (saved) {
           setCurrency(saved.currency);
           setTotalAmount(saved.totalAmount != null ? String(saved.totalAmount) : "");
@@ -105,10 +109,16 @@ export default function TripBudgetCard({
           );
         }
       })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Failed to load budget"),
-      )
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to load budget");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [tripId]);
 
   const spentTotal = useMemo(
@@ -214,6 +224,7 @@ export default function TripBudgetCard({
             : null,
       });
       setBudget(saved);
+      saveBudget(tripId, saved);
       onBudgetChange?.(saved);
       setEditing(false);
     } catch (err) {
@@ -232,6 +243,7 @@ export default function TripBudgetCard({
     try {
       await api.clearTripBudget(tripId);
       setBudget(null);
+      saveBudget(tripId, null);
       resetFormFromBudget(null);
       onBudgetChange?.(null);
       setEditing(false);
@@ -463,7 +475,8 @@ export default function TripBudgetCard({
               )}
 
               <p className='text-xs text-gray-500'>
-                Only expenses in {budget.currency} count toward this budget.
+                Totals include expenses converted to {budget.currency} at
+                their expense-date rates.
               </p>
 
               <div className='flex flex-wrap gap-2'>

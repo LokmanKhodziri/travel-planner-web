@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Calendar, Clock, MapPin, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Map from "./map";
 import SortableItinerary from "./sortable-itinerary";
@@ -15,11 +15,18 @@ import NearbyPlacesPanel from "./nearby-places-panel";
 import ItineraryActivities from "./itinerary-activities";
 import TripExpensesPanel from "./trip-expenses-panel";
 import DeleteTripButton from "./delete-trip-button";
+import ShareTripButton from "./share-trip-button";
+import TripCoverCredit from "./trip-cover-credit";
 import { formatDate } from "@/lib/utils";
-import { isGoogleStaticMapUrl } from "@/lib/trip-image";
+import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { api } from "@/lib/api";
 import {
-  activityPrimaryDateKey,
+  saveBudget,
+  saveExpenses,
+  savePrayerTimes,
+  saveTripPlan,
+} from "@/lib/offline-pack";
+import {
   getActivitiesOverlappingDate,
   plannerDateKey,
 } from "@/lib/planner-dates";
@@ -85,10 +92,6 @@ function buildOverviewDays(startDate: Date, endDate: Date): OverviewDay[] {
   return days;
 }
 
-function activityDateKey(activity: Pick<TripActivity, "startTime">) {
-  return activityPrimaryDateKey(activity);
-}
-
 function timeOnly(value: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
@@ -117,6 +120,9 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("overview");
   const [tripLocations, setTripLocations] = useState(trip.locations);
+  const [travelers, setTravelers] = useState<string[]>(
+    trip.travelers ?? [],
+  );
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -183,9 +189,95 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
   }, [trip.id]);
 
   const hasLocations = tripLocations.length > 0;
-  const defaultDate = trip.startDate.toISOString().slice(0, 10);
+  const tripStartKey = trip.startDate.toISOString().slice(0, 10);
+  const tripEndKey = trip.endDate.toISOString().slice(0, 10);
+  const todayKey = plannerDateKey(new Date());
+  const tripIsActiveToday =
+    todayKey >= tripStartKey && todayKey <= tripEndKey;
+  const defaultDate = tripIsActiveToday ? todayKey : tripStartKey;
   const overviewDays = buildOverviewDays(trip.startDate, trip.endDate);
-  const tripActivities = trip.activities ?? [];
+  const tripActivities = useMemo(
+    () => trip.activities ?? [],
+    [trip.activities],
+  );
+
+  useEffect(() => {
+    saveTripPlan({
+      id: trip.id,
+      title: trip.title,
+      description: trip.description,
+      imageUrl: trip.imageUrl,
+      startDate: trip.startDate.toISOString(),
+      endDate: trip.endDate.toISOString(),
+      locations: tripLocations.map((location) => ({
+        id: location.id,
+        locationTitle: location.locationTitle,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        order: location.order,
+      })),
+      activities: tripActivities.map((activity) => ({
+        id: activity.id,
+        title: activity.title,
+        description: activity.description,
+        address: activity.address ?? null,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+      })),
+    });
+  }, [
+    trip.id,
+    trip.title,
+    trip.description,
+    trip.imageUrl,
+    trip.startDate,
+    trip.endDate,
+    tripActivities,
+    tripLocations,
+  ]);
+
+  // Prefetch today's prayer times so the offline pack is useful on the day,
+  // even if the traveller never opens the Prayer tab.
+  useEffect(() => {
+    if (!tripIsActiveToday) return;
+    let cancelled = false;
+
+    api
+      .getPrayerTimes(trip.id, todayKey)
+      .then((timings) => {
+        if (!cancelled) savePrayerTimes(trip.id, timings);
+      })
+      .catch(() => {
+        // Best-effort: the panel still loads on demand.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [trip.id, todayKey, tripIsActiveToday]);
+
+  // Keep the offline budget snapshot current without requiring the Expenses tab.
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.allSettled([
+      api.getExpenses(trip.id),
+      api.getTripBudget(trip.id),
+    ]).then(([expenses, budget]) => {
+      if (cancelled) return;
+      if (expenses.status === "fulfilled") {
+        saveExpenses(trip.id, expenses.value);
+      }
+      if (budget.status === "fulfilled") {
+        saveBudget(trip.id, budget.value);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [trip.id]);
+
   const activitiesByDate = overviewDays.reduce<Record<string, TripActivity[]>>(
     (groups, day) => {
       groups[day.dateKey] = getActivitiesOverlappingDate(tripActivities, day.dateKey);
@@ -200,47 +292,58 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
   return (
     <div className='page-shell-wide min-w-0 space-y-6 py-6 sm:space-y-8 sm:py-8'>
       {trip.imageUrl && (
-        <div className='w-full h-72 md:h-96 overflow-hidden rounded-xl shadow-lg relative'>
+        <div className='relative h-56 w-full overflow-hidden rounded-xl shadow-lg sm:h-72 md:h-96'>
           <Image
             src={trip.imageUrl}
             alt={trip.title}
             className='object-cover'
             fill
             priority
-            unoptimized={isGoogleStaticMapUrl(trip.imageUrl)}
+            unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
+          />
+          <TripCoverCredit
+            credit={trip.imageCredit}
+            url={trip.imageCreditUrl}
           />
         </div>
       )}
-      <div className='bg-white p-6 shadow rounded-lg flex flex-col gap-4 md:flex-row md:justify-between md:items-center'>
-        <div className='text-center md:text-left'>
-          <h1 className='text-3xl font-extrabold text-gray-800 mb-2'>
+      <div className='flex flex-col gap-4 rounded-xl bg-white p-4 shadow sm:p-6 md:flex-row md:items-center md:justify-between'>
+        <div className='min-w-0 text-center md:text-left'>
+          <h1 className='mb-2 break-words text-2xl font-extrabold text-gray-800 sm:text-3xl'>
             {trip.title}
           </h1>
-          <div className='flex flex-col items-center gap-2 text-gray-600 md:flex-row md:items-center'>
-            <Calendar className='w-6 h-6 text-gray-500' />
-            <span className='text-lg'>
+          <div className='flex flex-col items-center gap-2 text-gray-600 md:flex-row'>
+            <Calendar className='h-5 w-5 shrink-0 text-gray-500' />
+            <span className='text-base sm:text-lg'>
               {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
             </span>
           </div>
         </div>
-        <div className='flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center md:justify-end'>
-          <Link
-            href={`/trips/${trip.id}/itinerary/new`}
-            className='text-blue-600 hover:underline'
-          >
-            <Button className='w-full sm:w-auto'>
-              <Plus className='w-6 h-6 mr-2' />
+        <div className='grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:flex sm:items-center sm:justify-end'>
+          <Button asChild className='w-full sm:w-auto'>
+            <Link href={`/trips/${trip.id}/itinerary/new`}>
+              <Plus className='mr-1.5 h-5 w-5 sm:mr-2' />
               Add Location
-            </Button>
-          </Link>
-          <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
+            </Link>
+          </Button>
+          <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
+          <div className='sm:hidden'>
+            <DeleteTripButton
+              tripId={trip.id}
+              tripTitle={trip.title}
+              variant='icon'
+            />
+          </div>
+          <div className='hidden sm:block'>
+            <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
+          </div>
         </div>
       </div>
 
       <div className='min-w-0 overflow-x-hidden rounded-lg bg-white p-3 shadow sm:p-4 md:p-6'>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <div className='-mx-1 mb-4 touch-scroll-x overflow-x-auto px-1 pb-1 no-scrollbar sm:mb-6 xl:overflow-visible xl:touch-auto'>
-            <TabsList className='inline-flex h-auto min-w-max gap-1 p-1 xl:flex xl:min-w-0 xl:flex-wrap'>
+          <div className='mb-4 sm:mb-6'>
+            <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 p-1'>
             <TabsTrigger
               value='overview'
               className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
@@ -300,7 +403,10 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
                     <p className='text-sm text-gray-500'>
                       {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
                       <br />
-                      {`${Math.round((trip.endDate.getTime() - trip.startDate.getTime()) / (1000 * 60 * 60 * 24))} days`}
+                      {`${Math.round(
+                        (trip.endDate.getTime() - trip.startDate.getTime()) /
+                          (1000 * 60 * 60 * 24),
+                      ) + 1} days`}
                     </p>
                   </div>
                 </div>
@@ -410,29 +516,23 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
                   <h2 className='text-xl text-gray-500 mb-4'>
                     No locations added yet.
                   </h2>
-                  <Link
-                    href={`/trips/${trip.id}/itinerary/new`}
-                    className='text-blue-600 hover:underline'
-                  >
-                    <Button>
-                      <Plus className='w-5 h-5 mr-2' />
+                  <Button asChild>
+                    <Link href={`/trips/${trip.id}/itinerary/new`}>
+                      <Plus className='mr-2 h-5 w-5' />
                       Add Your First Location
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
               ) : (
                 <>
                   <div className='flex justify-between items-center'>
                     <h2 className='text-xl font-semibold'>Full Itinerary</h2>
-                    <Link
-                      href={`/trips/${trip.id}/itinerary/new`}
-                      className='text-blue-600 hover:underline'
-                    >
-                      <Button size='sm'>
-                        <Plus className='w-4 h-4 mr-2' />
+                    <Button asChild size='sm'>
+                      <Link href={`/trips/${trip.id}/itinerary/new`}>
+                        <Plus className='mr-2 h-4 w-4' />
                         Add Location
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                   <div className='content-well mt-4'>
                     <SortableItinerary
@@ -476,6 +576,8 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
               tripId={trip.id}
               startDate={trip.startDate.toISOString()}
               endDate={trip.endDate.toISOString()}
+              travelers={travelers}
+              onTravelersChange={setTravelers}
               activities={tripActivities.map((activity) => ({
                 id: activity.id,
                 title: activity.title,
@@ -489,29 +591,44 @@ export default function TripDetailClient({ trip }: TripDetailClientProps) {
               tripId={trip.id}
               defaultDate={defaultDate}
               hasLocations={hasLocations}
+              latitude={tripLocations[0]?.latitude}
+              longitude={tripLocations[0]?.longitude}
             />
           </TabsContent>
           <TabsContent value='nearby'>
-            <NearbyPlacesPanel tripId={trip.id} hasLocations={hasLocations} />
+            <NearbyPlacesPanel
+              tripId={trip.id}
+              hasLocations={hasLocations}
+              activities={tripActivities.map((activity) => ({
+                id: activity.id,
+                title: activity.title,
+                startTime: activity.startTime,
+                endTime: activity.endTime,
+                latitude: activity.latitude,
+                longitude: activity.longitude,
+              }))}
+            />
           </TabsContent>
           <TabsContent value='map'>
-            <div className='h-72 overflow-hidden rounded-lg md:h-96 lg:h-[28rem] 2xl:h-[32rem]'>
-              <h2 className='text-xl font-semibold mb-4'>Map</h2>
-              <Map
-                itineraries={tripLocations.map((loc, idx) => ({
-                  ...loc,
-                  order: idx,
-                }))}
-              />
+            <div className='flex h-72 flex-col overflow-hidden rounded-lg md:h-96 lg:h-[28rem] 2xl:h-[32rem]'>
+              <h2 className='mb-4 shrink-0 text-xl font-semibold'>Map</h2>
+              <div className='min-h-0 flex-1'>
+                <Map
+                  itineraries={tripLocations.map((loc, idx) => ({
+                    ...loc,
+                    order: idx,
+                  }))}
+                />
+              </div>
             </div>
           </TabsContent>
         </Tabs>
       </div>
 
-      <div className='text-center text-gray-500 text-sm mt-8'>
-        <Link href='/trips' className='text-blue-600 hover:underline'>
-          <Button>Back to Trip Overview</Button>
-        </Link>
+      <div className='mt-8 text-center text-sm text-gray-500'>
+        <Button asChild variant='outline'>
+          <Link href='/trips'>Back to Trip Overview</Link>
+        </Button>
       </div>
     </div>
   );

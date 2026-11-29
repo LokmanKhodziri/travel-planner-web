@@ -1,14 +1,13 @@
 "use client";
 
 import { logout } from "@/lib/auth-actions";
-import { getToken } from "@/lib/api";
+import { api } from "@/lib/api";
+import ThemeToggle from "@/components/theme-toggle";
 import type { ApiUser } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export default function Navbar({ session }: { session: ApiUser | null }) {
   const [isClient, setIsClient] = useState(false);
@@ -16,23 +15,18 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
   const [sessionState, setSessionState] = useState<ApiUser | null>(session);
 
   const checkSession = useCallback(async () => {
+    // Public pages have no session; skip a request that would always 401.
+    if (!session) {
+      setSessionState(null);
+      return;
+    }
     try {
-      const token = getToken();
-      const res = await fetch(`${API_URL}/api/auth/me`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        setSessionState(null);
-        return;
-      }
-      const user = (await res.json()) as ApiUser;
+      const user = await api.getMe();
       setSessionState(user);
     } catch {
       setSessionState(null);
     }
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     setIsClient(true);
@@ -86,16 +80,22 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
           </Link>
 
           <div className='flex items-center gap-3'>
+            <div className='md:hidden'>
+              <ThemeToggle />
+            </div>
             <button
               type='button'
               className='inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:bg-gray-50 md:hidden'
               aria-label='Toggle navigation'
+              aria-expanded={menuOpen}
+              aria-controls='mobile-nav-menu'
               onClick={() => setMenuOpen((open) => !open)}
             >
               <span className='text-xl'>☰</span>
             </button>
 
             <div className='hidden md:flex items-center gap-4'>
+              <ThemeToggle />
               {isClient && sessionState ? (
                 <>
                   <Link href='/trips' className={navLinkClass("/trips")}>
@@ -132,7 +132,14 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
         </div>
 
         {isClient && sessionState && menuOpen ? (
-          <div className='mt-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
+          <div id='mobile-nav-menu' className='mt-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
+            <Link
+              href='/dashboard'
+              className={navLinkClass("/dashboard")}
+              onClick={() => setMenuOpen(false)}
+            >
+              Dashboard
+            </Link>
             <Link
               href='/trips'
               className={navLinkClass("/trips")}
@@ -174,7 +181,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
             </button>
           </div>
         ) : isClient && !sessionState && menuOpen ? (
-          <div className='mt-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
+          <div id='mobile-nav-menu' className='mt-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
             <Link
               href='/login'
               className='block rounded-lg bg-blue-600 px-4 py-2 text-center text-white hover:bg-blue-700'

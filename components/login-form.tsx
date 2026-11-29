@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
 import { useState } from "react";
+import Link from "next/link";
 
 const GoogleIcon = () => (
   <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -62,7 +63,7 @@ export default function LoginForm() {
               type="text"
               name="name"
               placeholder="Your name"
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="field"
             />
           </div>
         )}
@@ -74,7 +75,7 @@ export default function LoginForm() {
             name="email"
             required
             placeholder="you@example.com"
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="field"
           />
         </div>
 
@@ -86,9 +87,20 @@ export default function LoginForm() {
             required
             minLength={8}
             placeholder="Minimum 8 characters"
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="field"
           />
         </div>
+
+        {mode === "signin" && (
+          <div className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-blue-600 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

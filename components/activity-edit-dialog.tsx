@@ -162,20 +162,20 @@ export default function ActivityEditDialog({
             defaultValue={activity.title}
             required
             placeholder='Activity title'
-            className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+            className='field text-sm'
           />
           <textarea
             name='description'
             defaultValue={activity.description ?? ""}
             rows={3}
             placeholder='Notes or description'
-            className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+            className='field text-sm'
           />
           <input
             name='address'
             defaultValue={activity.address ?? ""}
             placeholder='Address'
-            className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+            className='field text-sm'
           />
           <div className='grid gap-3 sm:grid-cols-2'>
             <label className='space-y-1 text-sm'>

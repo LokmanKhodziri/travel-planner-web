@@ -251,20 +251,20 @@ export default function ActivityAddDialog({
             required
             autoFocus
             placeholder='Activity title (e.g. Museum visit)'
-            className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+            className='field text-sm'
           />
           <textarea
             name='description'
             rows={2}
             placeholder='Notes (optional)'
-            className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+            className='field text-sm'
           />
 
           {locations.length > 0 && (
             <select
               value={activityLocationId}
               onChange={(e) => handleSelectSavedLocation(e.target.value)}
-              className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+              className='field text-sm'
             >
               <option value=''>Use a saved trip place (optional)</option>
               {locations.map((location) => (
@@ -287,7 +287,7 @@ export default function ActivityAddDialog({
                 setActivityLongitude(null);
               }}
               onBlur={() => window.setTimeout(() => setAddressSuggestions([]), 150)}
-              className='w-full rounded-lg border border-gray-300 p-3 text-sm'
+              className='field text-sm'
             />
             {addressSuggestions.length > 0 && (
               <ul className='absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg'>
