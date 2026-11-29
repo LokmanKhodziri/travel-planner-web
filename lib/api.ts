@@ -184,6 +184,14 @@ export const api = {
     ),
   getTripShell: (id: string) =>
     fetchApi<ApiTripShell>(`/api/trips/${id}/shell`),
+  duplicateTrip: (
+    id: string,
+    body?: { title?: string; startDate?: string; endDate?: string },
+  ) =>
+    fetchApi<ApiTrip>(`/api/trips/${id}/duplicate`, {
+      method: "POST",
+      body: JSON.stringify(body ?? {}),
+    }),
   getTripCalendarUrl: (id: string) =>
     `${API_URL}/api/trips/${id}/calendar.ics`,
   getTripPhotos: (tripId: string, page = 1, limit = 24) =>

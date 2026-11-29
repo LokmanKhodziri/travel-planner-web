@@ -3,11 +3,11 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, CalendarPlus, Clock, MapPin, Plus } from "lucide-react";
+import { Calendar, CalendarPlus, Clock, Copy, MapPin, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Map from "./map";
 import SortableItinerary from "./sortable-itinerary";
 import PrayerTimesPanel from "./prayer-times-panel";
@@ -127,6 +127,7 @@ export default function TripDetailClient({
   const canEdit = role !== "VIEWER";
   const isOwner = role === "OWNER";
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
   const [tripLocations, setTripLocations] = useState(trip.locations);
   const [travelers, setTravelers] = useState<string[]>(
@@ -139,6 +140,8 @@ export default function TripDetailClient({
     !trip.activities,
   );
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -344,6 +347,22 @@ export default function TripDetailClient({
     (day) => (activitiesByDate[day.dateKey]?.length ?? 0) > 0,
   ).length;
 
+  async function handleDuplicate() {
+    if (duplicating) return;
+    setDuplicating(true);
+    setDuplicateError(null);
+    try {
+      const copy = await api.duplicateTrip(trip.id);
+      router.push(`/trips/${copy.id}`);
+    } catch (e) {
+      setDuplicateError(
+        e instanceof Error ? e.message : "Could not duplicate the trip",
+      );
+    } finally {
+      setDuplicating(false);
+    }
+  }
+
   return (
     <div className='page-shell-wide min-w-0 space-y-6 py-6 sm:space-y-8 sm:py-8'>
       {trip.imageUrl && (
@@ -409,6 +428,19 @@ export default function TripDetailClient({
               <span className='hidden sm:inline'>Calendar</span>
             </a>
           </Button>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => void handleDuplicate()}
+            disabled={duplicating}
+            className='w-10 px-0 sm:w-auto sm:px-4'
+            aria-label='Duplicate trip'
+          >
+            <Copy className='h-4 w-4' />
+            <span className='hidden sm:inline'>
+              {duplicating ? "Duplicating…" : "Duplicate"}
+            </span>
+          </Button>
           {isOwner && (
             <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
           )}
@@ -428,6 +460,12 @@ export default function TripDetailClient({
           )}
         </div>
       </div>
+
+      {duplicateError && (
+        <p className='text-sm text-red-600' role='alert'>
+          {duplicateError}
+        </p>
+      )}
 
       <div className='min-w-0 overflow-x-hidden rounded-lg bg-white p-3 shadow sm:p-4 md:p-6'>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
