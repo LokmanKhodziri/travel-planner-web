@@ -523,7 +523,10 @@ export default function TripDetailClient({
                           </p>
                         ) : (
                           <div className='mt-3 space-y-3'>
-                            <p className='flex items-center gap-2 text-sm text-gray-600'>
+                            <p
+                              className='flex items-center gap-2 text-sm text-gray-600'
+                              suppressHydrationWarning
+                            >
                               <Clock className='h-4 w-4 text-blue-600' />
                               {timeOnly(firstActivity.startTime)} -{" "}
                               {timeOnly(lastActivity.endTime)}
