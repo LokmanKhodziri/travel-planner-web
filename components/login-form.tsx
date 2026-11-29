@@ -25,10 +25,14 @@ const GitHubIcon = () => (
   </svg>
 );
 
-export default function LoginForm() {
+export default function LoginForm({
+  initialError,
+}: {
+  initialError?: string;
+}) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
 
   async function handleEmailAuth(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
