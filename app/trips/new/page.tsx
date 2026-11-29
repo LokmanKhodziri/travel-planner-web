@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { UploadButton } from "@/lib/uploadthing";
 import { buildTripCoverUrl } from "@/lib/trip-image";
 import type { PlacePhotoResult } from "@/types/api";
 import {
@@ -50,6 +49,7 @@ export default function NewTripsPage() {
   const [coverMode, setCoverMode] = useState<CoverMode>("map");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [manualUrl, setManualUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<PlacePhotoResult | null>(null);
   const [photoQuery, setPhotoQuery] = useState("");
@@ -183,6 +183,36 @@ export default function NewTripsPage() {
     setImageUrl(url);
     setUploadError(null);
     setCoverMode("upload");
+  }
+
+  async function handleCoverFile(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Choose a JPEG, PNG, WebP or GIF image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Image must be 5MB or smaller.");
+      return;
+    }
+
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const uploaded = await api.uploadImage(file);
+      setImageUrl(uploaded.url);
+      setCoverMode("upload");
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Could not upload the image",
+      );
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -629,28 +659,27 @@ export default function NewTripsPage() {
                       </div>
                     )}
                     <div className='flex flex-wrap items-center gap-2'>
-                      <UploadButton
-                        endpoint='imageUploader'
-                        onClientUploadComplete={(res) => {
-                          if (res?.[0]?.ufsUrl) {
-                            setImageUrl(res[0].ufsUrl);
-                            setUploadError(null);
-                            setCoverMode("upload");
-                          }
-                        }}
-                        onUploadError={(uploadFailure) => {
-                          setUploadError(uploadFailure.message);
-                        }}
-                        appearance={{
-                          button:
-                            "bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700 ut-ready:bg-blue-600 ut-uploading:bg-blue-400",
-                        }}
-                        content={{
-                          button({ ready }) {
-                            return ready ? "Upload image" : "Preparing…";
-                          },
-                        }}
-                      />
+                      <label
+                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition ${
+                          uploading
+                            ? "cursor-not-allowed bg-blue-400"
+                            : "bg-blue-600 hover:bg-blue-700"
+                        }`}
+                      >
+                        {uploading ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : (
+                          <Upload className='h-4 w-4' />
+                        )}
+                        {uploading ? "Uploading…" : "Upload image"}
+                        <input
+                          type='file'
+                          accept='image/jpeg,image/png,image/webp,image/gif'
+                          className='sr-only'
+                          onChange={(event) => void handleCoverFile(event)}
+                          disabled={uploading}
+                        />
+                      </label>
                       {imageUrl && (
                         <Button
                           type='button'

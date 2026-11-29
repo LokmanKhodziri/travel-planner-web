@@ -2,7 +2,7 @@
 
 Next.js frontend for **Musafir-Go**, a Muslim-friendly travel planner. Connects to the [Musafir-Go API](../travel-planner-api) for auth, trips, planning, expenses, prayer times, and nearby places.
 
-**Stack:** Next.js 16 · React 19 · Tailwind CSS 4 · Radix UI · MapLibre · UploadThing
+**Stack:** Next.js 16 · React 19 · Tailwind CSS 4 · Radix UI · MapLibre · Neon Object Storage
 
 Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEPLOYMENT.md).
 
@@ -42,7 +42,6 @@ Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEP
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `NEXT_PUBLIC_API_URL` | Yes | Backend API URL (e.g. `http://localhost:4000`) |
-| `UPLOADTHING_TOKEN` | For trip images | Token from [UploadThing](https://uploadthing.com) dashboard |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | Only for legacy Google Static Maps trip covers; the Map tab uses MapLibre/OpenFreeMap |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional | Browser Sentry DSN |
 | `SENTRY_DSN` | Optional | Server/edge Sentry DSN |
@@ -159,7 +158,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Installable PWA** with a saved offline “today pack” (plan, prayer times, nearby places, budget)
 - **Activity-linked expenses** — tie spending to a planned activity
 - **Interactive map** and **3D globe** of visited places
-- **Trip images** via UploadThing
+- **Trip images and avatars** stored in Neon Object Storage
 - **Three-way trip cover chooser** — automatic map, destination photo lookup, or upload/direct image URL
 - **Responsive layout** for mobile, tablet, and desktop
 

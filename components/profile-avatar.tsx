@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { api } from "@/lib/api";
-import { useUploadThing } from "@/lib/uploadthing";
 
 interface ProfileAvatarProps {
   name: string | null;
@@ -34,17 +33,6 @@ export default function ProfileAvatar({
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { startUpload } = useUploadThing("imageUploader", {
-    onUploadBegin: () => {
-      setUploading(true);
-      setError(null);
-      setMessage(null);
-    },
-    onUploadError: (err) => {
-      setUploading(false);
-      setError(err.message);
-    },
-  });
 
   async function saveImageUrl(nextImage: string | null) {
     setUploading(true);
@@ -73,18 +61,17 @@ export default function ProfileAvatar({
       setError("Choose an image file.");
       return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be 5MB or smaller.");
+      return;
+    }
 
     setUploading(true);
     setError(null);
     setMessage(null);
     try {
-      const uploaded = await startUpload([file]);
-      const uploadedUrl =
-        uploaded?.[0]?.ufsUrl ?? (uploaded?.[0] as { url?: string })?.url;
-      if (!uploadedUrl) {
-        throw new Error("Upload finished but no image URL was returned.");
-      }
-      await saveImageUrl(uploadedUrl);
+      const uploaded = await api.uploadImage(file);
+      await saveImageUrl(uploaded.url);
     } catch (err) {
       setUploading(false);
       setError(err instanceof Error ? err.message : "Photo upload failed");
