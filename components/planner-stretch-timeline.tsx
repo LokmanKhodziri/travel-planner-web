@@ -85,7 +85,6 @@ interface PlannerStretchTimelineProps {
   onMoveActivity: (activity: ApiActivity, dateKey: string) => void;
   onDeleteActivity: (activityId: string, activityTitle: string) => void;
   onEditActivity: (activity: ApiActivity) => void;
-  onReorderActivities: (orderedActivityIds: string[]) => void;
   showInsertDropZones?: boolean;
   stretchHeight?: boolean;
 }
@@ -106,10 +105,6 @@ function timeOnly(value: string | Date) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function activityDateKey(activity: ApiActivity) {
-  return activity.startTime.slice(0, 10);
 }
 
 function formatHourLabel(minutes: number) {
@@ -206,10 +201,10 @@ function PrayerCell({ prayers }: { prayers: PrayerMarker[] }) {
           key={prayer.name}
           className='rounded-md border border-emerald-100 bg-emerald-50/70 px-2 py-1.5 text-center'
         >
-          <p className='text-[10px] font-semibold text-emerald-900'>
+          <p className='text-[11px] font-semibold text-emerald-900'>
             {prayer.name}
           </p>
-          <p className='text-[10px] text-emerald-700'>{prayer.time}</p>
+          <p className='text-[11px] text-emerald-700'>{prayer.time}</p>
         </div>
       ))}
     </div>
@@ -436,7 +431,7 @@ function SortableTimelineActivityRow({
         <span className='text-[11px] font-semibold text-gray-600'>
           {timeOnly(block.startAt)}
         </span>
-        <p className='mt-0.5 text-[10px] text-gray-400'>
+        <p className='mt-0.5 text-[11px] text-gray-400'>
           {timeOnly(block.endAt)}
         </p>
       </div>
@@ -572,7 +567,7 @@ function SortableTimelineActivityRow({
 
           {prayerBelowCard && (
             <div className='space-y-2 border-t border-emerald-100 bg-emerald-50/40 px-3 py-2'>
-              <p className='text-[10px] font-semibold uppercase tracking-wide text-emerald-800'>
+              <p className='text-[11px] font-semibold uppercase tracking-wide text-emerald-800'>
                 Salah & masjid
               </p>
               <PrayerCell prayers={prayers} />
@@ -623,7 +618,6 @@ export default function PlannerStretchTimeline({
   onMoveActivity,
   onDeleteActivity,
   onEditActivity,
-  onReorderActivities,
   showInsertDropZones = false,
   stretchHeight = false,
 }: PlannerStretchTimelineProps) {
@@ -671,8 +665,8 @@ export default function PlannerStretchTimeline({
       ref={containerRef}
       className={
         stretchHeight
-          ? "flex min-h-0 max-h-[min(48vh,420px)] flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white lg:max-h-none"
-          : "max-h-[min(72vh,720px)] overflow-x-hidden overflow-y-auto rounded-xl border border-gray-200 bg-white 2xl:max-h-[min(78vh,800px)]"
+          ? "flex min-h-0 max-h-[min(70vh,640px)] flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white lg:max-h-none"
+          : "min-w-0 overflow-x-hidden rounded-xl border border-gray-200 bg-white 2xl:max-h-[min(78vh,800px)] 2xl:overflow-y-auto"
       }
     >
       <div
@@ -683,7 +677,7 @@ export default function PlannerStretchTimeline({
         }
       >
         <div
-          className='grid border-b border-gray-100 bg-gray-50/80 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-gray-500'
+          className='grid border-b border-gray-100 bg-gray-50/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500'
           style={{ gridTemplateColumns: gridColumns }}
         >
           <span className='text-right'>Time</span>
@@ -732,7 +726,7 @@ export default function PlannerStretchTimeline({
                       </span>
                       <div className='flex items-center gap-2 px-1'>
                         <div className='flex-1 border-t border-dashed border-gray-300' />
-                        <span className='shrink-0 rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-medium text-gray-500'>
+                        <span className='shrink-0 rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-500'>
                           {formatDuration(item.endMinute - item.startMinute)} free
                         </span>
                         <div className='flex-1 border-t border-dashed border-gray-300' />

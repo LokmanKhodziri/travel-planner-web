@@ -8,6 +8,11 @@ import {
   detectBrowserTimezone,
   PROFILE_TIMEZONES,
 } from "@/lib/timezones";
+import {
+  ASR_SCHOOLS,
+  HIGH_LATITUDE_RULES,
+  PRAYER_METHODS,
+} from "@/lib/prayer-settings";
 import { Button } from "./ui/button";
 
 interface ProfileFormProps {
@@ -20,6 +25,11 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [homeCity, setHomeCity] = useState(user.homeCity ?? "");
   const [timezone, setTimezone] = useState(
     user.timezone ?? detectBrowserTimezone(),
+  );
+  const [prayerMethod, setPrayerMethod] = useState(user.prayerMethod ?? 2);
+  const [asrSchool, setAsrSchool] = useState(user.asrSchool ?? 0);
+  const [highLatitudeRule, setHighLatitudeRule] = useState(
+    user.highLatitudeRule != null ? String(user.highLatitudeRule) : "",
   );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -42,6 +52,11 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         name: trimmedName,
         homeCity: homeCity.trim() || null,
         timezone: timezone || null,
+        prayerMethod,
+        asrSchool,
+        highLatitudeRule: highLatitudeRule
+          ? Number(highLatitudeRule)
+          : null,
       });
       setMessage("Profile updated.");
       router.refresh();
@@ -61,7 +76,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
           placeholder='Your name'
         />
       </label>
@@ -81,7 +96,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
           type='text'
           value={homeCity}
           onChange={(e) => setHomeCity(e.target.value)}
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
           placeholder='e.g. Kuala Lumpur'
         />
       </label>
@@ -90,7 +105,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         <select
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
         >
           {!PROFILE_TIMEZONES.some((item) => item.value === timezone) &&
             timezone && (
@@ -108,6 +123,69 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         Home city and timezone help personalize prayer times and recommendations
         when you are planning from home.
       </p>
+
+      <div className='space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3'>
+        <div>
+          <p className='text-sm font-semibold text-gray-900'>
+            Prayer calculation
+          </p>
+          <p className='text-xs text-gray-600'>
+            Applied to every trip&apos;s prayer times. JAKIM is the default for
+            Malaysia.
+          </p>
+        </div>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <label className='block space-y-1 text-sm'>
+            <span className='font-medium text-gray-700'>Calculation method</span>
+            <select
+              value={prayerMethod}
+              onChange={(event) => setPrayerMethod(Number(event.target.value))}
+              className='field'
+            >
+              {PRAYER_METHODS.map((method) => (
+                <option key={method.value} value={method.value}>
+                  {method.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className='block space-y-1 text-sm'>
+            <span className='font-medium text-gray-700'>Asr madhab</span>
+            <select
+              value={asrSchool}
+              onChange={(event) => setAsrSchool(Number(event.target.value))}
+              className='field'
+            >
+              {ASR_SCHOOLS.map((school) => (
+                <option key={school.value} value={school.value}>
+                  {school.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className='block space-y-1 text-sm'>
+          <span className='font-medium text-gray-700'>
+            High-latitude rule
+          </span>
+          <select
+            value={highLatitudeRule}
+            onChange={(event) => setHighLatitudeRule(event.target.value)}
+            className='field'
+          >
+            {HIGH_LATITUDE_RULES.map((rule) => (
+              <option key={rule.value || "auto"} value={rule.value}>
+                {rule.label}
+              </option>
+            ))}
+          </select>
+          <span className='block text-xs text-gray-500'>
+            Useful for trips far from the equator where twilight lasts all
+            night.
+          </span>
+        </label>
+      </div>
+
       {error && <p className='text-sm text-red-600'>{error}</p>}
       {message && <p className='text-sm text-emerald-700'>{message}</p>}
       <Button type='submit' disabled={saving}>

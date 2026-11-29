@@ -7,8 +7,12 @@ export interface ApiUser {
   image: string | null;
   homeCity?: string | null;
   timezone?: string | null;
+  prayerMethod?: number;
+  asrSchool?: number;
+  highLatitudeRule?: number | null;
   role: "USER" | "ADMIN";
   createAt?: string;
+  emailVerified?: string | null;
   hasPassword?: boolean;
   stats?: {
     trips: number;
@@ -34,12 +38,15 @@ export interface ApiTrip {
   title: string;
   description: string;
   imageUrl: string | null;
+  imageCredit?: string | null;
+  imageCreditUrl?: string | null;
   startDate: string;
   endDate: string;
   userId: string;
   destinationCity?: string | null;
   destinationLat?: number | null;
   destinationLng?: number | null;
+  travelers?: string[];
   createAt: string;
   updateAt: string | null;
   locations?: ApiLocation[];
@@ -80,8 +87,16 @@ export interface ApiExpense {
   expenseDate: string;
   notes: string | null;
   activityId: string | null;
+  paidBy?: string | null;
+  splitBetween?: string[];
   createAt: string;
   updateAt: string | null;
+  /** Client-side conversion metadata. */
+  originalAmount?: number;
+  originalCurrency?: string;
+  exchangeRate?: number;
+  rateDate?: string;
+  conversionMissing?: boolean;
 }
 
 export interface ApiTripBudget {
@@ -97,6 +112,16 @@ export interface ApiTripBudget {
 export interface PrayerTimings {
   date: string;
   timezone: string;
+  hijri?: {
+    date: string;
+    day: string;
+    month: string;
+    year: string;
+    designation: string | null;
+  };
+  method?: number;
+  school?: number;
+  latitudeAdjustmentMethod?: number | null;
   timings: {
     Fajr: string;
     Dhuhr: string;
@@ -131,6 +156,90 @@ export interface NearbyPlace {
   openingHours?: PlaceOpeningHours;
   category?: string;
   about: string;
+  distanceMeters?: number;
+}
+
+export interface NearbyRouteResponse {
+  date: string;
+  buffer: number;
+  stops: number;
+  source: string;
+  mosques: NearbyPlace[];
+  halal: NearbyPlace[];
+  explore: NearbyPlace[];
+}
+
+export interface ExchangeRate {
+  from: string;
+  to: string;
+  rate: number;
+  rateDate: string;
+}
+
+export interface SharedTrip {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  imageCredit?: string | null;
+  imageCreditUrl?: string | null;
+  startDate: string;
+  endDate: string;
+  destinationCity: string | null;
+  locations: {
+    id: string;
+    locationTitle: string;
+    latitude: number;
+    longitude: number;
+    order: number;
+  }[];
+  activities: {
+    id: string;
+    title: string;
+    description: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    startTime: string;
+    endTime: string;
+    order: number;
+  }[];
+}
+
+export type GuestSuggestionStatus = "OPEN" | "RESOLVED";
+
+export interface GuestSuggestion {
+  id: string;
+  authorName: string;
+  body: string;
+  activityId: string | null;
+  activityTitle: string | null;
+  dayKey: string | null;
+  status: GuestSuggestionStatus;
+  createAt: string;
+  resolvedAt: string | null;
+}
+
+export type PlaceTrustType = "HALAL" | "MOSQUE";
+export type PlaceTrustVerdict = "CONFIRMED" | "REPORTED";
+
+export interface PlacePhotoResult {
+  imageUrl: string | null;
+  imageCredit: string | null;
+  imageCreditUrl: string | null;
+  latitude: number;
+  longitude: number;
+  placeName: string | null;
+  formattedAddress: string | null;
+  source: "geoapify" | "wikipedia" | null;
+}
+
+export interface PlaceTrustSummary {
+  placeKey: string;
+  confirmed: number;
+  reported: number;
+  lastConfirmedAt: string | null;
+  myVerdict: PlaceTrustVerdict | null;
 }
 
 export interface ActivityRecommendationRow {
@@ -147,6 +256,7 @@ export interface ActivityRecommendationRow {
 export interface ActivityRecommendationsResponse {
   radius: number;
   source: string;
+  attribution?: string;
   note: string;
   rows: ActivityRecommendationRow[];
 }
@@ -182,6 +292,7 @@ export interface PlaceSuggestion {
 }
 
 export interface TransformedLocation {
+  id: string;
   name: string;
   latitude: number;
   longitude: number;

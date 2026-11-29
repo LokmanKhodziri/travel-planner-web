@@ -72,6 +72,13 @@ export default function PlannerRecommendationCard({
         {place.rating != null && (
           <span>Rating {place.rating.toFixed(1)}</span>
         )}
+        {place.distanceMeters != null && (
+          <span>
+            {place.distanceMeters < 950
+              ? `${Math.round(place.distanceMeters)} m away`
+              : `${(place.distanceMeters / 1000).toFixed(1)} km away`}
+          </span>
+        )}
         {scheduleMeta.hoursLabel && <span>{scheduleMeta.hoursLabel}</span>}
         {place.openNow != null && (
           <span

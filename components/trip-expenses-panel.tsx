@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import type { ApiExpense, ExpenseCategory } from "@/types/api";
+import { saveExpenses } from "@/lib/offline-pack";
+import { computeSettlement } from "@/lib/expense-settlement";
+import type {
+  ApiExpense,
+  ExchangeRate,
+  ExpenseCategory,
+} from "@/types/api";
 import {
   buildPlannerDayOptions,
   formatActivityExpenseOption,
@@ -16,7 +22,6 @@ import {
   expenseCategoryLabel,
   formatMoney,
   groupExpensesByCategory,
-  groupExpensesByCurrency,
 } from "@/lib/expense-categories";
 import { Button } from "./ui/button";
 import TripBudgetCard from "./trip-budget-card";
@@ -29,13 +34,17 @@ import {
   ShoppingBag,
   Ticket,
   Trash2,
+  Users,
   Utensils,
+  X,
 } from "lucide-react";
 
 interface TripExpensesPanelProps {
   tripId: string;
   startDate: string;
   endDate: string;
+  travelers?: string[];
+  onTravelersChange?: (travelers: string[]) => void;
   activities?: ExpenseLinkableActivity[];
 }
 
@@ -61,6 +70,8 @@ export default function TripExpensesPanel({
   tripId,
   startDate,
   endDate,
+  travelers = [],
+  onTravelersChange,
   activities = [],
 }: TripExpensesPanelProps) {
   const defaultDate = startDate.slice(0, 10);
@@ -75,7 +86,39 @@ export default function TripExpensesPanel({
   const [expenseDate, setExpenseDate] = useState(defaultDate);
   const [notes, setNotes] = useState("");
   const [activityId, setActivityId] = useState("");
+  const [paidBy, setPaidBy] = useState("");
+  const [splitBetween, setSplitBetween] = useState<string[]>([]);
+  const [splitTouched, setSplitTouched] = useState(false);
+  const [travelerName, setTravelerName] = useState("");
+  const [travelerSaving, setTravelerSaving] = useState(false);
+  const [travelerError, setTravelerError] = useState<string | null>(null);
   const [dateTouched, setDateTouched] = useState(false);
+  const [budgetCurrency, setBudgetCurrency] = useState("MYR");
+  const [displayCurrency, setDisplayCurrency] = useState("MYR");
+  const [displayCurrencyTouched, setDisplayCurrencyTouched] = useState(false);
+  const [rates, setRates] = useState<Record<string, ExchangeRate>>({});
+  const [ratesLoading, setRatesLoading] = useState(false);
+  const [rateWarning, setRateWarning] = useState<string | null>(null);
+  const [attemptedRateKeys, setAttemptedRateKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getTripBudget(tripId)
+      .then((saved) => {
+        if (cancelled || !saved) return;
+        setBudgetCurrency(saved.currency);
+        if (!displayCurrencyTouched) setDisplayCurrency(saved.currency);
+      })
+      .catch(() => {
+        // A budget is optional; keep the default display currency.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId, displayCurrencyTouched]);
 
   const plannerDays = useMemo(
     () => buildPlannerDayOptions(startDate, endDate),
@@ -101,14 +144,204 @@ export default function TripExpensesPanel({
       .finally(() => setLoading(false));
   }, [tripId]);
 
-  const totalsByCurrency = useMemo(
-    () => groupExpensesByCurrency(expenses),
-    [expenses],
+  useEffect(() => {
+    if (loading) return;
+    // Ignore expenses left over from a previous trip while the new list loads.
+    if (expenses.some((expense) => expense.tripId !== tripId)) return;
+    saveExpenses(tripId, expenses);
+  }, [tripId, expenses, loading]);
+
+  const targets = useMemo(
+    () => Array.from(new Set([displayCurrency, budgetCurrency])),
+    [displayCurrency, budgetCurrency],
   );
+
+  const missingRatePairs = useMemo(() => {
+    const pairs = new Map<string, { from: string; to: string; date: string }>();
+    for (const target of targets) {
+      for (const expense of expenses) {
+        const date = expense.expenseDate.slice(0, 10);
+        if (expense.currency === target) continue;
+        const key = `${expense.currency}:${target}:${date}`;
+        if (
+          !rates[key] &&
+          !attemptedRateKeys.has(key) &&
+          !pairs.has(key)
+        ) {
+          pairs.set(key, { from: expense.currency, to: target, date });
+        }
+      }
+    }
+    return Array.from(pairs.entries());
+  }, [expenses, targets, rates, attemptedRateKeys]);
+
+  useEffect(() => {
+    if (missingRatePairs.length === 0) {
+      setRatesLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setRatesLoading(true);
+
+    Promise.allSettled(
+      missingRatePairs.map(async ([key, pair]) => {
+        const rate = await api.getExchangeRate(
+          pair.from,
+          pair.to,
+          pair.date,
+        );
+        return [key, rate] as const;
+      }),
+    )
+      .then((results) => {
+        if (cancelled) return;
+        const additions: Record<string, ExchangeRate> = {};
+        let failed = 0;
+        for (const result of results) {
+          if (result.status === "fulfilled") {
+            additions[result.value[0]] = result.value[1];
+          } else {
+            failed += 1;
+          }
+        }
+        setRates((prev) => ({ ...prev, ...additions }));
+        setAttemptedRateKeys((prev) => {
+          const next = new Set(prev);
+          for (const [key] of missingRatePairs) next.add(key);
+          return next;
+        });
+        setRateWarning(
+          failed > 0
+            ? `${failed} historical exchange rate${failed === 1 ? "" : "s"} could not be loaded. Those expenses stay in their original currency.`
+            : null,
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setRatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [missingRatePairs]);
+
+  const convertExpense = useCallback(
+    (expense: ApiExpense, targetCurrency: string): ApiExpense => {
+      if (expense.currency === targetCurrency) {
+        return {
+          ...expense,
+          originalAmount: expense.amount,
+          originalCurrency: expense.currency,
+          conversionMissing: false,
+        };
+      }
+
+      const date = expense.expenseDate.slice(0, 10);
+      const rate = rates[`${expense.currency}:${targetCurrency}:${date}`];
+      if (!rate) {
+        return {
+          ...expense,
+          originalAmount: expense.amount,
+          originalCurrency: expense.currency,
+          conversionMissing: true,
+        };
+      }
+
+      return {
+        ...expense,
+        originalAmount: expense.amount,
+        originalCurrency: expense.currency,
+        amount: Math.round(expense.amount * rate.rate * 100) / 100,
+        currency: targetCurrency,
+        exchangeRate: rate.rate,
+        rateDate: rate.rateDate,
+        conversionMissing: false,
+      };
+    },
+    [rates],
+  );
+
+  const displayExpenses = useMemo(
+    () => expenses.map((expense) => convertExpense(expense, displayCurrency)),
+    [expenses, displayCurrency, convertExpense],
+  );
+  const budgetExpenses = useMemo(
+    () => expenses.map((expense) => convertExpense(expense, budgetCurrency)),
+    [expenses, budgetCurrency, convertExpense],
+  );
+
+  const convertedExpenses = useMemo(
+    () =>
+      displayExpenses.filter(
+        (expense) =>
+          !expense.conversionMissing && expense.currency === displayCurrency,
+      ),
+    [displayExpenses, displayCurrency],
+  );
+  const convertedTotal = convertedExpenses.reduce(
+    (total, expense) => total + expense.amount,
+    0,
+  );
+  const missingConversionCount =
+    displayExpenses.length - convertedExpenses.length;
   const totalsByCategory = useMemo(
-    () => groupExpensesByCategory(expenses),
+    () => groupExpensesByCategory(convertedExpenses),
+    [convertedExpenses],
+  );
+  const originalTotals = useMemo(
+    () =>
+      expenses.reduce<Record<string, number>>((totals, expense) => {
+        totals[expense.currency] = (totals[expense.currency] ?? 0) + expense.amount;
+        return totals;
+      }, {}),
     [expenses],
   );
+
+  const settlement = useMemo(
+    () => computeSettlement(convertedExpenses),
+    [convertedExpenses],
+  );
+
+  useEffect(() => {
+    setSplitBetween((previous) => {
+      const next = previous.filter((name) => travelers.includes(name));
+      return next.length === previous.length ? previous : next;
+    });
+  }, [travelers]);
+
+  async function persistTravelers(next: string[]) {
+    setTravelerSaving(true);
+    setTravelerError(null);
+    try {
+      const saved = await api.updateTripTravelers(tripId, next);
+      onTravelersChange?.(saved.travelers);
+      return true;
+    } catch (err) {
+      setTravelerError(
+        err instanceof Error ? err.message : "Failed to update travelers",
+      );
+      return false;
+    } finally {
+      setTravelerSaving(false);
+    }
+  }
+
+  async function handleAddTraveler(event: React.FormEvent) {
+    event.preventDefault();
+    const name = travelerName.trim();
+    if (!name) return;
+    if (travelers.some((traveler) => traveler.toLowerCase() === name.toLowerCase())) {
+      setTravelerError("That traveler is already on the list.");
+      return;
+    }
+    const saved = await persistTravelers([...travelers, name]);
+    if (saved) setTravelerName("");
+  }
+
+  async function handleRemoveTraveler(name: string) {
+    await persistTravelers(travelers.filter((traveler) => traveler !== name));
+  }
 
   function handleActivityLinkChange(nextActivityId: string) {
     setActivityId(nextActivityId);
@@ -132,6 +365,12 @@ export default function TripExpensesPanel({
       return;
     }
 
+    const chosenSplit = splitTouched ? splitBetween : travelers;
+    if (paidBy && chosenSplit.length === 0) {
+      setError("Select at least one traveler to split this expense with.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
@@ -143,12 +382,17 @@ export default function TripExpensesPanel({
         expenseDate: new Date(`${expenseDate}T12:00:00`).toISOString(),
         notes: notes.trim() || undefined,
         activityId: activityId || undefined,
+        paidBy: paidBy || undefined,
+        splitBetween: chosenSplit,
       });
       setExpenses((prev) => [created, ...prev]);
       setTitle("");
       setAmount("");
       setNotes("");
       setActivityId("");
+      setPaidBy("");
+      setSplitBetween([]);
+      setSplitTouched(false);
       setDateTouched(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to add expense");
@@ -179,54 +423,217 @@ export default function TripExpensesPanel({
     (option) => option.value === category,
   );
 
-  const fieldClass =
-    "box-border w-full min-w-0 max-w-full rounded-lg border border-gray-300 p-3 text-base";
+  const fieldClass = "field";
 
   return (
     <div className='min-w-0 max-w-full space-y-5 overflow-x-hidden sm:space-y-6'>
-      <div>
-        <h2 className='text-xl font-semibold text-gray-900'>Travel expenses</h2>
-        <p className='mt-1 text-sm text-gray-500'>
-          Set a trip budget, split by category if you like, then log what you
-          actually spend.
-        </p>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
+        <div>
+          <h2 className='text-xl font-semibold text-gray-900'>Travel expenses</h2>
+          <p className='mt-1 text-sm text-gray-500'>
+            Set a trip budget, split by category if you like, then log what you
+            actually spend.
+          </p>
+        </div>
+        <label className='flex items-center gap-2 text-sm text-gray-600'>
+          <span className='font-medium'>Show in</span>
+          <select
+            value={displayCurrency}
+            onChange={(event) => {
+              setDisplayCurrencyTouched(true);
+              setDisplayCurrency(event.target.value);
+            }}
+            className='rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900'
+          >
+            {CURRENCY_OPTIONS.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      <TripBudgetCard tripId={tripId} expenses={expenses} />
-
-      <div className='grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3'>
-        {Object.entries(totalsByCurrency).map(([code, total]) => (
-          <div
-            key={code}
-            className='rounded-xl border border-blue-200 bg-blue-50/60 p-4'
-          >
-            <div className='flex items-center gap-2 text-blue-700'>
-              <Coins className='h-4 w-4' />
-              <p className='text-xs font-semibold uppercase tracking-wide'>
-                Total spent ({code})
-              </p>
-            </div>
-            <p className='mt-2 text-2xl font-bold text-gray-900'>
-              {formatMoney(total, code)}
-            </p>
-            <p className='mt-1 text-xs text-gray-500'>
-              {expenses.filter((item) => item.currency === code).length} entries
-            </p>
+      <section className='rounded-xl border border-violet-200 bg-violet-50/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <div className='flex items-center gap-2'>
+            <Users className='h-4 w-4 text-violet-700' />
+            <h3 className='text-sm font-semibold text-gray-900'>Travelers</h3>
           </div>
-        ))}
-        {expenses.length === 0 && !loading && (
-          <div className='rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 sm:col-span-2 2xl:col-span-3'>
-            <p className='text-sm text-gray-500'>
-              No expenses yet. Add your first travel cost below.
-            </p>
+          <span className='text-xs text-gray-500'>
+            {travelers.length} {travelers.length === 1 ? "person" : "people"}
+          </span>
+        </div>
+        <p className='mt-1 text-xs leading-5 text-gray-600'>
+          Add everyone sharing costs. Then set who paid and who splits each
+          expense to see who owes whom.
+        </p>
+
+        {travelers.length > 0 && (
+          <div className='mt-3 flex flex-wrap gap-2'>
+            {travelers.map((name) => (
+              <span
+                key={name}
+                className='inline-flex max-w-full items-center gap-1 rounded-full border border-violet-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700'
+              >
+                <span className='truncate'>{name}</span>
+                <button
+                  type='button'
+                  onClick={() => void handleRemoveTraveler(name)}
+                  disabled={travelerSaving}
+                  className='rounded-full p-0.5 text-gray-400 hover:bg-gray-100 hover:text-red-600'
+                  aria-label={`Remove ${name}`}
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              </span>
+            ))}
           </div>
         )}
+
+        <form onSubmit={handleAddTraveler} className='mt-3 flex gap-2'>
+          <input
+            type='text'
+            value={travelerName}
+            onChange={(event) => setTravelerName(event.target.value)}
+            maxLength={60}
+            placeholder='Add a traveler by name'
+            className='field min-w-0 flex-1'
+            disabled={travelerSaving}
+          />
+          <Button
+            type='submit'
+            size='sm'
+            disabled={travelerSaving || !travelerName.trim()}
+          >
+            {travelerSaving ? "Saving…" : "Add"}
+          </Button>
+        </form>
+        {travelerError && (
+          <p className='mt-2 text-xs text-red-600'>{travelerError}</p>
+        )}
+      </section>
+
+      <TripBudgetCard
+        tripId={tripId}
+        expenses={budgetExpenses}
+        onBudgetChange={(budget) => {
+          if (!budget?.currency) return;
+          setBudgetCurrency(budget.currency);
+          if (!displayCurrencyTouched) setDisplayCurrency(budget.currency);
+        }}
+      />
+
+      <div className='grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+        <div className='rounded-xl border border-blue-200 bg-blue-50/60 p-4'>
+          <div className='flex items-center gap-2 text-blue-700'>
+            <Coins className='h-4 w-4' />
+            <p className='text-xs font-semibold uppercase tracking-wide'>
+              Total spent ({displayCurrency})
+            </p>
+          </div>
+          <p className='mt-2 text-2xl font-bold text-gray-900'>
+            {formatMoney(convertedTotal, displayCurrency)}
+          </p>
+          <p className='mt-1 text-xs text-gray-500'>
+            {convertedExpenses.length} of {expenses.length} entries converted
+          </p>
+          <p className='mt-1 text-xs text-gray-500'>
+            {ratesLoading
+              ? "Loading historical exchange rates…"
+              : "Each entry uses the rate published on its expense date."}
+          </p>
+        </div>
+
+        <div className='rounded-xl border border-gray-200 bg-white p-4'>
+          <p className='text-xs font-semibold uppercase tracking-wide text-gray-500'>
+            Original currency totals
+          </p>
+          <div className='mt-2 flex flex-wrap gap-2'>
+            {Object.entries(originalTotals).map(([code, total]) => (
+              <span
+                key={code}
+                className='rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700'
+              >
+                {formatMoney(total, code)}
+              </span>
+            ))}
+            {expenses.length === 0 && (
+              <span className='text-sm text-gray-500'>No expenses yet.</span>
+            )}
+          </div>
+        </div>
       </div>
+
+      {settlement.counted > 0 && (
+        <section className='rounded-xl border border-gray-200 bg-white p-4'>
+          <div className='flex items-center gap-2'>
+            <Users className='h-4 w-4 text-violet-700' />
+            <h3 className='text-sm font-semibold text-gray-900'>
+              Who owes whom
+            </h3>
+          </div>
+          <p className='mt-1 text-xs text-gray-500'>
+            Based on {settlement.counted}{" "}
+            {settlement.counted === 1 ? "expense" : "expenses"} in{" "}
+            {displayCurrency}.
+          </p>
+          {settlement.transfers.length === 0 ? (
+            <p className='mt-3 text-sm font-medium text-emerald-700'>
+              Everyone is settled up.
+            </p>
+          ) : (
+            <ul className='mt-3 divide-y divide-gray-100'>
+              {settlement.transfers.map((transfer, index) => (
+                <li
+                  key={`${transfer.from}-${transfer.to}-${index}`}
+                  className='flex items-center justify-between gap-2 py-2 text-sm'
+                >
+                  <span className='min-w-0 break-words text-gray-700'>
+                    <strong className='text-gray-900'>{transfer.from}</strong>{" "}
+                    pays{" "}
+                    <strong className='text-gray-900'>{transfer.to}</strong>
+                  </span>
+                  <span className='shrink-0 font-semibold text-gray-900'>
+                    {formatMoney(transfer.amount, displayCurrency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {missingConversionCount > 0 && (
+            <p className='mt-2 text-[11px] text-amber-700'>
+              Unconverted expenses are excluded from this summary.
+            </p>
+          )}
+        </section>
+      )}
+
+      {rateWarning && (
+        <p className='rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800'>
+          {rateWarning}
+        </p>
+      )}
+      {missingConversionCount > 0 && !rateWarning && (
+        <p className='rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800'>
+          {missingConversionCount} expense
+          {missingConversionCount === 1 ? "" : "s"} could not be converted to{" "}
+          {displayCurrency} and remain in the original currency.
+        </p>
+      )}
+
+      {expenses.length === 0 && !loading && (
+        <div className='rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4'>
+          <p className='text-sm text-gray-500'>
+            No expenses yet. Add your first travel cost below.
+          </p>
+        </div>
+      )}
 
       {expenses.length > 0 && (
         <div className='rounded-xl border border-gray-200 bg-white p-4'>
           <h3 className='mb-3 text-sm font-semibold text-gray-900'>
-            Breakdown by category
+            Breakdown by category ({displayCurrency})
           </h3>
           <div className='flex flex-wrap gap-2'>
             {EXPENSE_CATEGORY_OPTIONS.map((option) => {
@@ -239,7 +646,7 @@ export default function TripExpensesPanel({
                   className='inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-700'
                 >
                   <Icon className='h-3.5 w-3.5' />
-                  {option.label}: {total.toFixed(2)}
+                  {option.label}: {formatMoney(total, displayCurrency)}
                 </span>
               );
             })}
@@ -368,6 +775,70 @@ export default function TripExpensesPanel({
             )}
           </label>
 
+          {travelers.length > 0 && (
+            <div className='space-y-3 rounded-lg border border-violet-200 bg-violet-50/50 p-3'>
+              <p className='text-sm font-medium text-gray-800'>
+                Split this expense
+              </p>
+              <label className='block space-y-1 text-sm'>
+                <span className='text-gray-700'>Paid by</span>
+                <select
+                  value={paidBy}
+                  onChange={(event) => setPaidBy(event.target.value)}
+                  className={fieldClass}
+                >
+                  <option value=''>Not set</option>
+                  {travelers.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className='space-y-1'>
+                <p className='text-sm text-gray-700'>Split between</p>
+                <div className='flex flex-wrap gap-2'>
+                  {travelers.map((name) => {
+                    const checked = splitTouched
+                      ? splitBetween.includes(name)
+                      : true;
+                    return (
+                      <label
+                        key={name}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                          checked
+                            ? "border-violet-300 bg-white text-gray-800"
+                            : "border-gray-200 bg-gray-50 text-gray-500"
+                        }`}
+                      >
+                        <input
+                          type='checkbox'
+                          checked={checked}
+                          onChange={() => {
+                            const base = splitTouched
+                              ? splitBetween
+                              : travelers;
+                            const next = checked
+                              ? base.filter((item) => item !== name)
+                              : Array.from(new Set([...base, name]));
+                            setSplitTouched(true);
+                            setSplitBetween(next);
+                          }}
+                          className='h-3.5 w-3.5 accent-violet-600'
+                        />
+                        {name}
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className='text-[11px] text-gray-500'>
+                  Divided equally between selected travelers.
+                </p>
+              </div>
+            </div>
+          )}
+
           <label className='block min-w-0 space-y-1 text-sm'>
             <span className='font-medium text-gray-700'>
               Notes <span className='font-normal text-gray-400'>(optional)</span>
@@ -396,9 +867,18 @@ export default function TripExpensesPanel({
           <p className='p-4 text-sm text-gray-500'>Loading expenses...</p>
         ) : (
           <ul className='divide-y divide-gray-100'>
-            {expenses.map((expense) => {
+            {displayExpenses.map((expense) => {
               const Icon = CATEGORY_ICONS[expense.category];
               const activityTitle = linkedActivityTitle(expense.activityId);
+              const isConverted =
+                !expense.conversionMissing &&
+                expense.currency === displayCurrency;
+              const shownAmount = isConverted
+                ? expense.amount
+                : expense.originalAmount ?? expense.amount;
+              const shownCurrency = isConverted
+                ? displayCurrency
+                : expense.originalCurrency ?? expense.currency;
 
               return (
                 <li
@@ -418,6 +898,21 @@ export default function TripExpensesPanel({
                           {expenseCategoryLabel(expense.category)} ·{" "}
                           {formatExpenseDate(expense.expenseDate)}
                         </p>
+                        {(expense.paidBy ||
+                          (expense.splitBetween?.length ?? 0) > 0) && (
+                          <p className='mt-1 text-xs text-violet-700'>
+                            {expense.paidBy
+                              ? `Paid by ${expense.paidBy}`
+                              : "Payer not set"}
+                            {expense.splitBetween?.length
+                              ? ` · split ${expense.splitBetween.length} ${
+                                  expense.splitBetween.length === 1
+                                    ? "way"
+                                    : "ways"
+                                }`
+                              : ""}
+                          </p>
+                        )}
                       </div>
                     </div>
                     {expense.notes && (
@@ -433,9 +928,35 @@ export default function TripExpensesPanel({
                     )}
                   </div>
                   <div className='flex items-center justify-between gap-3 border-t border-gray-100 pt-3 sm:shrink-0 sm:border-0 sm:pt-0'>
-                    <p className='text-lg font-semibold text-gray-900'>
-                      {formatMoney(expense.amount, expense.currency)}
-                    </p>
+                    <div className='text-right'>
+                      <p className='text-lg font-semibold text-gray-900'>
+                        {formatMoney(shownAmount, shownCurrency)}
+                      </p>
+                      {isConverted &&
+                        expense.originalCurrency &&
+                        expense.originalCurrency !== displayCurrency && (
+                          <p
+                            className='text-[11px] text-gray-500'
+                            title={
+                              expense.rateDate
+                                ? `Rate published ${expense.rateDate}`
+                                : undefined
+                            }
+                          >
+                            from{" "}
+                            {formatMoney(
+                              expense.originalAmount ?? shownAmount,
+                              expense.originalCurrency,
+                            )}
+                            {expense.rateDate ? ` · ${expense.rateDate}` : ""}
+                          </p>
+                        )}
+                      {expense.conversionMissing && (
+                        <p className='text-[11px] text-amber-700'>
+                          Not converted
+                        </p>
+                      )}
+                    </div>
                     <Button
                       type='button'
                       variant='destructive'

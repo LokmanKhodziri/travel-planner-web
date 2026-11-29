@@ -1,15 +1,54 @@
 import ChangePasswordForm from "@/components/change-password-form";
+import DeleteAccountCard from "@/components/delete-account-card";
+import ExportDataCard from "@/components/export-data-card";
 import ProfileAvatar from "@/components/profile-avatar";
 import ProfileForm from "@/components/profile-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchApiServer, getSession } from "@/lib/auth";
 import { formatTimezoneLabel } from "@/lib/timezones";
 import { formatDate } from "@/lib/utils";
 import type { ApiUser } from "@/types/api";
-import { Calendar, Globe2, MapPin, Shield, User } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  ChevronRight,
+  Clock3,
+  Download,
+  Globe2,
+  LayoutDashboard,
+  ListChecks,
+  LockKeyhole,
+  MapPin,
+  Plane,
+  Shield,
+  ShieldAlert,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: typeof UserRound;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className='flex items-start gap-3 border-b border-gray-100 p-4 sm:p-5'>
+      <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700'>
+        <Icon className='h-4 w-4' />
+      </span>
+      <div className='min-w-0'>
+        <h2 className='text-base font-semibold text-gray-900'>{title}</h2>
+        <p className='mt-0.5 text-xs leading-5 text-gray-500'>{description}</p>
+      </div>
+    </div>
+  );
+}
 
 export default async function ProfilePage() {
   const session = await getSession();
@@ -29,162 +68,264 @@ export default async function ProfilePage() {
     locations: 0,
     upcomingTrips: 0,
   };
+  const displayName = user.name ?? "Musafir-Go traveler";
+  const emailVerified =
+    Boolean(user.emailVerified) || user.hasPassword === false;
+
+  const statCards = [
+    {
+      label: "Trips",
+      value: stats.trips,
+      hint: `${stats.upcomingTrips} upcoming`,
+      icon: CalendarDays,
+      tone: "bg-blue-50 text-blue-700",
+    },
+    {
+      label: "Upcoming",
+      value: stats.upcomingTrips,
+      hint: "On the horizon",
+      icon: Plane,
+      tone: "bg-emerald-50 text-emerald-700",
+    },
+    {
+      label: "Activities",
+      value: stats.activities,
+      hint: "Planned stops",
+      icon: ListChecks,
+      tone: "bg-amber-50 text-amber-700",
+    },
+    {
+      label: "Places",
+      value: stats.locations,
+      hint: "Saved locations",
+      icon: MapPin,
+      tone: "bg-violet-50 text-violet-700",
+    },
+  ];
+
+  const shortcuts = [
+    {
+      href: "/dashboard",
+      label: "Today’s dashboard",
+      description: "Current trip, next plans and quick actions",
+      icon: LayoutDashboard,
+    },
+    {
+      href: "/trips",
+      label: "My trips",
+      description: "Browse and manage every itinerary",
+      icon: CalendarDays,
+    },
+    {
+      href: "/globe",
+      label: "Travel globe",
+      description: "Replay journeys on a 3D map",
+      icon: Globe2,
+    },
+    {
+      href: "/offline.html",
+      label: "Saved plans",
+      description: "Open the offline plan viewer",
+      icon: Download,
+    },
+  ];
 
   return (
-    <div className='page-shell min-w-0 space-y-6 py-8 sm:space-y-8 sm:py-10'>
-      <header>
-        <h1 className='text-3xl font-bold tracking-tight sm:text-4xl'>Profile</h1>
-        <p className='mt-2 text-gray-600'>
-          Manage your account, photo, home location, and travel stats.
-        </p>
-      </header>
+    <main className='page-shell min-w-0 space-y-6 py-8 sm:space-y-8 sm:py-10'>
+      <section className='profile-hero relative overflow-hidden rounded-3xl border border-blue-100 p-5 shadow-sm sm:p-7 lg:p-8'>
+        <div className='pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-blue-400/10 blur-3xl' />
+        <div className='pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl' />
 
-      <div className='grid gap-6 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] xl:grid-cols-[minmax(300px,360px)_minmax(0,720px)] xl:justify-center 2xl:max-w-6xl 2xl:mx-auto'>
-        <Card className='border-gray-200'>
-          <CardContent className='flex flex-col items-center px-6 py-8 text-center'>
+        <div className='relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between'>
+          <div className='flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left'>
             <ProfileAvatar
               name={user.name}
               email={user.email}
               image={user.image}
             />
-            <h2 className='mt-4 text-xl font-semibold text-gray-900'>
-              {user.name ?? "Musafir-Go"}
-            </h2>
-            <p className='mt-1 text-sm text-gray-500'>{user.email}</p>
-            <span
-              className={`mt-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${
-                user.role === "ADMIN"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-gray-100 text-gray-700"
-              }`}
-            >
-              {user.role === "ADMIN" ? (
-                <Shield className='h-3.5 w-3.5' />
-              ) : (
-                <User className='h-3.5 w-3.5' />
-              )}
-              {user.role === "ADMIN" ? "Admin" : "Traveler"}
-            </span>
-            {user.homeCity && (
-              <p className='mt-3 text-sm text-gray-600'>
-                Home: {user.homeCity}
-              </p>
-            )}
-            {user.timezone && (
-              <p className='mt-1 text-xs text-gray-500'>
-                {formatTimezoneLabel(user.timezone)}
-              </p>
-            )}
-            {user.createAt && (
-              <p className='mt-4 text-xs text-gray-500'>
-                Member since {formatDate(new Date(user.createAt))}
-              </p>
-            )}
-          </CardContent>
-        </Card>
 
+            <div className='min-w-0'>
+              <p className='inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700'>
+                <Sparkles className='h-3.5 w-3.5' />
+                Your account
+              </p>
+              <h1 className='mt-1.5 break-words text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+                {displayName}
+              </h1>
+              <p className='mt-1 break-all text-sm text-gray-600'>
+                {user.email}
+              </p>
+
+              <div className='mt-3 flex flex-wrap justify-center gap-2 sm:justify-start'>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                    user.role === "ADMIN"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-gray-100 text-gray-700"
+                  }`}
+                >
+                  <Shield className='h-3.5 w-3.5' />
+                  {user.role === "ADMIN" ? "Admin" : "Traveler"}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                    emailVerified
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {emailVerified ? (
+                    <BadgeCheck className='h-3.5 w-3.5' />
+                  ) : (
+                    <ShieldAlert className='h-3.5 w-3.5' />
+                  )}
+                  {emailVerified ? "Email verified" : "Email not verified"}
+                </span>
+                {user.homeCity && (
+                  <span className='inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700'>
+                    <MapPin className='h-3.5 w-3.5' />
+                    {user.homeCity}
+                  </span>
+                )}
+                {user.timezone && (
+                  <span className='inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700'>
+                    <Clock3 className='h-3.5 w-3.5' />
+                    {formatTimezoneLabel(user.timezone)}
+                  </span>
+                )}
+              </div>
+
+              {user.createAt && (
+                <p className='mt-3 text-xs text-gray-500'>
+                  Member since {formatDate(new Date(user.createAt))}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className='flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row'>
+            <Button asChild className='gap-2'>
+              <Link href='/trips'>
+                <CalendarDays className='h-4 w-4' />
+                My trips
+              </Link>
+            </Button>
+            <Button asChild variant='outline' className='gap-2 bg-white/80'>
+              <Link href='/globe'>
+                <Globe2 className='h-4 w-4' />
+                Open globe
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={stat.label}
+              className='rounded-2xl border border-gray-200 bg-white p-4 shadow-sm'
+            >
+              <div className='flex items-center justify-between gap-2'>
+                <p className='text-[11px] font-semibold uppercase tracking-wide text-gray-500'>
+                  {stat.label}
+                </p>
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${stat.tone}`}
+                >
+                  <Icon className='h-4 w-4' />
+                </span>
+              </div>
+              <p className='mt-2 text-2xl font-bold text-gray-900'>
+                {stat.value}
+              </p>
+              <p className='mt-0.5 text-xs text-gray-500'>{stat.hint}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start'>
         <div className='space-y-6'>
-          <section className='grid grid-cols-3 gap-2 sm:gap-4 xl:max-w-2xl'>
-            <Card className='border-gray-200'>
-              <CardHeader className='p-3 pb-1 sm:p-6 sm:pb-2'>
-                <CardTitle className='text-xs font-medium text-gray-500 sm:text-sm'>
-                  Trips
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='p-3 pt-0 sm:p-6 sm:pt-0'>
-                <p className='text-2xl font-bold text-gray-900 sm:text-3xl'>{stats.trips}</p>
-                <p className='mt-1 text-[11px] text-gray-500 sm:text-xs'>
-                  {stats.upcomingTrips} upcoming
-                </p>
-              </CardContent>
-            </Card>
-            <Card className='border-gray-200'>
-              <CardHeader className='p-3 pb-1 sm:p-6 sm:pb-2'>
-                <CardTitle className='text-xs font-medium text-gray-500 sm:text-sm'>
-                  Activities
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='p-3 pt-0 sm:p-6 sm:pt-0'>
-                <p className='text-2xl font-bold text-gray-900 sm:text-3xl'>
-                  {stats.activities}
-                </p>
-                <p className='mt-1 text-[11px] text-gray-500 sm:text-xs'>Planned stops</p>
-              </CardContent>
-            </Card>
-            <Card className='border-gray-200'>
-              <CardHeader className='p-3 pb-1 sm:p-6 sm:pb-2'>
-                <CardTitle className='text-xs font-medium text-gray-500 sm:text-sm'>
-                  Locations
-                </CardTitle>
-              </CardHeader>
-              <CardContent className='p-3 pt-0 sm:p-6 sm:pt-0'>
-                <p className='text-2xl font-bold text-gray-900 sm:text-3xl'>
-                  {stats.locations}
-                </p>
-                <p className='mt-1 text-[11px] text-gray-500 sm:text-xs'>Saved places</p>
-              </CardContent>
-            </Card>
+          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+            <SectionHeading
+              icon={UserRound}
+              title='Account details'
+              description='Your name, home base, timezone and prayer calculation.'
+            />
+            <div className='p-4 sm:p-6'>
+              <ProfileForm user={user} />
+            </div>
           </section>
 
-          <Card className='border-gray-200'>
-            <CardHeader>
-              <CardTitle>Account settings</CardTitle>
-            </CardHeader>
-            <CardContent className='form-well'>
-              <ProfileForm user={user} />
-            </CardContent>
-          </Card>
-
-          {user.hasPassword ? (
-            <Card className='border-gray-200'>
-              <CardHeader>
-                <CardTitle>Change password</CardTitle>
-              </CardHeader>
-              <CardContent className='form-well'>
+          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+            <SectionHeading
+              icon={LockKeyhole}
+              title='Security'
+              description='Change your password and sign out other devices.'
+            />
+            <div className='p-4 sm:p-6'>
+              {user.hasPassword ? (
                 <ChangePasswordForm />
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className='border-gray-200 bg-gray-50'>
-              <CardHeader>
-                <CardTitle>Password</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className='text-sm text-gray-600'>
-                  This account uses Google or GitHub sign-in, so there is no
-                  password to change here.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className='border-gray-200'>
-            <CardHeader>
-              <CardTitle>Quick links</CardTitle>
-            </CardHeader>
-            <CardContent className='flex flex-wrap gap-3'>
-              <Button asChild variant='outline'>
-                <Link href='/trips'>
-                  <Calendar className='h-4 w-4' />
-                  My Trips
-                </Link>
-              </Button>
-              <Button asChild variant='outline'>
-                <Link href='/globe'>
-                  <Globe2 className='h-4 w-4' />
-                  Globe
-                </Link>
-              </Button>
-              <Button asChild variant='outline'>
-                <Link href='/dashboard'>
-                  <MapPin className='h-4 w-4' />
-                  Dashboard
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+              ) : (
+                <div className='rounded-xl border border-gray-200 bg-gray-50 p-4'>
+                  <p className='text-sm font-medium text-gray-900'>
+                    Social sign-in
+                  </p>
+                  <p className='mt-1 text-sm leading-6 text-gray-600'>
+                    This account uses Google or GitHub sign-in, so there is no
+                    password to change here.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
         </div>
+
+        <aside className='space-y-6'>
+          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+            <SectionHeading
+              icon={Globe2}
+              title='Explore'
+              description='Jump back into planning.'
+            />
+            <div className='divide-y divide-gray-100'>
+              {shortcuts.map((shortcut) => {
+                const Icon = shortcut.icon;
+                return (
+                  <Link
+                    key={shortcut.href}
+                    href={shortcut.href}
+                    className='group flex items-center gap-3 px-4 py-3.5 transition hover:bg-gray-50 sm:px-5'
+                  >
+                    <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700'>
+                      <Icon className='h-4 w-4' />
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='block text-sm font-medium text-gray-900'>
+                        {shortcut.label}
+                      </span>
+                      <span className='mt-0.5 block text-xs leading-5 text-gray-500'>
+                        {shortcut.description}
+                      </span>
+                    </span>
+                    <ChevronRight className='h-4 w-4 shrink-0 text-gray-300 transition group-hover:text-gray-500' />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <ExportDataCard />
+
+          <DeleteAccountCard
+            email={user.email}
+            hasPassword={Boolean(user.hasPassword)}
+          />
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }

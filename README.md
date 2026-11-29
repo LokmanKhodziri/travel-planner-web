@@ -2,7 +2,9 @@
 
 Next.js frontend for **Musafir-Go**, a Muslim-friendly travel planner. Connects to the [Musafir-Go API](../travel-planner-api) for auth, trips, planning, expenses, prayer times, and nearby places.
 
-**Stack:** Next.js 16 · React 19 · Tailwind CSS 4 · Radix UI · Google Maps · UploadThing
+**Stack:** Next.js 16 · React 19 · Tailwind CSS 4 · Radix UI · MapLibre · UploadThing
+
+Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEPLOYMENT.md).
 
 ## Prerequisites
 
@@ -30,7 +32,10 @@ Next.js frontend for **Musafir-Go**, a Muslim-friendly travel planner. Connects 
 | `npm run dev` | Dev server with Turbopack |
 | `npm run build` | Production build |
 | `npm start` | Run production server |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint (flat config, `eslint .`) |
+| `npm test` | Unit tests with `node:test` |
+| `npm run test:e2e` | Playwright browser E2E; starts API + web dev servers |
+| `npm run test:e2e:ui` | Playwright interactive UI mode |
 
 ## Environment variables
 
@@ -38,18 +43,30 @@ Next.js frontend for **Musafir-Go**, a Muslim-friendly travel planner. Connects 
 |----------|----------|-------------|
 | `NEXT_PUBLIC_API_URL` | Yes | Backend API URL (e.g. `http://localhost:4000`) |
 | `UPLOADTHING_TOKEN` | For trip images | Token from [UploadThing](https://uploadthing.com) dashboard |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | For map tab | Google Maps JavaScript API key |
-| `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | No | Optional advanced map styling ID |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional | Only for legacy Google Static Maps trip covers; the Map tab uses MapLibre/OpenFreeMap |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional | Browser Sentry DSN |
+| `SENTRY_DSN` | Optional | Server/edge Sentry DSN |
+| `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Optional | Sentry environment label |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Optional | Browser trace sample rate |
 
 ## Authentication
 
 Supports **email/password** and **Google/GitHub OAuth** (when configured on the API).
 
 1. User signs in on `/login`.
-2. **OAuth:** redirects to API `/auth/google` or `/auth/github` → callback to `/auth/callback?token=JWT`.
-3. **Email:** `POST /auth/login` or `/auth/signup` via API; JWT stored in cookie.
-4. Frontend stores JWT in an `jwt` cookie and sends `Authorization: Bearer <token>` on API calls.
-5. **Logout:** calls `POST /auth/logout`, clears cookie, redirects home.
+2. **OAuth:** redirects to API `/auth/google` or `/auth/github` → the API sets HttpOnly auth cookies → redirects to `/auth/callback`.
+3. **Email:** `POST /auth/login` or `/auth/signup` via API. The API sets **HttpOnly** `jwt` and `refresh` cookies.
+4. JavaScript never reads or stores the tokens. Browser API calls use `credentials: "include"`; native clients can still use `Authorization: Bearer`.
+5. `proxy.ts` (Next.js middleware) refreshes an expired access token on navigation; `lib/api.ts` retries once on 401.
+6. **Logout:** calls the API and the Next logout route, clears cookies, redirects home.
+7. **Email verification:** signup sends a link; unverified accounts see a dismissible banner with resend.
+8. **Password reset:** `/forgot-password` sends a one-hour link; resetting signs out every device and invalidates existing access tokens.
+9. **Account deletion:** Profile → Danger zone permanently removes the account and cascades trips, expenses, suggestions and share links.
+
+In production, set the API `COOKIE_DOMAIN` to a shared parent domain (for example
+`.example.com`) when the web app and API run on different subdomains. Both should
+be same-site (`app.example.com` + `api.example.com`). Local development uses
+`localhost` and needs no extra configuration.
 
 ## Pages
 
@@ -57,14 +74,22 @@ Supports **email/password** and **Google/GitHub OAuth** (when configured on the 
 |-------|-------------|
 | `/` | Landing page (features, sign-up CTA) |
 | `/login` | Sign in (email + OAuth) |
+| `/forgot-password` | Request a password reset link |
+| `/reset-password` | Choose a new password from an email link |
+| `/verify-email` | Confirm an email address |
 | `/auth/callback` | OAuth return handler |
 | `/dashboard` | User dashboard and trip overview |
 | `/trips` | List all trips |
 | `/trips/new` | Create a new trip |
 | `/trips/[tripId]` | Trip detail (tabs below) |
 | `/trips/[tripId]/itinerary/new` | Add a destination to a trip |
+| `/shared/[token]` | Public read-only itinerary with guest suggestions |
+| `/offline.html` | Saved offline plan viewer (service-worker fallback and quick access) |
 | `/globe` | 3D globe of visited locations |
-| `/profile` | Profile, home city, timezone, password |
+| `/profile` | Profile, home city, timezone, prayer settings, password |
+| `/api/health` | Web liveness endpoint for uptime checks |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of use |
 | `/admin` | Admin dashboard (ADMIN role only) |
 
 ### Trip detail tabs (`/trips/[tripId]`)
@@ -74,10 +99,10 @@ Supports **email/password** and **Google/GitHub OAuth** (when configured on the 
 | **Overview** | Trip dates, stats, per-day activity summary |
 | **Locations** | Drag-and-drop saved destinations |
 | **Planner** | Day-by-day timed itinerary (see below) |
-| **Expenses** | Trip budget + expense tracking by category |
-| **Prayer Times** | Daily salah for trip destination |
-| **Nearby** | Mosques and Halal restaurants |
-| **Map** | Google Maps of all trip stops |
+| **Expenses** | Trip budget, group travelers, payer/split tracking and settle-up |
+| **Prayer Times** | Localized salah with method, madhab, Hijri date and Qibla |
+| **Nearby** | Mosques and Halal restaurants with community trust signals |
+| **Map** | MapLibre map of all trip stops (OpenFreeMap/OpenStreetMap) |
 
 ### Planner tab
 
@@ -91,17 +116,51 @@ The planner is organized around **day tabs** at the top, then three sub-views:
 
 Empty trips show a **getting started** guide (add destinations → pick a day → add activity).
 
+## Offline support (PWA)
+
+The production build registers `public/sw.js`:
+
+- Static assets are cached so the app shell loads on a weak connection.
+- Navigations are network-first; if the network fails, the service worker serves `/offline.html`.
+- API responses are **not** cached by the service worker.
+
+Opening a trip online writes an offline pack to `localStorage` (`musafir-offline-packs-v1`):
+
+- trip days, activities and saved places
+- today’s prayer times (prefetched when the trip is active today)
+- expenses and budget totals
+- the last saved nearby mosques/Halal places
+
+`/offline.html` reads that pack directly and works with no network. It is linked from the
+offline banner and from **Profile → Quick links → Saved plans**. The service worker only
+registers in production, so use `npm run build && npm start` to test offline behaviour.
+
+The web app also ships a manifest at `/manifest.webmanifest` and app icons at
+`/icon-192.png` and `/icon-512.png`. Android/desktop Chrome can install it from the
+browser; iOS uses **Share → Add to Home Screen**.
+
 ## Key features
 
 - **Day-by-day planner** with timed activities and overlap detection
 - **Smart recommendations** from Google Places near saved locations
 - **Travel time estimates** between stops (driving / transit / walking)
 - **Prayer times** on timeline and dedicated tab (Aladhan API)
+- **Prayer depth** — calculation method, Asr madhab, high-latitude rule, Hijri date and Qibla bearing
 - **Nearby mosques & Halal** food around trip locations
+- **Community trust signals** — confirm or report a mosque/Halal place; shows counts and last confirmed date (not official certification)
 - **Trip budget** with per-category limits and expense logging
+- **Group expenses** with travelers, “paid by”, equal splits and a “who owes whom” settle-up
+- **Multi-currency expenses** converted with historical rates from each expense date
+- **View-only trip sharing** via unguessable link, no guest account required
+- **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
+- **Email verification**, password reset and account deletion
+- **Privacy policy, terms and full JSON data export**
+- **HttpOnly auth cookies** (tokens are never stored in JavaScript-readable storage)
+- **Installable PWA** with a saved offline “today pack” (plan, prayer times, nearby places, budget)
 - **Activity-linked expenses** — tie spending to a planned activity
 - **Interactive map** and **3D globe** of visited places
 - **Trip images** via UploadThing
+- **Three-way trip cover chooser** — automatic map, destination photo lookup, or upload/direct image URL
 - **Responsive layout** for mobile, tablet, and desktop
 
 ## Project structure

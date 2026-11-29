@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth-tokens";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const SECURE_COOKIES = process.env.NODE_ENV === "production";
 
 function applyAuthCookies(
   request: NextRequest,
@@ -35,11 +36,15 @@ function applyAuthCookies(
     path: "/",
     maxAge: ACCESS_MAX_AGE,
     sameSite: "lax",
+    secure: SECURE_COOKIES,
+    httpOnly: true,
   });
   response.cookies.set(REFRESH_COOKIE, refreshToken, {
     path: "/",
     maxAge: REFRESH_MAX_AGE,
     sameSite: "lax",
+    secure: SECURE_COOKIES,
+    httpOnly: true,
   });
   return response;
 }
@@ -58,12 +63,24 @@ function clearAuthCookies(request: NextRequest) {
   if (remaining.length) headers.set("cookie", remaining.join("; "));
   else headers.delete("cookie");
   const response = NextResponse.next({ request: { headers } });
-  response.cookies.set(ACCESS_COOKIE, "", { path: "/", maxAge: 0 });
-  response.cookies.set(REFRESH_COOKIE, "", { path: "/", maxAge: 0 });
+  response.cookies.set(ACCESS_COOKIE, "", {
+    path: "/",
+    maxAge: 0,
+    sameSite: "lax",
+    secure: SECURE_COOKIES,
+    httpOnly: true,
+  });
+  response.cookies.set(REFRESH_COOKIE, "", {
+    path: "/",
+    maxAge: 0,
+    sameSite: "lax",
+    secure: SECURE_COOKIES,
+    httpOnly: true,
+  });
   return response;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
 

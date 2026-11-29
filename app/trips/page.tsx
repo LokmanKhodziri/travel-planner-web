@@ -1,6 +1,7 @@
 import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
 import TripListCard from "@/components/trip-list-card";
+import PageHeader from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ApiActivity, ApiLocation, ApiTrip, PrayerTimings } from "@/types/api";
@@ -71,24 +72,23 @@ export default async function TripsPage() {
 
   return (
     <div className='page-shell space-y-8 py-10'>
-      <header className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight sm:text-4xl'>
-            My Trips
-          </h1>
-          <p className='mt-2 text-gray-600'>
-            {activeTrips.length > 0
-              ? "Your active trip is front and centre — upcoming and past trips below."
-              : "Browse and manage all of your planned trips."}
-          </p>
-        </div>
-        <Link href='/trips/new' className='w-full sm:w-auto'>
-          <Button className='flex w-full items-center justify-center gap-2 sm:w-auto'>
-            <PlusIcon className='h-5 w-5' />
-            New Trip
+      <PageHeader
+        eyebrow='Your journeys'
+        title='My Trips'
+        description={
+          activeTrips.length > 0
+            ? "Your active trip is front and centre — upcoming and past trips below."
+            : "Browse and manage all of your planned trips."
+        }
+        actions={
+          <Button asChild className='flex w-full items-center justify-center gap-2 sm:w-auto'>
+            <Link href='/trips/new'>
+              <PlusIcon className='h-5 w-5' />
+              New Trip
+            </Link>
           </Button>
-        </Link>
-      </header>
+        }
+      />
 
       {trips.length === 0 ? (
         <Card className='flex flex-col items-center justify-center py-12 text-center'>
@@ -98,9 +98,9 @@ export default async function TripsPage() {
               It looks like you haven&apos;t planned any trips. Create your first
               one to get started.
             </p>
-            <Link href='/trips/new'>
-              <Button>Create a New Trip</Button>
-            </Link>
+            <Button asChild>
+              <Link href='/trips/new'>Create a New Trip</Link>
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -194,9 +194,9 @@ export default async function TripsPage() {
                       </p>
                     </div>
                   </div>
-                  <Link href='/trips/new'>
-                    <Button variant='outline'>Plan a new trip</Button>
-                  </Link>
+                  <Button asChild variant='outline'>
+                    <Link href='/trips/new'>Plan a new trip</Link>
+                  </Button>
                 </CardContent>
               </Card>
             )}

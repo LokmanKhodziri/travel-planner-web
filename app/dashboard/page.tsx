@@ -1,5 +1,7 @@
 import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
+import TripCoverCredit from "@/components/trip-cover-credit";
+import PageHeader from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type {
@@ -15,7 +17,7 @@ import {
   MapIcon,
   PlusIcon,
 } from "lucide-react";
-import { isGoogleStaticMapUrl } from "@/lib/trip-image";
+import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -76,14 +78,11 @@ export default async function DashboardPage() {
 
   return (
     <div className='page-shell space-y-8 py-10'>
-      <header>
-        <h1 className='text-3xl font-bold tracking-tight sm:text-4xl'>
-          Dashboard
-        </h1>
-        <p className='mt-2 text-gray-600'>
-          Your travel planning hub — quick overview and shortcuts.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow='Travel planning'
+        title='Dashboard'
+        description='Your travel planning hub — today’s trip, upcoming plans and quick shortcuts.'
+      />
 
       {todayTripDetail && (
         <TodayTripHighlight
@@ -113,24 +112,24 @@ export default async function DashboardPage() {
                     }`}
             </p>
             <div className='flex flex-wrap gap-3'>
-              <Link href='/trips/new'>
-                <Button className='gap-2'>
+              <Button asChild className='gap-2'>
+                <Link href='/trips/new'>
                   <PlusIcon className='h-4 w-4' />
                   New Trip
-                </Button>
-              </Link>
-              <Link href='/trips'>
-                <Button variant='outline' className='gap-2'>
+                </Link>
+              </Button>
+              <Button asChild variant='outline' className='gap-2'>
+                <Link href='/trips'>
                   <MapIcon className='h-4 w-4' />
                   My Trips
-                </Button>
-              </Link>
-              <Link href='/globe'>
-                <Button variant='outline' className='gap-2'>
+                </Link>
+              </Button>
+              <Button asChild variant='outline' className='gap-2'>
+                <Link href='/globe'>
                   <Globe2 className='h-4 w-4' />
                   Explore Globe
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -202,9 +201,9 @@ export default async function DashboardPage() {
                   : "Create your first trip to start planning day-by-day itineraries."}
               </p>
               {trips.length === 0 && (
-                <Link href='/trips/new'>
-                  <Button>Create a New Trip</Button>
-                </Link>
+                <Button asChild>
+                  <Link href='/trips/new'>Create a New Trip</Link>
+                </Button>
               )}
             </CardContent>
           </Card>
@@ -219,7 +218,7 @@ export default async function DashboardPage() {
                         src={trip.imageUrl}
                         alt={trip.title}
                         fill
-                        unoptimized={isGoogleStaticMapUrl(trip.imageUrl)}
+                        unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
                         className='rounded-t-lg object-cover'
                       />
                     ) : (
@@ -227,6 +226,7 @@ export default async function DashboardPage() {
                         <p className='text-gray-500'>No image</p>
                       </div>
                     )}
+                    <TripCoverCredit credit={trip.imageCredit} />
                   </div>
                   <CardHeader>
                     <CardTitle className='line-clamp-1 text-xl'>

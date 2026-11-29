@@ -37,7 +37,19 @@ export const EXPENSE_CATEGORY_OPTIONS: {
   },
 ];
 
-export const CURRENCY_OPTIONS = ["MYR", "USD", "SGD", "EUR", "GBP", "IDR", "THB"];
+export const CURRENCY_OPTIONS = [
+  "MYR",
+  "USD",
+  "SGD",
+  "EUR",
+  "GBP",
+  "IDR",
+  "THB",
+  "JPY",
+  "KRW",
+  "AED",
+  "SAR",
+];
 
 export function expenseCategoryLabel(category: ExpenseCategory) {
   return (

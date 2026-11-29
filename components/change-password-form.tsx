@@ -33,7 +33,7 @@ export default function ChangePasswordForm() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setMessage("Password updated successfully.");
+      setMessage("Password updated. Other devices have been signed out.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to change password");
     } finally {
@@ -51,7 +51,7 @@ export default function ChangePasswordForm() {
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
           autoComplete='current-password'
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
         />
       </label>
       <label className='block space-y-1 text-sm'>
@@ -63,7 +63,7 @@ export default function ChangePasswordForm() {
           required
           minLength={8}
           autoComplete='new-password'
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
         />
       </label>
       <label className='block space-y-1 text-sm'>
@@ -75,7 +75,7 @@ export default function ChangePasswordForm() {
           required
           minLength={8}
           autoComplete='new-password'
-          className='w-full rounded-lg border border-gray-300 p-3'
+          className='field'
         />
       </label>
       {error && <p className='text-sm text-red-600'>{error}</p>}

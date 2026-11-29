@@ -113,7 +113,7 @@ export default function NewLocationClient({ tripId }: { tripId: string }) {
                 }}
                 onBlur={() => window.setTimeout(() => setSuggestions([]), 150)}
                 required
-                className='w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500'
+                className='field'
                 placeholder='Start typing a place or address'
               />
               {suggestions.length > 0 && (

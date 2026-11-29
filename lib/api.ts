@@ -7,58 +7,36 @@ import type {
   PrayerTimings,
   NearbyPlace,
   PlaceSuggestion,
+  PlacePhotoResult,
   ActivityRecommendationsResponse,
   ActivityTravelTimesResponse,
+  NearbyRouteResponse,
+  ExchangeRate,
   ApiExpense,
   ApiTripBudget,
   ExpenseCategory,
+  GuestSuggestion,
+  PlaceTrustSummary,
   TravelMode,
 } from "@/types/api";
-import {
-  ACCESS_COOKIE,
-  clearAuthTokens,
-  getAccessToken,
-  getRefreshToken,
-  storeAuthTokens,
-} from "@/lib/auth-tokens";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-const JWT_COOKIE = ACCESS_COOKIE;
-
-function getToken(): string | null {
-  return getAccessToken();
-}
-
-function authHeaders(): HeadersInit {
-  const token = getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 let refreshInFlight: Promise<boolean> | null = null;
 
 async function refreshAccessToken(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
-
+  // The refresh token is an HttpOnly cookie; the browser sends it with
+  // credentials: "include" and JavaScript never sees it.
   const res = await fetch(`${API_URL}/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ refreshToken }),
+    body: "{}",
   });
-  if (!res.ok) {
-    clearAuthTokens();
-    return false;
-  }
+  if (!res.ok) return false;
 
   const data = (await res.json()) as { token?: string; refreshToken?: string };
-  if (!data.token || !data.refreshToken) {
-    clearAuthTokens();
-    return false;
-  }
-
-  storeAuthTokens(data.token, data.refreshToken);
-  return true;
+  return Boolean(data.token && data.refreshToken);
 }
 
 function queueRefresh(): Promise<boolean> {
@@ -75,7 +53,6 @@ async function requestApi(path: string, options: RequestInit = {}): Promise<Resp
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...authHeaders(),
       ...options.headers,
     },
     credentials: "include",
@@ -104,10 +81,15 @@ export async function fetchApi<T>(
 
 export const api = {
   getMe: () => fetchApi<ApiUser>("/api/auth/me"),
+  exportAccountData: () =>
+    fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {
     name?: string;
     homeCity?: string | null;
     timezone?: string | null;
+    prayerMethod?: number;
+    asrSchool?: number;
+    highLatitudeRule?: number | null;
     image?: string | null;
   }) =>
     fetchApi<ApiUser>("/api/auth/me", {
@@ -115,8 +97,42 @@ export const api = {
       body: JSON.stringify(body),
     }),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
-    fetchApi<{ success: boolean }>("/api/auth/me/password", {
+    fetchApi<{ success: boolean; sessionsRevoked?: boolean }>(
+      "/api/auth/me/password",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
+  resendVerification: () =>
+    fetchApi<{
+      sent?: boolean;
+      alreadyVerified?: boolean;
+      deliveryConfigured?: boolean;
+      devVerificationUrl?: string;
+    }>("/auth/resend-verification", { method: "POST" }),
+  verifyEmail: (token: string) =>
+    fetchApi<{ verified: boolean; email: string }>("/auth/verify-email", {
       method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  forgotPassword: (email: string) =>
+    fetchApi<{
+      ok: boolean;
+      deliveryConfigured?: boolean;
+      devResetUrl?: string;
+    }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, password: string) =>
+    fetchApi<{ ok: boolean }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
+  deleteAccount: (body: { password?: string; confirm: string }) =>
+    fetchApi<{ success: boolean }>("/api/auth/me", {
+      method: "DELETE",
       body: JSON.stringify(body),
     }),
   getTrips: () => fetchApi<ApiTrip[]>("/api/trips"),
@@ -130,8 +146,93 @@ export const api = {
     startDate: string;
     endDate: string;
     imageUrl?: string;
+    imageCredit?: string | null;
+    imageCreditUrl?: string | null;
   }) =>
     fetchApi<ApiTrip>("/api/trips", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateTrip: (
+    id: string,
+    body: {
+      title?: string;
+      description?: string;
+      startDate?: string;
+      endDate?: string;
+      imageUrl?: string | null;
+      imageCredit?: string | null;
+      imageCreditUrl?: string | null;
+    },
+  ) =>
+    fetchApi<ApiTrip>(`/api/trips/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  getTripShare: (id: string) =>
+    fetchApi<{ enabled: boolean; token: string | null }>(
+      `/api/trips/${id}/share`,
+    ),
+  enableTripShare: (id: string) =>
+    fetchApi<{ enabled: true; token: string }>(`/api/trips/${id}/share`, {
+      method: "POST",
+    }),
+  disableTripShare: (id: string) =>
+    fetchApi<{ enabled: false; token: null }>(`/api/trips/${id}/share`, {
+      method: "DELETE",
+    }),
+  getTripSuggestions: (id: string) =>
+    fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),
+  updateTripSuggestion: (
+    id: string,
+    suggestionId: string,
+    status: GuestSuggestion["status"],
+  ) =>
+    fetchApi<GuestSuggestion>(
+      `/api/trips/${id}/suggestions/${encodeURIComponent(suggestionId)}`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+    ),
+  deleteTripSuggestion: (id: string, suggestionId: string) =>
+    fetchApi<{ success: boolean }>(
+      `/api/trips/${id}/suggestions/${encodeURIComponent(suggestionId)}`,
+      { method: "DELETE" },
+    ),
+  getSharedSuggestions: (token: string) =>
+    fetchApi<GuestSuggestion[]>(
+      `/api/shared/trips/${encodeURIComponent(token)}/suggestions`,
+    ),
+  createSharedSuggestion: (
+    token: string,
+    body: {
+      authorName: string;
+      body: string;
+      activityId?: string | null;
+      dayKey?: string | null;
+    },
+  ) =>
+    fetchApi<GuestSuggestion>(
+      `/api/shared/trips/${encodeURIComponent(token)}/suggestions`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  getPlaceVerifications: (keys: string[]) =>
+    fetchApi<PlaceTrustSummary[]>(
+      `/api/places/verifications?keys=${encodeURIComponent(keys.join(","))}`,
+    ),
+  findPlacePhoto: (query: string) =>
+    fetchApi<PlacePhotoResult>(
+      `/api/place-photo?query=${encodeURIComponent(query)}`,
+    ),
+  submitPlaceVerification: (body: {
+    placeKey: string;
+    placeName: string;
+    placeAddress?: string;
+    placeType: "HALAL" | "MOSQUE";
+    latitude: number;
+    longitude: number;
+    verdict: "CONFIRMED" | "REPORTED";
+    note?: string;
+  }) =>
+    fetchApi<PlaceTrustSummary>("/api/places/verifications", {
       method: "POST",
       body: JSON.stringify(body),
     }),
@@ -188,9 +289,41 @@ export const api = {
       `/api/trips/${tripId}/nearby/mosques?${params.toString()}`,
     );
   },
-  getNearbyHalal: (tripId: string, radius = 5000) =>
-    fetchApi<NearbyPlace[]>(
-      `/api/trips/${tripId}/nearby/halal?radius=${radius}`,
+  getNearbyHalal: (
+    tripId: string,
+    radius = 5000,
+    coords?: { latitude: number; longitude: number },
+  ) => {
+    const params = new URLSearchParams({ radius: String(radius) });
+    if (coords) {
+      params.set("latitude", String(coords.latitude));
+      params.set("longitude", String(coords.longitude));
+    }
+    return fetchApi<NearbyPlace[]>(
+      `/api/trips/${tripId}/nearby/halal?${params.toString()}`,
+    );
+  },
+  getNearbyActivities: (
+    tripId: string,
+    radius = 5000,
+    coords?: { latitude: number; longitude: number },
+  ) => {
+    const params = new URLSearchParams({ radius: String(radius) });
+    if (coords) {
+      params.set("latitude", String(coords.latitude));
+      params.set("longitude", String(coords.longitude));
+    }
+    return fetchApi<NearbyPlace[]>(
+      `/api/trips/${tripId}/nearby/activities?${params.toString()}`,
+    );
+  },
+  getNearbyRoute: (tripId: string, date: string, buffer = 500) =>
+    fetchApi<NearbyRouteResponse>(
+      `/api/trips/${tripId}/nearby/route?date=${encodeURIComponent(date)}&buffer=${buffer}`,
+    ),
+  getExchangeRate: (from: string, to: string, date: string) =>
+    fetchApi<ExchangeRate>(
+      `/api/exchange-rate?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${encodeURIComponent(date)}`,
     ),
   getActivityRecommendations: (
     tripId: string,
@@ -283,11 +416,18 @@ export const api = {
       expenseDate: string;
       notes?: string;
       activityId?: string;
+      paidBy?: string | null;
+      splitBetween?: string[];
     },
   ) =>
     fetchApi<ApiExpense>(`/api/trips/${tripId}/expenses`, {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  updateTripTravelers: (tripId: string, travelers: string[]) =>
+    fetchApi<{ travelers: string[] }>(`/api/trips/${tripId}/travelers`, {
+      method: "PUT",
+      body: JSON.stringify({ travelers }),
     }),
   deleteExpense: (tripId: string, expenseId: string) =>
     fetchApi<{ success: boolean }>(
@@ -313,5 +453,3 @@ export const api = {
       method: "DELETE",
     }),
 };
-
-export { JWT_COOKIE, getToken };
