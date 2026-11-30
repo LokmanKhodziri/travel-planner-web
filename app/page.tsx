@@ -673,6 +673,12 @@ export default async function LandingPage() {
             <Link href='/terms' className='transition hover:text-foreground'>
               Terms
             </Link>
+            <Link
+              href='/account-deletion'
+              className='transition hover:text-foreground'
+            >
+              Delete account
+            </Link>
             <Link href='/globe' className='transition hover:text-foreground'>
               Globe
             </Link>
