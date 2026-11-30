@@ -81,7 +81,9 @@ export default function PrivacyPage() {
             <li>Wikipedia/Wikimedia for destination photo lookups.</li>
             <li>Neon Object Storage for user-uploaded images.</li>
             <li>Resend for verification and password-reset emails.</li>
-            <li>Hosting and analytics providers for operating and improving the service.</li>
+            <li>Google and Facebook when you choose social sign-in.</li>
+            <li>Sentry for error monitoring, and Vercel Analytics for aggregate product analytics.</li>
+            <li>Hosting providers for operating and improving the service.</li>
             <li>Vercel Analytics for pageviews and PostHog for product events. PostHog autocapture and session recording are disabled.</li>
           </ul>
           <p>
