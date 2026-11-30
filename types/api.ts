@@ -49,6 +49,14 @@ export interface ApiTripMember {
   };
 }
 
+export interface TripDateOption {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  createAt: string;
+}
+
 export interface ApiTrip {
   id: string;
   title: string;
@@ -70,6 +78,7 @@ export interface ApiTrip {
   updateAt: string | null;
   locations?: ApiLocation[];
   activities?: ApiActivity[];
+  dateOptions?: TripDateOption[];
 }
 
 export interface ApiTripCounts {

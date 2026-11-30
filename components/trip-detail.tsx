@@ -30,6 +30,7 @@ import ShareTripButton from "./share-trip-button";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
+import DateOptionsCard from "./date-options-card";
 import OfflineMapPanel from "./offline-map-panel";
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
@@ -518,14 +519,15 @@ export default function TripDetailClient({
             )}
           </div>
           <div className='flex flex-wrap items-center gap-2 lg:justify-end'>
-            {trip.isDraft && canEdit && (
+            {canEdit && (
               <Button
                 type='button'
+                variant={trip.isDraft ? "default" : "outline"}
                 onClick={() => setShowSetDates(true)}
                 className='w-full gap-2 sm:w-auto'
               >
                 <CalendarClock className='h-4 w-4' />
-                Set dates
+                {trip.isDraft ? "Set dates" : "Change dates"}
               </Button>
             )}
             {canEdit && (
@@ -746,6 +748,16 @@ export default function TripDetailClient({
                         "No notes yet. Add a description so the plan has a little context."}
                     </p>
                   </div>
+
+                  {(trip.isDraft ||
+                    (trip.dateOptions?.length ?? 0) > 0) && (
+                    <DateOptionsCard
+                      tripId={trip.id}
+                      options={trip.dateOptions ?? []}
+                      canEdit={canEdit}
+                      isDraft={trip.isDraft === true}
+                    />
+                  )}
                 </div>
 
                 <div className='editorial-card p-5'>
@@ -1005,6 +1017,7 @@ export default function TripDetailClient({
       <SetTripDatesDialog
         open={showSetDates}
         tripId={trip.id}
+        isDraft={trip.isDraft === true}
         onClose={() => setShowSetDates(false)}
       />
 

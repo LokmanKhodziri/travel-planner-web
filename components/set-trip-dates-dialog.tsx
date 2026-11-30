@@ -8,12 +8,14 @@ import { Button } from "./ui/button";
 interface SetTripDatesDialogProps {
   open: boolean;
   tripId: string;
+  isDraft?: boolean;
   onClose: () => void;
 }
 
 export default function SetTripDatesDialog({
   open,
   tripId,
+  isDraft = true,
   onClose,
 }: SetTripDatesDialogProps) {
   const [startDate, setStartDate] = useState("");
@@ -76,12 +78,12 @@ export default function SetTripDatesDialog({
       >
         <div className='flex items-start justify-between gap-3'>
           <div>
-            <p className='eyebrow'>Draft plan</p>
+            <p className='eyebrow'>{isDraft ? "Draft plan" : "Update plan"}</p>
             <h2
               id='set-dates-title'
               className='mt-1 font-display text-2xl font-semibold tracking-tight text-foreground'
             >
-              Set the trip dates
+              {isDraft ? "Set the trip dates" : "Change the trip dates"}
             </h2>
           </div>
           <button
@@ -96,8 +98,9 @@ export default function SetTripDatesDialog({
         </div>
 
         <p className='mt-3 text-sm leading-6 text-muted-foreground'>
-          When you know the dates, your Day 1 plan moves to the new start. Every
-          activity and expense date shifts with it, so nothing is lost.
+          {isDraft
+            ? "When you know the dates, your Day 1 plan moves to the new start. Every activity and expense date shifts with it, so nothing is lost."
+            : "The whole plan moves to the new window. Activities and expense dates keep their day and time, so nothing is lost."}
         </p>
 
         <form className='mt-5 space-y-4' onSubmit={handleSubmit}>

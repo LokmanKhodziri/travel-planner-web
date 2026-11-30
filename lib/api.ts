@@ -24,6 +24,7 @@ import type {
   ApiPaginated,
   ApiTripPhoto,
   BookingPreviewItem,
+  TripDateOption,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -178,6 +179,19 @@ export const api = {
           timezoneOffsetMinutes,
         }),
       },
+    ),
+  createDateOption: (
+    tripId: string,
+    body: { label: string; startDate: string; endDate: string },
+  ) =>
+    fetchApi<TripDateOption>(`/api/trips/${tripId}/date-options`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteDateOption: (tripId: string, optionId: string) =>
+    fetchApi<{ removed: boolean }>(
+      `/api/trips/${tripId}/date-options/${optionId}`,
+      { method: "DELETE" },
     ),
   setTripDates: (
     tripId: string,
