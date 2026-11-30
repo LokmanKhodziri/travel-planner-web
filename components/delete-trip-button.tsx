@@ -50,11 +50,12 @@ export default function DeleteTripButton({
       <div className={className}>
         <Button
           type="button"
-          variant="destructive"
+          variant="ghost"
           size="icon"
           onClick={handleDelete}
           disabled={deleting}
           aria-label={`Delete ${tripTitle}`}
+          className='h-9 w-9 border border-white/25 bg-ink/45 text-white shadow-sm backdrop-blur-md hover:bg-clay hover:text-white'
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -67,9 +68,10 @@ export default function DeleteTripButton({
     <div className={className}>
       <Button
         type="button"
-        variant="destructive"
+        variant="outline"
         onClick={handleDelete}
         disabled={deleting}
+        className='border-destructive/30 text-destructive hover:bg-destructive hover:text-white'
       >
         <Trash2 className="h-5 w-5" />
         {deleting ? "Deleting…" : "Delete Trip"}

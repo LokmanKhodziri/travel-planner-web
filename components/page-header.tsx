@@ -25,15 +25,16 @@ export default function PageHeader({
     >
       <div className='min-w-0'>
         {eyebrow && (
-          <div className='mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700'>
-            {eyebrow}
+          <div className='mb-2 flex items-center gap-2'>
+            <span className='h-px w-6 bg-saffron' />
+            <span className='eyebrow'>{eyebrow}</span>
           </div>
         )}
-        <h1 className='text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+        <h1 className='font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
           {title}
         </h1>
         {description && (
-          <p className='mt-2 max-w-2xl text-sm leading-6 text-gray-600 sm:text-base'>
+          <p className='mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base'>
             {description}
           </p>
         )}

@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Menu, Moon, X } from "lucide-react";
 
 export default function Navbar({ session }: { session: ApiUser | null }) {
   const [isClient, setIsClient] = useState(false);
@@ -52,68 +53,81 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
 
   const navLinkClass = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`)
-      ? "font-semibold text-sky-700"
-      : "text-slate-900 hover:text-sky-500";
+      ? "text-primary font-semibold"
+      : "text-foreground/70 hover:text-primary";
+
+  const links = [
+    { href: "/trips", label: "My Trips" },
+    { href: "/globe", label: "Globe" },
+    { href: "/profile", label: "Profile" },
+    ...(isClient && sessionState?.role === "ADMIN"
+      ? [{ href: "/admin", label: "Admin" }]
+      : []),
+  ];
 
   return (
-    <nav className='bg-white shadow-md py-4 border-b border-gray-200'>
+    <nav className='sticky top-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-xl'>
       <div className='page-shell'>
-        <div className='flex items-center justify-between gap-4'>
+        <div className='flex items-center justify-between gap-4 py-3'>
           <Link href={brandHref} className='flex items-center gap-3'>
-            <Image
-              src='/logo.png'
-              alt='Musafir-Go logo'
-              width={48}
-              height={48}
-              priority
-              className='h-10 w-10 rounded-full object-cover shadow-sm ring-1 ring-black/10 md:h-12 md:w-12'
-            />
-            <span
-              className={`text-xl font-bold md:text-2xl ${
-                pathname === "/dashboard"
-                  ? "text-sky-700"
-                  : "text-gray-800"
-              }`}
-            >
-              Musafir-Go
+            <span className='relative flex h-11 w-11 items-center justify-center'>
+              <span className='absolute inset-0 rounded-full bg-primary/10 ring-1 ring-primary/15' />
+              <Image
+                src='/logo.png'
+                alt='Musafir-Go logo'
+                width={44}
+                height={44}
+                priority
+                className='relative h-9 w-9 object-contain'
+              />
+            </span>
+            <span className='leading-tight'>
+              <span className='block font-display text-xl font-semibold tracking-tight text-foreground md:text-2xl'>
+                Musafir<span className='text-saffron'>·</span>Go
+              </span>
+              <span className='hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:block'>
+                Travel with intention
+              </span>
             </span>
           </Link>
 
-          <div className='flex items-center gap-3'>
-            <div className='md:hidden'>
-              <ThemeToggle />
-            </div>
+          <div className='flex items-center gap-2 md:gap-3'>
+            <ThemeToggle />
             <button
               type='button'
-              className='inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:bg-gray-50 md:hidden'
+              className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-secondary md:hidden'
               aria-label='Toggle navigation'
               aria-expanded={menuOpen}
               aria-controls='mobile-nav-menu'
               onClick={() => setMenuOpen((open) => !open)}
             >
-              <span className='text-xl'>☰</span>
+              {menuOpen ? (
+                <X className='h-5 w-5' />
+              ) : (
+                <Menu className='h-5 w-5' />
+              )}
             </button>
 
-            <div className='hidden md:flex items-center gap-4'>
-              <ThemeToggle />
+            <div className='hidden items-center gap-1 md:flex'>
               {isClient && sessionState ? (
                 <>
-                  <Link href='/trips' className={navLinkClass("/trips")}>
-                    My Trips
-                  </Link>
-                  <Link href='/globe' className={navLinkClass("/globe")}>
-                    Globe
-                  </Link>
-                  <Link href='/profile' className={navLinkClass("/profile")}>
-                    Profile
-                  </Link>
-                  {sessionState.role === "ADMIN" && (
-                    <Link href='/admin' className={navLinkClass("/admin")}>
-                      Admin
+                  {links.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`relative rounded-full px-3.5 py-2 text-sm transition-colors ${navLinkClass(
+                        link.href,
+                      )}`}
+                    >
+                      {link.label}
+                      {(pathname === link.href ||
+                        pathname.startsWith(`${link.href}/`)) && (
+                        <span className='absolute inset-x-3.5 -bottom-0.5 h-0.5 rounded-full bg-saffron' />
+                      )}
                     </Link>
-                  )}
+                  ))}
                   <button
-                    className='inline-flex items-center justify-center text-white bg-gray-800 hover:bg-gray-900 px-4 py-2 rounded-lg cursor-pointer'
+                    className='ml-2 inline-flex cursor-pointer items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-secondary'
                     onClick={handleLogout}
                   >
                     Sign Out
@@ -122,8 +136,9 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
               ) : isClient ? (
                 <Link
                   href='/login'
-                  className='inline-flex items-center justify-center text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg'
+                  className='inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90'
                 >
+                  <Moon className='h-4 w-4' />
                   Sign In
                 </Link>
               ) : null}
@@ -131,63 +146,47 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
           </div>
         </div>
 
-        {isClient && sessionState && menuOpen ? (
-          <div id='mobile-nav-menu' className='mt-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
-            <Link
-              href='/dashboard'
-              className={navLinkClass("/dashboard")}
-              onClick={() => setMenuOpen(false)}
-            >
-              Dashboard
-            </Link>
-            <Link
-              href='/trips'
-              className={navLinkClass("/trips")}
-              onClick={() => setMenuOpen(false)}
-            >
-              My Trips
-            </Link>
-            <Link
-              href='/globe'
-              className={navLinkClass("/globe")}
-              onClick={() => setMenuOpen(false)}
-            >
-              Globe
-            </Link>
-            <Link
-              href='/profile'
-              className={navLinkClass("/profile")}
-              onClick={() => setMenuOpen(false)}
-            >
-              Profile
-            </Link>
-            {sessionState.role === "ADMIN" && (
+        {isClient && menuOpen ? (
+          <div
+            id='mobile-nav-menu'
+            className='mb-4 flex flex-col gap-1 rounded-2xl border border-border bg-card p-3 shadow-lg md:hidden'
+          >
+            {sessionState ? (
+              <>
+                {[
+                  { href: "/dashboard", label: "Dashboard" },
+                  ...links,
+                ].map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`rounded-xl px-4 py-3 text-sm transition ${navLinkClass(
+                      link.href,
+                    )} hover:bg-secondary`}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+                <button
+                  className='mt-1 w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-secondary'
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleLogout();
+                  }}
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
               <Link
-                href='/admin'
-                className={navLinkClass("/admin")}
+                href='/login'
+                className='block rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground'
                 onClick={() => setMenuOpen(false)}
               >
-                Admin
+                Sign In
               </Link>
             )}
-            <button
-              className='w-full rounded-lg bg-gray-800 px-4 py-2 text-white hover:bg-gray-900'
-              onClick={() => {
-                setMenuOpen(false);
-                handleLogout();
-              }}
-            >
-              Sign Out
-            </button>
-          </div>
-        ) : isClient && !sessionState && menuOpen ? (
-          <div id='mobile-nav-menu' className='mt-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:hidden'>
-            <Link
-              href='/login'
-              className='block rounded-lg bg-blue-600 px-4 py-2 text-center text-white hover:bg-blue-700'
-            >
-              Sign In
-            </Link>
           </div>
         ) : null}
       </div>

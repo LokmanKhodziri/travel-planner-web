@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import TripCoverCredit from "@/components/trip-cover-credit";
 import type { ApiActivity, ApiLocation, ApiTrip, PrayerTimings } from "@/types/api";
 import {
@@ -79,110 +78,111 @@ export default function TodayTripHighlight({
   const previewActivities = todayActivities.slice(0, 4);
 
   return (
-    <section className='overflow-hidden rounded-2xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 via-white to-emerald-50 shadow-sm'>
-      <div className='grid gap-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'>
-        <div className='p-6 lg:p-8'>
+    <section className='relative overflow-hidden rounded-[1.75rem] border border-primary/20 bg-card shadow-lg shadow-primary/5'>
+      <div className='pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-saffron to-primary/20' />
+      <div className='grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'>
+        <div className='p-6 sm:p-8'>
           <div className='mb-4 flex flex-wrap items-center gap-2'>
-            <span className='inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white'>
-              <Sparkles className='h-3.5 w-3.5' />
+            <span className='inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground'>
+              <Sparkles className='h-3 w-3' />
               Happening today
             </span>
-            <span className='rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-blue-800 ring-1 ring-blue-100'>
+            <span className='rounded-full border border-border bg-secondary px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-foreground/70'>
               Day {dayNumber} of {totalDays}
             </span>
           </div>
 
-          <h2 className='text-2xl font-bold text-gray-900 sm:text-3xl'>
+          <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
             {trip.title}
           </h2>
-          <p className='mt-2 max-w-xl text-gray-600'>{trip.description}</p>
+          <p className='mt-2 max-w-xl text-sm leading-6 text-muted-foreground'>
+            {trip.description}
+          </p>
 
           <div className='mt-5 grid grid-cols-3 gap-2 sm:gap-3'>
-            <Card className='border-blue-100 bg-white/80 shadow-none'>
-              <CardContent className='p-3 sm:p-4'>
-                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
-                  Today&apos;s plan
+            {[
+              {
+                label: "Today's plan",
+                value: todayActivities.length,
+                hint: `activit${todayActivities.length === 1 ? "y" : "ies"}`,
+                tone: "text-foreground",
+              },
+              {
+                label: "Locations",
+                value: trip.locations.length,
+                hint: "saved stops",
+                tone: "text-foreground",
+              },
+              {
+                label: "Next prayer",
+                value: nextPrayer ? nextPrayer.name : "—",
+                hint: nextPrayer
+                  ? nextPrayer.time
+                  : trip.locations.length > 0
+                    ? "Unavailable"
+                    : "Add a location",
+                tone: "text-primary",
+              },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className='rounded-xl border border-border bg-background/60 p-3'
+              >
+                <p className='text-[10px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground'>
+                  {stat.label}
                 </p>
-                <p className='mt-1 text-xl font-bold text-gray-900 sm:text-2xl'>
-                  {todayActivities.length}
+                <p
+                  className={`mt-1 font-display text-xl font-semibold leading-none sm:text-2xl ${stat.tone}`}
+                >
+                  {stat.value}
                 </p>
-                <p className='text-[10px] leading-tight text-gray-500 sm:text-xs'>
-                  activit{todayActivities.length === 1 ? "y" : "ies"} scheduled
+                <p className='mt-1 text-[10px] leading-tight text-muted-foreground'>
+                  {stat.hint}
                 </p>
-              </CardContent>
-            </Card>
-            <Card className='border-blue-100 bg-white/80 shadow-none'>
-              <CardContent className='p-3 sm:p-4'>
-                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
-                  Locations
-                </p>
-                <p className='mt-1 text-xl font-bold text-gray-900 sm:text-2xl'>
-                  {trip.locations.length}
-                </p>
-                <p className='text-[10px] leading-tight text-gray-500 sm:text-xs'>
-                  saved stops
-                </p>
-              </CardContent>
-            </Card>
-            <Card className='border-emerald-100 bg-white/80 shadow-none'>
-              <CardContent className='p-3 sm:p-4'>
-                <p className='text-[10px] font-medium uppercase leading-tight text-gray-500 sm:text-xs'>
-                  Next prayer
-                </p>
-                <p className='mt-1 text-base font-bold text-emerald-900 sm:text-lg'>
-                  {nextPrayer ? nextPrayer.name : "—"}
-                </p>
-                <p className='text-[10px] leading-tight text-emerald-700 sm:text-xs'>
-                  {nextPrayer
-                    ? nextPrayer.time
-                    : trip.locations.length > 0
-                      ? "Times unavailable"
-                      : "Add a location"}
-                </p>
-              </CardContent>
-            </Card>
+              </div>
+            ))}
           </div>
 
-          <div className='mt-5 rounded-xl border border-blue-100 bg-white/90 p-4'>
+          <div className='mt-5 rounded-xl border border-dashed border-border bg-background/60 p-4'>
             {currentActivity ? (
               <div>
-                <p className='text-xs font-semibold uppercase tracking-wide text-blue-600'>
+                <p className='text-[10px] font-bold uppercase tracking-[0.16em] text-primary'>
                   Right now
                 </p>
-                <p className='mt-1 font-semibold text-gray-900'>
+                <p className='mt-1 font-display text-lg font-semibold text-foreground'>
                   {currentActivity.title}
                 </p>
-                <p className='mt-1 flex items-center gap-1 text-sm text-gray-500'>
+                <p className='mt-1 flex items-center gap-1 text-sm text-muted-foreground'>
                   <Clock className='h-4 w-4' />
                   Until {timeLabel(currentActivity.endTime)}
                 </p>
               </div>
             ) : nextActivity ? (
               <div>
-                <p className='text-xs font-semibold uppercase tracking-wide text-blue-600'>
+                <p className='text-[10px] font-bold uppercase tracking-[0.16em] text-primary'>
                   Up next
                 </p>
-                <p className='mt-1 font-semibold text-gray-900'>
+                <p className='mt-1 font-display text-lg font-semibold text-foreground'>
                   {nextActivity.title}
                 </p>
-                <p className='mt-1 flex items-center gap-1 text-sm text-gray-500'>
+                <p className='mt-1 flex items-center gap-1 text-sm text-muted-foreground'>
                   <Clock className='h-4 w-4' />
                   Starts at {timeLabel(nextActivity.startTime)}
                 </p>
               </div>
             ) : todayActivities.length > 0 ? (
-              <p className='text-sm text-gray-600'>
+              <p className='text-sm text-muted-foreground'>
                 No more activities left for today. Great job finishing your plan!
               </p>
             ) : (
-              <p className='text-sm text-gray-600'>
+              <p className='text-sm text-muted-foreground'>
                 No activities planned for today yet. Open the planner to build
                 your day.
               </p>
             )}
           </div>
 
-          <div className='mt-5 flex flex-wrap gap-3'>
+          <div className='mt-5 flex flex-wrap gap-2.5'>
             <Button asChild className='gap-2'>
               <Link href={`/trips/${trip.id}?tab=activities`}>
                 <CalendarDays className='h-4 w-4' />
@@ -195,7 +195,7 @@ export default function TodayTripHighlight({
                 Prayer times
               </Link>
             </Button>
-            <Button asChild variant='outline' className='gap-2'>
+            <Button asChild variant='ghost' className='gap-2'>
               <Link href={`/trips/${trip.id}`}>
                 Full trip
                 <ArrowRight className='h-4 w-4' />
@@ -204,8 +204,8 @@ export default function TodayTripHighlight({
           </div>
         </div>
 
-        <div className='border-t border-blue-100 bg-white/60 p-6 lg:border-l lg:border-t-0 lg:p-8'>
-          <div className='relative mb-4 h-40 overflow-hidden rounded-xl border border-gray-200'>
+        <div className='border-t border-border bg-background/40 p-6 lg:border-l lg:border-t-0 lg:p-8'>
+          <div className='arch-sm relative mb-5 h-40 overflow-hidden border border-border'>
             {trip.imageUrl ? (
               <Image
                 src={trip.imageUrl}
@@ -215,24 +215,26 @@ export default function TodayTripHighlight({
                 className='object-cover'
               />
             ) : (
-              <div className='flex h-full items-center justify-center bg-gray-100 text-gray-500'>
+              <div className='flex h-full items-center justify-center bg-secondary text-muted-foreground'>
                 No trip image
               </div>
             )}
+            <div className='absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent' />
             <TripCoverCredit credit={trip.imageCredit} />
           </div>
 
-          <h3 className='mb-3 text-sm font-semibold text-gray-900'>
+          <h3 className='mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-foreground'>
+            <span className='h-px w-5 bg-saffron' />
             Today&apos;s schedule
           </h3>
 
           {previewActivities.length === 0 ? (
-            <p className='rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-500'>
+            <p className='rounded-xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground'>
               Your timeline is empty for today. Add activities from the planner or
               recommendations.
             </p>
           ) : (
-            <ol className='space-y-2'>
+            <ol className='relative space-y-2 border-l border-dashed border-border pl-4'>
               {previewActivities.map((activity, index) => {
                 const isCurrent = currentActivity?.id === activity.id;
                 const isNext = !currentActivity && nextActivity?.id === activity.id;
@@ -240,37 +242,42 @@ export default function TodayTripHighlight({
                 return (
                   <li
                     key={activity.id}
-                    className={`rounded-lg border px-3 py-2.5 ${
+                    className={`relative rounded-xl border px-3 py-2.5 ${
                       isCurrent
-                        ? "border-blue-300 bg-blue-50"
+                        ? "border-primary/30 bg-primary/10"
                         : isNext
-                          ? "border-amber-200 bg-amber-50"
-                          : "border-gray-200 bg-white"
+                          ? "border-saffron/40 bg-saffron-soft/60"
+                          : "border-border bg-card"
                     }`}
                   >
+                    <span
+                      className={`absolute -left-[1.42rem] top-3 h-2 w-2 rounded-full ring-2 ring-background ${
+                        isCurrent || isNext ? "bg-primary" : "bg-saffron"
+                      }`}
+                    />
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0'>
-                        <p className='truncate text-sm font-medium text-gray-900'>
+                        <p className='truncate text-sm font-semibold text-foreground'>
                           {index + 1}. {activity.title}
                         </p>
-                        <p className='mt-0.5 flex items-center gap-1 text-xs text-gray-500'>
+                        <p className='mt-0.5 flex items-center gap-1 text-xs text-muted-foreground'>
                           <Clock className='h-3.5 w-3.5' />
                           {timeLabel(activity.startTime)} –{" "}
                           {timeLabel(activity.endTime)}
                         </p>
                         {activity.address ? (
-                          <p className='mt-1 flex items-start gap-1 text-xs text-gray-500'>
+                          <p className='mt-1 flex items-start gap-1 text-xs text-muted-foreground'>
                             <MapPin className='mt-0.5 h-3 w-3 shrink-0' />
                             <span className='line-clamp-1'>{activity.address}</span>
                           </p>
                         ) : null}
                       </div>
                       {isCurrent ? (
-                        <span className='shrink-0 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold text-white'>
+                        <span className='shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground'>
                           Now
                         </span>
                       ) : isNext ? (
-                        <span className='shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white'>
+                        <span className='shrink-0 rounded-full bg-saffron px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink'>
                           Next
                         </span>
                       ) : null}
@@ -284,7 +291,7 @@ export default function TodayTripHighlight({
           {todayActivities.length > previewActivities.length && (
             <Link
               href={`/trips/${trip.id}?tab=activities`}
-              className='mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700'
+              className='mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline'
             >
               View all {todayActivities.length} activities
               <ArrowRight className='h-4 w-4' />

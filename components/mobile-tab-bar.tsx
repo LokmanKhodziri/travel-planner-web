@@ -16,7 +16,7 @@ export default function MobileTabBar() {
 
   return (
     <nav
-      className='fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.25)] backdrop-blur md:hidden'
+      className='fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(23,36,31,0.45)] backdrop-blur-xl md:hidden'
       aria-label='Primary navigation'
     >
       <div className='grid grid-cols-4'>
@@ -31,13 +31,16 @@ export default function MobileTabBar() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 pt-2 text-[10px] font-medium transition ${
-                active
-                  ? "text-blue-600"
-                  : "text-gray-500 hover:text-gray-900"
+              className={`relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 pt-2 text-[10px] font-semibold tracking-wide transition ${
+                active ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className={`h-5 w-5 ${active ? "stroke-[2.4]" : ""}`} />
+              {active && (
+                <span className='absolute top-0 h-0.5 w-8 rounded-full bg-saffron' />
+              )}
+              <Icon
+                className={`h-5 w-5 ${active ? "stroke-[2.3]" : "stroke-[1.8]"}`}
+              />
               {item.label}
             </Link>
           );

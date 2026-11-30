@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
   CalendarDays,
-  Check,
   Clock,
   Compass,
   Globe2,
@@ -25,123 +24,148 @@ const features = [
     title: "Day-by-day planner",
     description:
       "Build each day with timed activities, travel gaps and drag-to-reorder stops — without losing the rest of the trip.",
-    accent: "bg-blue-100 text-blue-700",
+    span: "sm:col-span-2",
+    tone: "bg-primary/10 text-primary",
   },
   {
     icon: Moon,
     title: "Prayer-aware timeline",
     description:
-      "See daily prayer times beside the plan, find a surau or masjid nearby, and make space for salah.",
-    accent: "bg-emerald-100 text-emerald-700",
+      "Prayer times sit on the same timeline as your activities, and nearby mosques move to the front when salah is close.",
+    span: "",
+    tone: "bg-saffron-soft text-amber-800",
   },
   {
     icon: UtensilsCrossed,
     title: "Halal food nearby",
     description:
-      "Search Halal-tagged places, mosques and local food around your stop, with distance and map links.",
-    accent: "bg-teal-100 text-teal-700",
+      "Find Halal-tagged places and local food around your next stop, with distance and one-tap map links.",
+    span: "",
+    tone: "bg-teal-100 text-teal-700",
   },
   {
     icon: Route,
-    title: "Travel times",
+    title: "Realistic travel times",
     description:
-      "Estimate driving, walking and transit time between stops so the day is realistic before you leave.",
-    accent: "bg-amber-100 text-amber-700",
+      "Estimate driving, walking and transit time between stops so the day holds together before you leave.",
+    span: "",
+    tone: "bg-secondary text-foreground",
   },
   {
     icon: Wallet,
-    title: "Multi-currency budget",
+    title: "Honest trip budget",
     description:
       "Log spending in any currency and convert each expense using the historical rate from its own date.",
-    accent: "bg-violet-100 text-violet-700",
+    span: "sm:col-span-2",
+    tone: "bg-primary/10 text-primary",
   },
   {
     icon: Globe2,
-    title: "3D travel globe",
+    title: "A travel globe",
     description:
-      "Replay past and upcoming journeys on a globe, with visited countries, routes and trip distance.",
-    accent: "bg-sky-100 text-sky-700",
+      "Replay past and upcoming journeys on a globe, with visited countries, routes and distance.",
+    span: "",
+    tone: "bg-secondary text-foreground",
   },
 ];
 
 const reasons = [
   {
+    number: "01",
     icon: Moon,
     title: "Plan around salah, not around an app",
     description:
-      "Prayer times sit on the same timeline as your activities. When the next prayer is close, nearby mosques move to the front.",
+      "The next prayer is part of the day, not a tab you have to remember. When it is close, nearby mosques come first.",
   },
   {
+    number: "02",
     icon: Compass,
     title: "Know what is near the next stop",
     description:
-      "Nearby works from today's itinerary first — then from your current GPS location, then from the whole trip area.",
+      "Nearby works from today's itinerary first, then your current location, then the whole trip area.",
   },
   {
+    number: "03",
     icon: Smartphone,
     title: "Built for the phone in your hand",
     description:
-      "Today's plan, next prayer, nearby Halal food and the budget are designed to be readable in one hand while walking.",
-  },
-];
-
-const steps = [
-  {
-    step: "01",
-    title: "Create the trip",
-    description:
-      "Set dates and your first destination. We build the day tabs and a cover from the place you are visiting.",
-  },
-  {
-    step: "02",
-    title: "Plan the days",
-    description:
-      "Add activities, drag saved places onto the timeline, and use recommendations around your stops.",
-  },
-  {
-    step: "03",
-    title: "Use it while travelling",
-    description:
-      "Open today's plan for the next stop, next prayer, nearby Halal food, travel time and spend.",
+      "Today's plan, next prayer, Halal food and budget are designed to be read in one hand while walking.",
   },
 ];
 
 const destinations = [
   {
-    name: "Tokyo",
-    country: "Japan",
-    image:
-      "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=700&q=75",
-  },
-  {
     name: "Istanbul",
     country: "Türkiye",
+    note: "Bosphorus mornings",
     image:
       "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=700&q=75",
   },
   {
     name: "Makkah",
     country: "Saudi Arabia",
+    note: "The journey of a lifetime",
     image:
       "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=700&q=75",
   },
   {
+    name: "Tokyo",
+    country: "Japan",
+    note: "Quiet temples, loud streets",
+    image:
+      "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=700&q=75",
+  },
+  {
     name: "Bali",
     country: "Indonesia",
+    note: "Rice terraces and reef",
     image:
       "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=700&q=75",
   },
   {
     name: "Seoul",
     country: "South Korea",
+    note: "Markets after dark",
     image:
       "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=700&q=75",
   },
   {
     name: "Bangkok",
     country: "Thailand",
+    note: "Rivers, rooftops, street food",
     image:
       "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=700&q=75",
+  },
+];
+
+const heroTimeline = [
+  {
+    time: "09:00",
+    title: "Island hopping & snorkelling",
+    detail: "Pantai Cenang · 3 hrs",
+    icon: Compass,
+    prayer: false,
+  },
+  {
+    time: "12:30",
+    title: "Halal lunch nearby",
+    detail: "800 m · walking",
+    icon: UtensilsCrossed,
+    prayer: false,
+  },
+  {
+    time: "13:15",
+    title: "Dhuhr at Masjid Al-Hana",
+    detail: "1.2 km · prayer room",
+    icon: Moon,
+    prayer: true,
+  },
+  {
+    time: "16:00",
+    title: "Cable car & sky bridge",
+    detail: "Oriental Village · 2 hrs",
+    icon: MapPin,
+    prayer: false,
   },
 ];
 
@@ -149,40 +173,46 @@ export default async function LandingPage() {
   const session = await getSession();
   const isLoggedIn = !!session;
   const primaryHref = isLoggedIn ? "/dashboard" : "/login";
-  const primaryLabel = isLoggedIn ? "Open Dashboard" : "Start Planning Free";
-  const secondaryHref = isLoggedIn ? "/globe" : "/login";
-  const secondaryLabel = isLoggedIn ? "Explore Globe" : "Sign In";
+  const primaryLabel = isLoggedIn ? "Open dashboard" : "Start planning free";
+  const secondaryHref = isLoggedIn ? "/globe" : "#how-it-works";
+  const secondaryLabel = isLoggedIn ? "Explore the globe" : "See how it works";
 
   return (
-    <main className='bg-white'>
-      <section className='relative overflow-hidden border-b border-gray-100'>
-        <div className='pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(59,130,246,0.14),_transparent_42%),radial-gradient(circle_at_bottom_left,_rgba(16,185,129,0.14),_transparent_38%)]' />
-        <div className='page-shell relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:py-24'>
+    <main className='bg-background'>
+      {/* Hero */}
+      <section className='relative overflow-hidden border-b border-border'>
+        <div className='paper-grain pointer-events-none absolute inset-0' />
+        <div className='pointer-events-none absolute -right-40 top-10 h-96 w-96 rounded-full border border-primary/10' />
+        <div className='pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full border border-saffron/20' />
+
+        <div className='page-shell relative grid gap-14 py-14 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:py-24'>
           <div>
-            <div className='mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 shadow-sm'>
-              <Moon className='h-3.5 w-3.5' />
-              Muslim-friendly travel planning
-            </div>
-            <h1 className='max-w-2xl text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl'>
-              Plan the trip.
-              <br />
-              Keep the prayer.
-              <br />
-              <span className='bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent'>
-                Find the halal food.
+            <div className='mb-6 inline-flex items-center gap-2.5 rounded-full border border-border bg-card/80 px-3.5 py-1.5 shadow-sm'>
+              <Moon className='h-3.5 w-3.5 text-primary' />
+              <span className='text-[11px] font-bold uppercase tracking-[0.2em] text-foreground/70'>
+                Muslim-friendly travel planning
               </span>
+            </div>
+
+            <h1 className='font-display text-[2.75rem] font-semibold leading-[1.02] tracking-tight text-foreground sm:text-6xl lg:text-[4.25rem]'>
+              Plan the journey.
+              <br />
+              <span className='italic text-primary'>Keep the prayer.</span>
+              <br />
+              Find the halal table.
             </h1>
-            <p className='mt-5 max-w-xl text-base leading-7 text-gray-600 sm:text-lg'>
-              Musafir-Go brings your itinerary, prayer times, nearby mosques and
-              Halal places, travel estimates and trip budget into one calm
-              planner — designed for the way you actually travel.
+
+            <p className='mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg'>
+              Musafir-Go puts your itinerary, prayer times, nearby mosques and
+              Halal places, travel estimates and trip budget on one calm
+              timeline — designed for the way you actually travel.
             </p>
 
-            <div className='mt-7 flex flex-col gap-3 sm:flex-row'>
+            <div className='mt-8 flex flex-col gap-3 sm:flex-row'>
               <Button
                 asChild
                 size='lg'
-                className='h-12 rounded-xl bg-blue-600 px-6 text-base hover:bg-blue-700'
+                className='h-12 px-7 text-base shadow-md shadow-primary/20'
               >
                 <Link href={primaryHref}>
                   {primaryLabel}
@@ -193,167 +223,184 @@ export default async function LandingPage() {
                 asChild
                 variant='outline'
                 size='lg'
-                className='h-12 rounded-xl px-6 text-base'
+                className='h-12 border-border bg-transparent px-7 text-base'
               >
                 <Link href={secondaryHref}>{secondaryLabel}</Link>
               </Button>
             </div>
 
-            <div className='mt-7 grid max-w-xl grid-cols-2 gap-x-4 gap-y-2 text-sm text-gray-600 sm:grid-cols-2'>
+            <div className='mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground'>
               {[
                 "Prayer-aware timeline",
                 "Halal & mosque search",
-                "Historical FX expenses",
-                "Works on mobile",
-              ].map((item) => (
+                "Historical FX budgets",
+                "Works offline",
+              ].map((item, index) => (
                 <span key={item} className='flex items-center gap-2'>
-                  <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700'>
-                    <Check className='h-3 w-3' />
-                  </span>
+                  {index > 0 && (
+                    <span className='hidden h-1 w-1 rounded-full bg-saffron sm:block' />
+                  )}
                   {item}
                 </span>
               ))}
             </div>
           </div>
 
+          {/* Signature day view */}
           <div className='relative mx-auto w-full max-w-md lg:max-w-none'>
-            <div className='absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-blue-200/60 via-white to-emerald-200/60 blur-2xl' />
-            <div className='relative rounded-[2rem] border border-white bg-white p-4 shadow-2xl shadow-blue-100/70 sm:p-5'>
-              <div className='flex items-start justify-between gap-3'>
-                <div>
-                  <p className='text-xs font-medium uppercase tracking-wide text-blue-600'>
-                    Today · Day 4 of 5
-                  </p>
-                  <p className='mt-1 text-lg font-bold text-gray-900'>
-                    Kuala Lumpur &amp; Langkawi
-                  </p>
-                </div>
-                <span className='rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800'>
-                  Live plan
-                </span>
+            <div className='absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-saffron/20 via-transparent to-primary/20 blur-2xl' />
+
+            <div className='relative mx-auto w-full sm:w-[86%]'>
+              <div className='arch relative h-64 overflow-hidden border border-border shadow-2xl shadow-primary/15 sm:h-[31rem]'>
+                <Image
+                  src='https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=900&q=80'
+                  alt='A mosque courtyard at golden hour'
+                  fill
+                  sizes='(max-width: 1024px) 85vw, 420px'
+                  priority
+                  className='object-cover'
+                />
+                <div className='absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent' />
               </div>
 
-              <div className='mt-4 rounded-2xl bg-slate-950 p-4 text-white'>
-                <p className='text-[11px] uppercase tracking-wide text-slate-400'>
-                  Next stop
-                </p>
-                <p className='mt-1 text-lg font-semibold'>
-                  Island hopping &amp; snorkelling
-                </p>
-                <p className='mt-1 flex items-center gap-1.5 text-sm text-slate-300'>
-                  <Clock className='h-3.5 w-3.5' />
-                  09:00 · Pantai Cenang
-                </p>
-                <div className='mt-4 grid grid-cols-2 gap-2'>
-                  <div className='rounded-xl bg-white/10 p-3'>
-                    <Moon className='h-4 w-4 text-emerald-300' />
-                    <p className='mt-2 text-xs text-slate-300'>Next prayer</p>
-                    <p className='font-semibold'>Fajr 06:01</p>
+              <div className='absolute right-2 top-4 rounded-full border border-border bg-card/95 px-3.5 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur sm:-right-5 sm:top-6'>
+                <span className='mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-primary' />
+                Next prayer · Fajr 06:01
+              </div>
+
+              <div className='editorial-card relative z-10 mt-4 w-full p-4 sm:absolute sm:-bottom-12 sm:-left-6 sm:mt-0 sm:w-[92%] sm:p-5'>
+                <div className='flex items-center justify-between'>
+                  <div>
+                    <p className='text-[10px] font-bold uppercase tracking-[0.18em] text-primary'>
+                      Today · Day 4 of 5
+                    </p>
+                    <p className='mt-0.5 font-display text-lg font-semibold text-foreground'>
+                      Langkawi
+                    </p>
                   </div>
-                  <div className='rounded-xl bg-white/10 p-3'>
-                    <UtensilsCrossed className='h-4 w-4 text-teal-300' />
-                    <p className='mt-2 text-xs text-slate-300'>Halal lunch</p>
-                    <p className='font-semibold'>800 m away</p>
-                  </div>
+                  <span className='rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary'>
+                    On trip
+                  </span>
                 </div>
-              </div>
 
-              <div className='mt-3 grid grid-cols-2 gap-3'>
-                <div className='rounded-xl border border-gray-200 bg-gray-50 p-3'>
-                  <MapPin className='h-4 w-4 text-blue-600' />
-                  <p className='mt-2 text-xs text-gray-500'>Nearest mosque</p>
-                  <p className='font-semibold text-gray-900'>1.2 km</p>
-                </div>
-                <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-3'>
-                  <Wallet className='h-4 w-4 text-emerald-700' />
-                  <p className='mt-2 text-xs text-emerald-700'>Trip budget</p>
-                  <p className='font-semibold text-emerald-900'>RM 510 left</p>
-                </div>
+                <ol className='relative mt-3 space-y-2 border-l border-dashed border-border pl-4'>
+                  {heroTimeline.map((item) => (
+                    <li
+                      key={item.time}
+                      className={`relative rounded-xl px-2.5 py-1.5 ${
+                        item.prayer ? "bg-primary/10" : ""
+                      }`}
+                    >
+                      <span
+                        className={`absolute -left-[1.42rem] top-2.5 h-2 w-2 rounded-full ring-2 ring-card ${
+                          item.prayer ? "bg-primary" : "bg-saffron"
+                        }`}
+                      />
+                      <div className='flex items-center gap-2.5'>
+                        <item.icon
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            item.prayer ? "text-primary" : "text-muted-foreground"
+                          }`}
+                        />
+                        <div className='min-w-0 flex-1'>
+                          <p className='truncate text-xs font-semibold text-foreground'>
+                            {item.title}
+                          </p>
+                          <p className='truncate text-[10px] text-muted-foreground'>
+                            {item.detail}
+                          </p>
+                        </div>
+                        <span className='text-[10px] font-semibold tabular-nums text-muted-foreground'>
+                          {item.time}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               </div>
-
-              <div className='mt-3 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2.5 text-xs text-blue-800'>
-                <span>Prayer in 32 min</span>
-                <span className='font-semibold'>Mosque shown first</span>
-              </div>
-            </div>
-
-            <div className='absolute -bottom-5 -left-3 hidden rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-lg sm:block'>
-              <p className='text-[11px] text-gray-500'>Travel globe</p>
-              <p className='font-bold text-gray-900'>9 countries · 3,694 km</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className='border-b border-gray-100 py-14 sm:py-20'>
-        <div className='page-shell'>
-          <div className='mx-auto max-w-2xl text-center'>
-            <p className='text-sm font-semibold uppercase tracking-[0.18em] text-blue-700'>
-              Not just another itinerary
-            </p>
-            <h2 className='mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
-              Built around the way the day actually goes
+      {/* The difference */}
+      <section className='border-b border-border py-16 sm:py-24'>
+        <div className='page-shell grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-16'>
+          <div className='lg:sticky lg:top-28'>
+            <div className='mb-3 flex items-center gap-3'>
+              <span className='h-px w-8 bg-saffron' />
+              <span className='eyebrow'>The difference</span>
+            </div>
+            <h2 className='max-w-md font-display text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl'>
+              Most planners stop at the itinerary. Your day does not.
             </h2>
-            <p className='mt-3 text-gray-600'>
+            <p className='mt-4 max-w-md leading-7 text-muted-foreground'>
               A generic checklist cannot help when the next prayer is close and
               lunch is two streets away. Musafir-Go starts from the day you are
-              in.
+              actually in.
             </p>
           </div>
 
-          <div className='mt-10 grid gap-4 md:grid-cols-3'>
+          <div className='space-y-3'>
             {reasons.map((reason) => (
               <article
-                key={reason.title}
-                className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'
+                key={reason.number}
+                className='editorial-card group flex gap-4 p-5 transition hover:-translate-y-0.5 hover:border-primary/30 sm:gap-5 sm:p-6'
               >
-                <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700'>
-                  <reason.icon className='h-5 w-5' />
+                <span className='font-display text-2xl font-semibold text-primary/60'>
+                  {reason.number}
+                </span>
+                <div>
+                  <div className='flex items-center gap-2'>
+                    <reason.icon className='h-4 w-4 text-primary' />
+                    <h3 className='font-display text-xl font-semibold text-foreground'>
+                      {reason.title}
+                    </h3>
+                  </div>
+                  <p className='mt-2 text-sm leading-6 text-muted-foreground'>
+                    {reason.description}
+                  </p>
                 </div>
-                <h3 className='mt-4 text-lg font-semibold text-gray-900'>
-                  {reason.title}
-                </h3>
-                <p className='mt-2 text-sm leading-6 text-gray-600'>
-                  {reason.description}
-                </p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className='border-b border-gray-100 bg-gray-50 py-14 sm:py-20'>
+      {/* Features bento */}
+      <section className='border-b border-border bg-paper-strong/50 py-16 sm:py-24'>
         <div className='page-shell'>
-          <div className='grid gap-3 sm:flex sm:items-end sm:justify-between'>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
             <div>
-              <p className='text-sm font-semibold uppercase tracking-[0.18em] text-emerald-700'>
-                One trip, every tool
-              </p>
-              <h2 className='mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+              <div className='mb-3 flex items-center gap-3'>
+                <span className='h-px w-8 bg-saffron' />
+                <span className='eyebrow'>One trip, every tool</span>
+              </div>
+              <h2 className='max-w-xl font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
                 From first idea to the last day
               </h2>
             </div>
-            <p className='max-w-md text-sm text-gray-600'>
+            <p className='max-w-sm text-sm leading-6 text-muted-foreground'>
               Plan, pray, eat, move and spend without jumping between five
               different apps.
             </p>
           </div>
 
-          <div className='mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+          <div className='mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
             {features.map((feature) => (
               <article
                 key={feature.title}
-                className='rounded-2xl border border-white bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md'
+                className={`editorial-card group p-6 transition hover:-translate-y-0.5 hover:border-primary/30 ${feature.span}`}
               >
                 <div
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${feature.accent}`}
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${feature.tone}`}
                 >
                   <feature.icon className='h-5 w-5' />
                 </div>
-                <h3 className='mt-4 text-lg font-semibold text-gray-900'>
+                <h3 className='mt-4 font-display text-xl font-semibold text-foreground'>
                   {feature.title}
                 </h3>
-                <p className='mt-2 text-sm leading-6 text-gray-600'>
+                <p className='mt-2 text-sm leading-6 text-muted-foreground'>
                   {feature.description}
                 </p>
               </article>
@@ -362,61 +409,73 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className='border-b border-gray-100 py-14 sm:py-20'>
+      {/* Destinations */}
+      <section className='border-b border-border py-16 sm:py-24'>
         <div className='page-shell'>
-          <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
             <div>
-              <p className='text-sm font-semibold uppercase tracking-[0.18em] text-blue-700'>
-                Destination inspiration
-              </p>
-              <h2 className='mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+              <div className='mb-3 flex items-center gap-3'>
+                <span className='h-px w-8 bg-saffron' />
+                <span className='eyebrow'>Destination inspiration</span>
+              </div>
+              <h2 className='max-w-xl font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
                 Start with somewhere you have been dreaming about
               </h2>
             </div>
-            <p className='max-w-md text-sm text-gray-600'>
+            <p className='max-w-sm text-sm leading-6 text-muted-foreground'>
               Cities, islands, pilgrimage routes and food streets — build a plan
               around the places that pull you.
             </p>
           </div>
 
-          <div className='mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'>
+          <div className='mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6'>
             {destinations.map((destination) => (
-              <div
+              <Link
                 key={destination.name}
-                className='group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'
+                href={primaryHref}
+                className='group block'
               >
-                <div className='relative aspect-[4/5] overflow-hidden'>
+                <div className='arch-sm relative aspect-[3/4] overflow-hidden border border-border bg-secondary'>
                   <Image
                     src={destination.image}
                     alt={`${destination.name}, ${destination.country}`}
                     fill
                     sizes='(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw'
-                    className='object-cover transition duration-500 group-hover:scale-105'
+                    className='object-cover transition duration-700 group-hover:scale-105'
                   />
-                  <div className='absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent' />
+                  <div className='absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent' />
                   <div className='absolute inset-x-0 bottom-0 p-3 text-white'>
-                    <p className='text-sm font-semibold'>{destination.name}</p>
-                    <p className='text-[11px] text-white/75'>
+                    <p className='font-display text-lg font-semibold leading-tight'>
+                      {destination.name}
+                    </p>
+                    <p className='mt-0.5 text-[10px] uppercase tracking-wider text-white/70'>
                       {destination.country}
+                    </p>
+                    <p className='mt-1.5 hidden text-[11px] leading-snug text-white/80 sm:block'>
+                      {destination.note}
                     </p>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <section className='border-b border-emerald-100 bg-emerald-50/60 py-14 sm:py-20'>
-        <div className='page-shell grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center'>
+      {/* Day in hand */}
+      <section className='border-b border-border bg-emerald-deep py-16 text-[#f7f1e6] sm:py-24'>
+        <div className='page-shell grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16'>
           <div>
-            <p className='text-sm font-semibold uppercase tracking-[0.18em] text-emerald-700'>
-              For the day itself
-            </p>
-            <h2 className='mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+            <div className='mb-3 flex items-center gap-3'>
+              <span className='h-px w-8 bg-saffron' />
+              <span className='text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#f2cd85]'>
+                For the day itself
+              </span>
+            </div>
+            <h2 className='max-w-lg font-display text-3xl font-semibold leading-tight tracking-tight text-[#f7f1e6] sm:text-4xl lg:text-5xl'>
               A phone view that answers the next question
             </h2>
-            <p className='mt-4 text-gray-600'>
+            <p className='mt-4 max-w-lg leading-7 text-[#d9e5dd]/85'>
               While planning, open the map or globe. While travelling, open
               today&apos;s plan: where you are going next, when to pray, what is
               nearby, and how much is left.
@@ -428,84 +487,126 @@ export default async function LandingPage() {
                 "Halal food within walking or short-ride distance",
                 "Spend vs budget, even in mixed currencies",
               ].map((item) => (
-                <p key={item} className='flex items-start gap-2 text-sm text-gray-700'>
-                  <ShieldCheck className='mt-0.5 h-4 w-4 shrink-0 text-emerald-700' />
+                <p
+                  key={item}
+                  className='flex items-start gap-2.5 text-sm text-[#e8efe9]'
+                >
+                  <ShieldCheck className='mt-0.5 h-4 w-4 shrink-0 text-saffron' />
                   {item}
                 </p>
               ))}
             </div>
           </div>
-          <div className='rounded-3xl border border-emerald-200 bg-white p-5 shadow-lg sm:p-7'>
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className='text-xs font-semibold uppercase tracking-wide text-emerald-700'>
-                  Today
-                </p>
-                <p className='mt-1 text-lg font-bold text-gray-900'>
-                  Day 4 of 5 · Langkawi
-                </p>
-              </div>
-              <span className='rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800'>
-                On trip
-              </span>
-            </div>
-            <div className='mt-5 space-y-3'>
-              <div className='flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 p-3'>
-                <span className='flex items-center gap-2 text-sm font-medium text-gray-800'>
-                  <Clock className='h-4 w-4 text-blue-600' />
-                  09:00 · Island hopping
-                </span>
-                <span className='text-xs text-gray-500'>Next</span>
-              </div>
-              <div className='flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-3'>
-                <span className='flex items-center gap-2 text-sm font-medium text-emerald-900'>
-                  <Moon className='h-4 w-4' />
-                  Fajr at 06:01
-                </span>
-                <span className='text-xs text-emerald-700'>Tomorrow</span>
-              </div>
-              <div className='flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 p-3'>
-                <span className='flex items-center gap-2 text-sm font-medium text-teal-900'>
-                  <UtensilsCrossed className='h-4 w-4' />
-                  Halal lunch nearby
-                </span>
-                <span className='text-xs text-teal-700'>800 m</span>
-              </div>
-              <div className='flex items-center justify-between rounded-xl border border-violet-200 bg-violet-50 p-3'>
-                <span className='flex items-center gap-2 text-sm font-medium text-violet-900'>
-                  <Wallet className='h-4 w-4' />
-                  Budget left
-                </span>
-                <span className='text-xs text-violet-700'>RM 510</span>
+
+          <div className='mx-auto w-full max-w-sm'>
+            <div className='rounded-[2.25rem] border border-white/15 bg-ink/30 p-2.5 shadow-2xl backdrop-blur'>
+              <div className='rounded-[1.8rem] bg-background p-4 text-foreground'>
+                <div className='flex items-center justify-between'>
+                  <div>
+                    <p className='text-[10px] font-bold uppercase tracking-[0.18em] text-primary'>
+                      Today
+                    </p>
+                    <p className='mt-0.5 font-display text-lg font-semibold'>
+                      Day 4 of 5 · Langkawi
+                    </p>
+                  </div>
+                  <span className='rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary'>
+                    On trip
+                  </span>
+                </div>
+
+                <div className='mt-4 space-y-2.5'>
+                  <div className='flex items-center justify-between rounded-xl border border-border bg-card p-3'>
+                    <span className='flex items-center gap-2 text-sm font-medium'>
+                      <Clock className='h-4 w-4 text-primary' />
+                      09:00 · Island hopping
+                    </span>
+                    <span className='text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
+                      Next
+                    </span>
+                  </div>
+                  <div className='flex items-center justify-between rounded-xl border border-primary/20 bg-primary/10 p-3'>
+                    <span className='flex items-center gap-2 text-sm font-medium text-primary'>
+                      <Moon className='h-4 w-4' />
+                      Fajr at 06:01
+                    </span>
+                    <span className='text-[10px] font-semibold uppercase tracking-wide text-primary'>
+                      Tomorrow
+                    </span>
+                  </div>
+                  <div className='flex items-center justify-between rounded-xl border border-border bg-card p-3'>
+                    <span className='flex items-center gap-2 text-sm font-medium'>
+                      <UtensilsCrossed className='h-4 w-4 text-teal-600' />
+                      Halal lunch nearby
+                    </span>
+                    <span className='text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'>
+                      800 m
+                    </span>
+                  </div>
+                  <div className='flex items-center justify-between rounded-xl border border-saffron/30 bg-saffron-soft p-3'>
+                    <span className='flex items-center gap-2 text-sm font-medium text-amber-900'>
+                      <Wallet className='h-4 w-4' />
+                      Budget left
+                    </span>
+                    <span className='text-[10px] font-semibold uppercase tracking-wide text-amber-900'>
+                      RM 510
+                    </span>
+                  </div>
+                </div>
+
+                <div className='mt-4 rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground'>
+                  Next stop is a 12-minute walk. You have time for Dhuhr before
+                  the cable car.
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className='py-14 sm:py-20'>
+      {/* How it works */}
+      <section id='how-it-works' className='py-16 sm:py-24'>
         <div className='page-shell'>
           <div className='mx-auto max-w-2xl text-center'>
-            <p className='text-sm font-semibold uppercase tracking-[0.18em] text-blue-700'>
-              How it works
-            </p>
-            <h2 className='mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
+            <div className='mb-3 flex items-center justify-center gap-3'>
+              <span className='h-px w-8 bg-saffron' />
+              <span className='eyebrow'>How it works</span>
+              <span className='h-px w-8 bg-saffron' />
+            </div>
+            <h2 className='font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
               A simple flow from idea to travel day
             </h2>
           </div>
+
           <div className='mt-10 grid gap-4 md:grid-cols-3'>
-            {steps.map((item) => (
-              <article
-                key={item.step}
-                className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'
-              >
-                <span className='inline-flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white'>
+            {[
+              {
+                step: "01",
+                title: "Create the trip",
+                description:
+                  "Set dates and your first destination. We build the day tabs and a cover from the place you are visiting.",
+              },
+              {
+                step: "02",
+                title: "Plan the days",
+                description:
+                  "Add activities, drag saved places onto the timeline, and use recommendations around your stops.",
+              },
+              {
+                step: "03",
+                title: "Travel with it",
+                description:
+                  "Open today's plan for the next stop, next prayer, nearby Halal food, travel time and spend.",
+              },
+            ].map((item) => (
+              <article key={item.step} className='editorial-card p-6'>
+                <span className='inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-semibold text-primary'>
                   {item.step}
                 </span>
-                <h3 className='mt-4 text-lg font-semibold text-gray-900'>
+                <h3 className='mt-4 font-display text-xl font-semibold text-foreground'>
                   {item.title}
                 </h3>
-                <p className='mt-2 text-sm leading-6 text-gray-600'>
+                <p className='mt-2 text-sm leading-6 text-muted-foreground'>
                   {item.description}
                 </p>
               </article>
@@ -514,22 +615,25 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Final CTA */}
       <section className='pb-16 sm:pb-24'>
         <div className='page-shell'>
-          <div className='overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-600 to-emerald-600 px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16'>
-            <Sparkles className='mx-auto h-8 w-8 text-blue-100' />
-            <h2 className='mt-4 text-3xl font-bold tracking-tight sm:text-4xl'>
+          <div className='pattern-lattice relative overflow-hidden rounded-[2rem] bg-emerald-deep px-6 py-14 text-center text-[#f7f1e6] shadow-2xl shadow-primary/20 sm:px-12 sm:py-20'>
+            <div className='pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full border border-white/10' />
+            <div className='pointer-events-none absolute -bottom-20 -right-10 h-64 w-64 rounded-full border border-saffron/20' />
+            <Sparkles className='mx-auto h-7 w-7 text-saffron' />
+            <h2 className='mx-auto mt-4 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl'>
               Your next trip can feel calmer
             </h2>
-            <p className='mx-auto mt-3 max-w-2xl text-blue-50'>
+            <p className='mx-auto mt-3 max-w-xl text-[#d9e5dd]/85'>
               Build the itinerary, keep prayer and Halal food nearby, and know
               what you are spending — all in one place.
             </p>
-            <div className='mt-7 flex flex-col justify-center gap-3 sm:flex-row'>
+            <div className='mt-8 flex flex-col justify-center gap-3 sm:flex-row'>
               <Button
                 asChild
                 size='lg'
-                className='h-12 rounded-xl bg-white px-6 text-base text-blue-700 hover:bg-blue-50'
+                className='h-12 bg-[#f7f1e6] px-7 text-base text-[#0a3d30] hover:bg-[#efe6d5]'
               >
                 <Link href={primaryHref}>
                   {primaryLabel}
@@ -541,9 +645,9 @@ export default async function LandingPage() {
                   asChild
                   variant='outline'
                   size='lg'
-                  className='h-12 rounded-xl border-white/40 bg-transparent px-6 text-base text-white hover:bg-white/10 hover:text-white'
+                  className='h-12 border-white/30 bg-transparent px-7 text-base text-[#f7f1e6] hover:bg-white/10 hover:text-[#f7f1e6]'
                 >
-                  <Link href='/login'>Create Account</Link>
+                  <Link href='/login'>Create account</Link>
                 </Button>
               )}
             </div>
@@ -551,26 +655,33 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <footer className='border-t border-gray-100 py-8'>
-        <div className='page-shell flex flex-col items-center justify-between gap-3 text-sm text-gray-500 sm:flex-row'>
-          <p>Musafir-Go — plan smarter, travel better.</p>
-          <div className='flex items-center gap-4'>
-            <Link href='/privacy' className='hover:text-gray-900'>
+      <footer className='border-t border-border py-10'>
+        <div className='page-shell flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground sm:flex-row'>
+          <div className='flex items-center gap-2.5'>
+            <Moon className='h-4 w-4 text-primary' />
+            <p>
+              <span className='font-display text-base font-semibold text-foreground'>
+                Musafir<span className='text-saffron'>·</span>Go
+              </span>{" "}
+              — travel with intention.
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center justify-center gap-x-5 gap-y-2'>
+            <Link href='/privacy' className='transition hover:text-foreground'>
               Privacy
             </Link>
-            <Link href='/terms' className='hover:text-gray-900'>
+            <Link href='/terms' className='transition hover:text-foreground'>
               Terms
             </Link>
-            <Link href='/globe' className='hover:text-gray-900'>
+            <Link href='/globe' className='transition hover:text-foreground'>
               Globe
             </Link>
-            <Link href={isLoggedIn ? "/trips" : "/login"} className='hover:text-gray-900'>
-              {isLoggedIn ? "My Trips" : "Sign in"}
+            <Link
+              href={isLoggedIn ? "/trips" : "/login"}
+              className='transition hover:text-foreground'
+            >
+              {isLoggedIn ? "My trips" : "Sign in"}
             </Link>
-            <span className='inline-flex items-center gap-1 text-emerald-700'>
-              <Moon className='h-3.5 w-3.5' />
-              Muslim-friendly
-            </span>
           </div>
         </div>
       </footer>
