@@ -14,6 +14,8 @@ export type AnalyticsEvent =
   | "offline_map_downloaded"
   | "feedback_sent"
   | "share_link_created"
+  | "login_completed"
+  | "signup_completed"
   | "trip_duplicated"
   | "print_opened";
 
