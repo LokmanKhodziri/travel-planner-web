@@ -17,8 +17,8 @@ function Section({
 }) {
   return (
     <section className='space-y-3'>
-      <h2 className='text-lg font-semibold text-gray-900'>{title}</h2>
-      <div className='space-y-3 text-sm leading-7 text-gray-600'>
+      <h2 className='font-display text-xl font-semibold text-foreground'>{title}</h2>
+      <div className='space-y-3 text-sm leading-7 text-muted-foreground'>
         {children}
       </div>
     </section>
@@ -27,14 +27,15 @@ function Section({
 
 export default function PrivacyPage() {
   return (
-    <main className='page-shell max-w-3xl space-y-8 py-10'>
+    <main className='page-shell py-10'>
+      <div className='mx-auto max-w-3xl space-y-8'>
       <PageHeader
         eyebrow='Legal'
         title='Privacy policy'
         description={`Last updated ${LAST_UPDATED}. This page explains what Musafir-Go stores, why, and how to get your data back or delete it.`}
       />
 
-      <div className='space-y-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8'>
+      <div className='editorial-card space-y-8 p-6 sm:p-10'>
         <Section title='What we collect'>
           <ul className='list-disc space-y-1.5 pl-5'>
             <li>Account details: name, email address, profile photo and password hash.</li>
@@ -58,8 +59,12 @@ export default function PrivacyPage() {
           <p>
             Sign-in uses short-lived, HttpOnly authentication cookies. The app
             also uses browser local storage for your theme choice, saved offline
-            plan and the name you use when leaving guest suggestions. We do not
-            use advertising cookies.
+            plan and the name you use when leaving guest suggestions. To make
+            the app work with a poor signal, the browser may cache pages you
+            visited and map tiles you chose to download. Signing out clears
+            cached pages; downloaded map tiles stay on the device until you
+            remove them from the trip&apos;s Map tab. We do not use advertising
+            cookies.
           </p>
         </Section>
 
@@ -118,6 +123,7 @@ export default function PrivacyPage() {
             through the repository where Musafir-Go is published.
           </p>
         </Section>
+      </div>
       </div>
     </main>
   );

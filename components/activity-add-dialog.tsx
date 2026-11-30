@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiLocation, PlaceSuggestion } from "@/types/api";
 import { Button } from "./ui/button";
+import { X } from "lucide-react";
 
 const MIN_DURATION_MINUTES = 30;
 const DEFAULT_DURATION_MINUTES = 120;
@@ -222,26 +223,31 @@ export default function ActivityAddDialog({
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'>
       <div
-        className='max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 shadow-xl'
+        className='max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6'
         role='dialog'
         aria-modal='true'
         aria-labelledby='activity-add-title'
       >
         <div className='mb-4 flex items-start justify-between gap-3'>
           <div>
-            <h3 id='activity-add-title' className='text-lg font-semibold text-gray-900'>
+            <p className='eyebrow'>Planner</p>
+            <h3
+              id='activity-add-title'
+              className='mt-1 font-display text-2xl font-semibold tracking-tight text-foreground'
+            >
               Add activity
             </h3>
-            <p className='mt-1 text-sm text-gray-500'>
+            <p className='mt-1 text-sm text-muted-foreground'>
               {dayLabel} · {shortDate}
             </p>
           </div>
           <button
             type='button'
             onClick={onClose}
-            className='rounded-md px-2 py-1 text-sm text-gray-500 hover:bg-gray-100'
+            aria-label='Close add activity dialog'
+            className='rounded-full border border-border p-2 text-muted-foreground transition hover:bg-secondary hover:text-foreground'
           >
-            Close
+            <X className='h-4 w-4' />
           </button>
         </div>
 

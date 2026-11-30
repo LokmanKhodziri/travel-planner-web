@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import VerifyEmailView from "@/components/verify-email-view";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AuthShell from "@/components/auth-shell";
+import { MailCheck } from "lucide-react";
 
 export const metadata = {
   title: "Verify email | Musafir-Go",
@@ -9,20 +10,15 @@ export const metadata = {
 
 export default function VerifyEmailPage() {
   return (
-    <main className='page-shell flex min-h-[75vh] items-center justify-center py-10'>
-      <Card className='w-full max-w-md'>
-        <CardHeader>
-          <CardTitle className='text-2xl'>Verify your email</CardTitle>
-          <p className='text-sm text-gray-500'>
-            Confirming your address helps protect your account.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<div className='h-40' />}>
-            <VerifyEmailView />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </main>
+    <AuthShell
+      icon={<MailCheck className='h-6 w-6' />}
+      eyebrow='Account security'
+      title='Verify your email'
+      description='Confirming your address helps protect your account.'
+    >
+      <Suspense fallback={<div className='h-40' />}>
+        <VerifyEmailView />
+      </Suspense>
+    </AuthShell>
   );
 }

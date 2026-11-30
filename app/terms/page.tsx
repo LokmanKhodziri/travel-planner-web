@@ -17,8 +17,8 @@ function Section({
 }) {
   return (
     <section className='space-y-3'>
-      <h2 className='text-lg font-semibold text-gray-900'>{title}</h2>
-      <div className='space-y-3 text-sm leading-7 text-gray-600'>
+      <h2 className='font-display text-xl font-semibold text-foreground'>{title}</h2>
+      <div className='space-y-3 text-sm leading-7 text-muted-foreground'>
         {children}
       </div>
     </section>
@@ -27,14 +27,15 @@ function Section({
 
 export default function TermsPage() {
   return (
-    <main className='page-shell max-w-3xl space-y-8 py-10'>
+    <main className='page-shell py-10'>
+      <div className='mx-auto max-w-3xl space-y-8'>
       <PageHeader
         eyebrow='Legal'
         title='Terms of use'
         description={`Last updated ${LAST_UPDATED}. Please read these terms before relying on Musafir-Go while travelling.`}
       />
 
-      <div className='space-y-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8'>
+      <div className='editorial-card space-y-8 p-6 sm:p-10'>
         <Section title='About the service'>
           <p>
             Musafir-Go is a travel planning project with itineraries, maps,
@@ -122,6 +123,7 @@ export default function TermsPage() {
             published.
           </p>
         </Section>
+      </div>
       </div>
     </main>
   );

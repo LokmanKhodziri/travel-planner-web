@@ -29,8 +29,8 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#f1f5f9",
-          color: "#0f172a",
+          background: "#f7f1e6",
+          color: "#17241f",
           fontFamily:
             "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
           padding: 24,
@@ -43,7 +43,7 @@ export default function GlobalError({
               fontWeight: 700,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              color: "#b45309",
+              color: "#c98a2e",
             }}
           >
             Musafir-Go
@@ -51,7 +51,7 @@ export default function GlobalError({
           <h1 style={{ margin: "8px 0 0", fontSize: 28 }}>
             The app hit an unexpected error
           </h1>
-          <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.6 }}>
+          <p style={{ margin: "10px 0 0", color: "#55645c", lineHeight: 1.6 }}>
             Reload the page to try again. If the problem continues, report the
             reference below.
           </p>
