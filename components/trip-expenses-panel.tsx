@@ -86,8 +86,14 @@ export default function TripExpensesPanel({
   activities = [],
 }: TripExpensesPanelProps) {
   const defaultDate = startDate.slice(0, 10);
+  const [profileCurrency, setProfileCurrency] = useState(() => ({
+    preferred: preferredCurrency ?? null,
+    auto: autoConvertCurrency ?? false,
+  }));
   const autoPreferred =
-    autoConvertCurrency && preferredCurrency ? preferredCurrency : null;
+    profileCurrency.auto && profileCurrency.preferred
+      ? profileCurrency.preferred
+      : null;
   const [expenses, setExpenses] = useState<ApiExpense[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -118,6 +124,31 @@ export default function TripExpensesPanel({
   const [attemptedRateKeys, setAttemptedRateKeys] = useState<Set<string>>(
     () => new Set(),
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getMe()
+      .then((me) => {
+        if (cancelled) return;
+        setProfileCurrency({
+          preferred: me.preferredCurrency ?? null,
+          auto: me.autoConvertCurrency ?? false,
+        });
+      })
+      .catch(() => {
+        // Keep the server-provided preference if the refresh fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!displayCurrencyTouched && autoPreferred) {
+      setDisplayCurrency(autoPreferred);
+    }
+  }, [autoPreferred, displayCurrencyTouched]);
 
   useEffect(() => {
     let cancelled = false;
