@@ -15,6 +15,17 @@ function initials(name: string | null, username: string) {
     .join("");
 }
 
+function formatTripRange(startDate: string, endDate: string, isDraft: boolean) {
+  if (isDraft) return "Draft plan · dates not set";
+  const format = (value: string) =>
+    new Date(value).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  return `${format(startDate)} – ${format(endDate)}`;
+}
+
 function timeAgo(value: string) {
   const seconds = Math.max(
     1,
@@ -152,8 +163,8 @@ export default function NotificationsList() {
             Nothing here yet
           </p>
           <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-            When another traveler follows you, it shows up here. You can follow
-            them back to become friends.
+            New followers and plans shared by travelers you follow show up
+            here. You can follow people back to become friends.
           </p>
           <Link
             href='/people'
@@ -167,6 +178,8 @@ export default function NotificationsList() {
           {items.map((item) => {
             const actor = item.actor;
             const isUnread = !item.readAt;
+            const sharedTrip =
+              item.type === "TRIP_SHARED" ? item.trip : null;
             return (
               <li
                 key={item.id}
@@ -212,15 +225,36 @@ export default function NotificationsList() {
                           {actor.name ?? `@${actor.username}`}
                         </Link>{" "}
                         <span className='text-muted-foreground'>
-                          started following you.
+                          {sharedTrip ? (
+                            <>
+                              shared a plan with followers:{" "}
+                              <span className='font-medium text-foreground'>
+                                {sharedTrip.title}
+                              </span>
+                              .
+                            </>
+                          ) : (
+                            "started following you."
+                          )}
                         </span>
                       </>
                     ) : (
                       <span className='text-muted-foreground'>
-                        A traveler started following you.
+                        {sharedTrip
+                          ? `A traveler shared the plan “${sharedTrip.title}”.`
+                          : "A traveler started following you."}
                       </span>
                     )}
                   </p>
+                  {sharedTrip && (
+                    <p className='mt-0.5 text-xs text-muted-foreground'>
+                      {formatTripRange(
+                        sharedTrip.startDate,
+                        sharedTrip.endDate,
+                        sharedTrip.isDraft,
+                      )}
+                    </p>
+                  )}
                   <p className='mt-0.5 text-xs text-muted-foreground'>
                     {timeAgo(item.createAt)}
                     {isUnread && (
@@ -233,7 +267,14 @@ export default function NotificationsList() {
 
                 {actor && (
                   <div className='shrink-0'>
-                    {item.isFollowing ? (
+                    {sharedTrip ? (
+                      <Link
+                        href={`/u/${actor.username}/trips/${sharedTrip.id}`}
+                        className='inline-flex rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90'
+                      >
+                        View plan
+                      </Link>
+                    ) : item.isFollowing ? (
                       <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>
                         Following
                       </span>
