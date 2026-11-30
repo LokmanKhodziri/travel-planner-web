@@ -54,6 +54,8 @@ export type TripWithLocations = Omit<
 interface TripDetailClientProps {
   trip: TripWithLocations;
   currentUserId: string;
+  preferredCurrency: string | null;
+  autoConvertCurrency: boolean;
 }
 
 interface OverviewDay {
@@ -122,6 +124,8 @@ function locationsAreNearby(
 export default function TripDetailClient({
   trip,
   currentUserId,
+  preferredCurrency,
+  autoConvertCurrency,
 }: TripDetailClientProps) {
   const role = trip.role ?? "OWNER";
   const canEdit = role !== "VIEWER";
@@ -736,6 +740,8 @@ export default function TripDetailClient({
                 endDate={trip.endDate.toISOString()}
                 travelers={travelers}
                 onTravelersChange={setTravelers}
+                preferredCurrency={preferredCurrency}
+                autoConvertCurrency={autoConvertCurrency}
                 activities={tripActivities.map((activity) => ({
                   id: activity.id,
                   title: activity.title,

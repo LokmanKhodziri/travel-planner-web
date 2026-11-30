@@ -7,6 +7,8 @@ export interface ApiUser {
   image: string | null;
   homeCity?: string | null;
   timezone?: string | null;
+  preferredCurrency?: string | null;
+  autoConvertCurrency?: boolean;
   prayerMethod?: number;
   asrSchool?: number;
   highLatitudeRule?: number | null;

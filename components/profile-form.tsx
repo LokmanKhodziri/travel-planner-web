@@ -13,6 +13,10 @@ import {
   HIGH_LATITUDE_RULES,
   PRAYER_METHODS,
 } from "@/lib/prayer-settings";
+import {
+  CURRENCY_OPTIONS,
+  currencyLabel,
+} from "@/lib/expense-categories";
 import { Button } from "./ui/button";
 
 interface ProfileFormProps {
@@ -25,6 +29,12 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [homeCity, setHomeCity] = useState(user.homeCity ?? "");
   const [timezone, setTimezone] = useState(
     user.timezone ?? detectBrowserTimezone(),
+  );
+  const [preferredCurrency, setPreferredCurrency] = useState(
+    user.preferredCurrency ?? "MYR",
+  );
+  const [autoConvertCurrency, setAutoConvertCurrency] = useState(
+    user.autoConvertCurrency ?? false,
   );
   const [prayerMethod, setPrayerMethod] = useState(user.prayerMethod ?? 2);
   const [asrSchool, setAsrSchool] = useState(user.asrSchool ?? 0);
@@ -52,6 +62,8 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         name: trimmedName,
         homeCity: homeCity.trim() || null,
         timezone: timezone || null,
+        preferredCurrency,
+        autoConvertCurrency,
         prayerMethod,
         asrSchool,
         highLatitudeRule: highLatitudeRule
@@ -123,6 +135,53 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         Home city and timezone help personalize prayer times and recommendations
         when you are planning from home.
       </p>
+
+      <div className='space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3'>
+        <div>
+          <p className='text-sm font-semibold text-gray-900'>
+            Travel expenses
+          </p>
+          <p className='text-xs text-gray-600'>
+            Choose the currency you think in. Each trip still keeps its own
+            currencies unless you opt in below.
+          </p>
+        </div>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <label className='block space-y-1 text-sm'>
+            <span className='font-medium text-gray-700'>Preferred currency</span>
+            <select
+              value={preferredCurrency}
+              onChange={(event) => setPreferredCurrency(event.target.value)}
+              className='field'
+            >
+              {CURRENCY_OPTIONS.map((code) => (
+                <option key={code} value={code}>
+                  {code} · {currencyLabel(code)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className='flex items-start gap-2 rounded-lg border border-blue-100 bg-white p-3 text-sm'>
+            <input
+              type='checkbox'
+              checked={autoConvertCurrency}
+              onChange={(event) =>
+                setAutoConvertCurrency(event.target.checked)
+              }
+              className='mt-0.5 h-4 w-4 rounded border-gray-300'
+            />
+            <span>
+              <span className='font-medium text-gray-800'>
+                Auto-convert trip expenses
+              </span>
+              <span className='mt-0.5 block text-xs text-gray-500'>
+                Show a trip&apos;s expenses in your preferred currency by
+                default. You can still change the display currency on any trip.
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
 
       <div className='space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3'>
         <div>

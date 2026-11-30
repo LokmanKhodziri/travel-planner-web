@@ -7,6 +7,7 @@ import type { ApiExpense, ApiTripBudget, ExpenseCategory } from "@/types/api";
 import {
   CURRENCY_OPTIONS,
   EXPENSE_CATEGORY_OPTIONS,
+  currencyLabel,
   expenseCategoryLabel,
   formatMoney,
 } from "@/lib/expense-categories";
@@ -322,7 +323,7 @@ export default function TripBudgetCard({
                   >
                     {CURRENCY_OPTIONS.map((code) => (
                       <option key={code} value={code}>
-                        {code}
+                        {code} · {currencyLabel(code)}
                       </option>
                     ))}
                   </select>
