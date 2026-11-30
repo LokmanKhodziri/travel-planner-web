@@ -116,6 +116,14 @@ test("a trip shared with followers is read-only and can be turned off", async ({
       pageB.getByRole("button", { name: /Suggest a change/i }),
     ).toHaveCount(0);
 
+    // The plan appears in B's following feed.
+    await pageB.goto("/feed");
+    await expect(
+      pageB.getByRole("heading", { name: "Following feed", exact: true }),
+    ).toBeVisible();
+    await expect(pageB.getByText(tripTitle, { exact: true })).toBeVisible();
+    await expect(pageB.getByText(owner.name, { exact: true }).first()).toBeVisible();
+
     // The plan also appears on the owner's public profile.
     await pageB.goto(`/u/${owner.username}`);
     await expect(
@@ -145,6 +153,8 @@ test("a trip shared with followers is read-only and can be turned off", async ({
     await expect(
       pageB.getByText("No plans shared with followers yet"),
     ).toBeVisible();
+    await pageB.goto("/feed");
+    await expect(pageB.getByText("No shared plans yet")).toBeVisible();
     await pageB.goto("/notifications");
     await expect(pageB.getByText(tripTitle, { exact: true })).toHaveCount(0);
   } finally {

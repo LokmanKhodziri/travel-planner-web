@@ -364,6 +364,27 @@ export interface ApiFollowerTripsResponse {
   trips: ApiFollowerTripSummary[];
 }
 
+export interface ApiFeedTrip {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  startDate: string;
+  endDate: string;
+  isDraft: boolean;
+  destinationCity: string | null;
+  createAt: string;
+  updateAt: string | null;
+  user: {
+    id: string;
+    username: string | null;
+    name: string | null;
+    image: string | null;
+    homeCity: string | null;
+  };
+  _count: { locations: number; activities: number };
+}
+
 export type GuestSuggestionStatus = "OPEN" | "RESOLVED";
 
 export interface GuestSuggestion {

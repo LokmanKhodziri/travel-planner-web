@@ -32,6 +32,7 @@ import type {
   ReportReason,
   TripVisibility,
   ApiFollowerTripsResponse,
+  ApiFeedTrip,
   SharedTrip,
 } from "@/types/api";
 
@@ -483,6 +484,7 @@ export const api = {
     fetchApi<SharedTrip>(
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
     ),
+  getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),
   updateTripSuggestion: (
