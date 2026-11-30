@@ -1,13 +1,14 @@
 "use client";
 
 import {
-  loginWithGitHub,
+  loginWithFacebook,
   loginWithGoogle,
   signInWithEmail,
   signUpWithEmail,
 } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
-import { useState } from "react";
+import { api } from "@/lib/api";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const GoogleIcon = () => (
@@ -19,9 +20,12 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const GitHubIcon = () => (
-  <svg className="h-5 w-5" viewBox="0 0 16 16">
-    <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+const FacebookIcon = () => (
+  <svg className='h-5 w-5' viewBox='0 0 24 24' aria-hidden='true'>
+    <path
+      fill='#1877F2'
+      d='M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5 3.66 9.15 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.9h-2.34V22c4.78-.79 8.45-4.94 8.45-9.94Z'
+    />
   </svg>
 );
 
@@ -33,6 +37,17 @@ export default function LoginForm({
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const [providers, setProviders] = useState<{
+    google: boolean;
+    facebook: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    api
+      .getOAuthProviders()
+      .then(setProviders)
+      .catch(() => setProviders({ google: false, facebook: false }));
+  }, []);
 
   async function handleEmailAuth(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -132,14 +147,36 @@ export default function LoginForm({
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      <Button variant="outline" onClick={() => loginWithGoogle()} className="w-full flex items-center gap-2">
-        <GoogleIcon />
-        Sign In with Google
-      </Button>
-      <Button variant="outline" onClick={() => loginWithGitHub()} className="w-full flex items-center gap-2">
-        <GitHubIcon />
-        Sign In with GitHub
-      </Button>
+      {providers === null ? (
+        <div className="h-10 animate-pulse rounded-full bg-secondary" />
+      ) : providers.google || providers.facebook ? (
+        <>
+          {providers.google && (
+            <Button
+              variant="outline"
+              onClick={() => loginWithGoogle()}
+              className="w-full flex items-center gap-2"
+            >
+              <GoogleIcon />
+              Sign In with Google
+            </Button>
+          )}
+          {providers.facebook && (
+            <Button
+              variant="outline"
+              onClick={() => loginWithFacebook()}
+              className="w-full flex items-center gap-2"
+            >
+              <FacebookIcon />
+              Sign In with Facebook
+            </Button>
+          )}
+        </>
+      ) : (
+        <p className="text-center text-xs text-muted-foreground">
+          Social sign-in is not configured. Use email above.
+        </p>
+      )}
     </div>
   );
 }

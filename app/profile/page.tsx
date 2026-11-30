@@ -277,7 +277,7 @@ export default async function ProfilePage() {
                     Social sign-in
                   </p>
                   <p className='mt-1 text-sm leading-6 text-gray-600'>
-                    This account uses Google or GitHub sign-in, so there is no
+                    This account uses Google or Facebook sign-in, so there is no
                     password to change here.
                   </p>
                 </div>
