@@ -101,6 +101,7 @@ be same-site (`app.example.com` + `api.example.com`). Local development uses
 | `/u/[username]/followers` | Public follower list |
 | `/u/[username]/following` | Public following list |
 | `/people` | Find travelers, follow people and see mutual friends |
+| `/notifications` | Follow notifications with one-tap follow back |
 | `/offline.html` | Saved offline plan viewer (service-worker fallback and quick access) |
 | `/globe` | 3D globe of visited locations |
 | `/profile` | Profile, home city, timezone, prayer settings, password |
@@ -170,6 +171,8 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Multi-currency expenses** converted with historical rates from each expense date
 - **View-only trip sharing** via unguessable link, no guest account required
 - **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual follows shown as friends, and user search
+- **Follower notifications** — in-app bell, unread badge and one-tap follow back
+- **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
 - **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
 - **Email verification**, password reset and account deletion

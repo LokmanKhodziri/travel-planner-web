@@ -37,6 +37,9 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [autoConvertCurrency, setAutoConvertCurrency] = useState(
     user.autoConvertCurrency ?? false,
   );
+  const [discoverable, setDiscoverable] = useState(
+    user.discoverable ?? true,
+  );
   const [prayerMethod, setPrayerMethod] = useState(user.prayerMethod ?? 2);
   const [asrSchool, setAsrSchool] = useState(user.asrSchool ?? 0);
   const [highLatitudeRule, setHighLatitudeRule] = useState(
@@ -74,6 +77,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         timezone: timezone || null,
         preferredCurrency,
         autoConvertCurrency,
+        discoverable,
         prayerMethod,
         asrSchool,
         highLatitudeRule: highLatitudeRule
@@ -131,6 +135,24 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         /u/{username.trim().toLowerCase() || "yourname"}. Your email stays
         private.
       </p>
+      <label className='flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50/60 p-3 text-sm'>
+        <input
+          type='checkbox'
+          checked={discoverable}
+          onChange={(event) => setDiscoverable(event.target.checked)}
+          className='mt-0.5 h-4 w-4 rounded border-gray-300'
+        />
+        <span>
+          <span className='font-medium text-gray-800'>
+            Show me in Travelers
+          </span>
+          <span className='mt-0.5 block text-xs text-gray-500'>
+            Lets other travelers find you by @{username || "username"} and see
+            your public profile. Turn this off to stay out of search; a profile
+            link you share still works.
+          </span>
+        </span>
+      </label>
       <label className='block space-y-1 text-sm'>
         <span className='font-medium text-gray-700'>Email</span>
         <input

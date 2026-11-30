@@ -330,6 +330,11 @@ export default async function ProfilePage() {
                   className='w-full justify-center'
                 />
                 <p className='text-xs leading-5 text-muted-foreground'>
+                  {user.discoverable === false
+                    ? "You are hidden from traveler search. Your profile link still works, and you can turn discovery back on in Edit profile."
+                    : "You are listed in the Travelers directory. Turn discovery off in Edit profile to stay out of search."}
+                </p>
+                <p className='text-xs leading-5 text-muted-foreground'>
                   Your email and trips stay private. Following never grants
                   access to a trip.
                 </p>

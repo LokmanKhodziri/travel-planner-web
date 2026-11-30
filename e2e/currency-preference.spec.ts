@@ -18,7 +18,9 @@ test("preferred currency auto-converts the expense view", async ({ page }) => {
 
   await page.goto("/profile");
   await page.getByRole("combobox", { name: /Preferred currency/ }).selectOption("EUR");
-  await page.getByRole("checkbox").first().check();
+  await page
+    .getByRole("checkbox", { name: /Auto-convert trip expenses/i })
+    .check();
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile updated.")).toBeVisible();
 

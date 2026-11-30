@@ -48,7 +48,7 @@ async function audit(page: Page, label: string) {
   return significant;
 }
 
-test("login, dashboard and trip pages have no serious or critical accessibility issues", async ({
+test("login, dashboard, travelers and trip pages have no serious or critical accessibility issues", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -58,6 +58,21 @@ test("login, dashboard and trip pages have no serious or critical accessibility 
   const email = uniqueEmail();
   await signUp(page, email);
   const dashboardViolations = await audit(page, "dashboard");
+
+  const meResponse = await page.request.get(`${API_URL}/api/auth/me`);
+  expect(meResponse.ok()).toBeTruthy();
+  const me = (await meResponse.json()) as { username?: string | null };
+
+  await page.goto("/people");
+  await page.waitForTimeout(1000);
+  const peopleViolations = await audit(page, "travelers");
+
+  let profileViolations: Awaited<ReturnType<typeof audit>> = [];
+  if (me.username) {
+    await page.goto(`/u/${me.username}`);
+    await page.waitForTimeout(1000);
+    profileViolations = await audit(page, "public profile");
+  }
 
   const tripResponse = await page.request.post(`${API_URL}/api/trips`, {
     data: {
@@ -77,6 +92,8 @@ test("login, dashboard and trip pages have no serious or critical accessibility 
   const blockers = [
     ...loginViolations,
     ...dashboardViolations,
+    ...peopleViolations,
+    ...profileViolations,
     ...tripViolations,
   ].filter(
     (violation) =>

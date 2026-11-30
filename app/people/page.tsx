@@ -40,6 +40,14 @@ export default async function PeoplePage() {
               other, they show up as friends. Follows never grant access to
               your trips — trip members are still invited separately.
             </p>
+            {user.discoverable === false && (
+              <p className='mt-3 inline-flex flex-wrap items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900'>
+                You are hidden from traveler search.
+                <Link href='/profile' className='underline'>
+                  Turn discovery on
+                </Link>
+              </p>
+            )}
           </div>
           {user.username && (
             <Link

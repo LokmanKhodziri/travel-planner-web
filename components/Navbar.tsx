@@ -4,6 +4,7 @@ import { logout } from "@/lib/auth-actions";
 import { api } from "@/lib/api";
 import ThemeToggle from "@/components/theme-toggle";
 import FeedbackButton from "@/components/feedback-button";
+import NotificationBell from "@/components/notification-bell";
 import type { ApiUser } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
@@ -94,6 +95,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
           </Link>
 
           <div className='flex items-center gap-2 md:gap-3'>
+            {isClient && sessionState && <NotificationBell />}
             <ThemeToggle />
             <button
               type='button'
@@ -159,6 +161,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
                 {[
                   { href: "/dashboard", label: "Dashboard" },
                   ...links,
+                  { href: "/notifications", label: "Notifications" },
                 ].map((link) => (
                   <Link
                     key={link.href}

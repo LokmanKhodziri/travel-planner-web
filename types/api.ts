@@ -10,6 +10,7 @@ export interface ApiUser {
   timezone?: string | null;
   preferredCurrency?: string | null;
   autoConvertCurrency?: boolean;
+  discoverable?: boolean;
   prayerMethod?: number;
   asrSchool?: number;
   highLatitudeRule?: number | null;
@@ -68,6 +69,20 @@ export interface ApiUserProfile extends Omit<ApiPublicUser, "isFollowing" | "fol
   followsYou: boolean;
   isMutual: boolean;
   isSelf: boolean;
+}
+
+export interface ApiNotification {
+  id: string;
+  type: "FOLLOW";
+  readAt: string | null;
+  createAt: string;
+  actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;
+  isFollowing: boolean;
+}
+
+export interface ApiNotificationsResponse {
+  unreadCount: number;
+  notifications: ApiNotification[];
 }
 
 export interface TripDateOption {

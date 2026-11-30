@@ -42,7 +42,8 @@ export default function PrivacyPage() {
             <li>
               Public profile: your username, display name, photo and home city.
               These are visible to other travelers, and your follower list is
-              public. Your email address and trips are never shown.
+              public. You can hide your profile from traveler search in Edit
+              profile. Your email address and trips are never shown.
             </li>
             <li>Travel data: trips, dates, locations, activities, budgets and expenses.</li>
             <li>Preferences: home city, timezone, prayer calculation method and Asr madhab.</li>

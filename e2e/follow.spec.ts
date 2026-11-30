@@ -66,13 +66,20 @@ test("travelers can follow each other, become friends and invite members by user
       pageB.getByRole("button", { name: `Unfollow @${userA.username}` }),
     ).toBeVisible();
 
-    // A sees the follower and follows back, creating a friendship.
-    await pageA.goto("/people");
-    await pageA.getByRole("button", { name: /^Followers/ }).click();
+    // A gets a follower notification and follows back, creating a friendship.
+    await pageA.goto("/notifications");
     await expect(pageA.getByText(userB.name, { exact: true })).toBeVisible();
+    await expect(
+      pageA.getByText(/started following you/i),
+    ).toBeVisible();
     await pageA
-      .getByRole("button", { name: `Follow @${userB.username}` })
+      .getByRole("button", { name: `Follow back @${userB.username}` })
       .click();
+    await expect(
+      pageA.getByText("Following", { exact: true }).first(),
+    ).toBeVisible();
+
+    await pageA.goto("/people");
     await pageA.getByRole("button", { name: /^Following/ }).click();
     await expect(pageA.getByText(userB.name, { exact: true })).toBeVisible();
     await expect(pageA.getByText("Friends", { exact: true }).first()).toBeVisible();

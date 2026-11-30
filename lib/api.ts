@@ -27,6 +27,7 @@ import type {
   TripDateOption,
   ApiPublicUser,
   ApiUserProfile,
+  ApiNotificationsResponse,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -130,6 +131,15 @@ export const api = {
       `/api/users/${encodeURIComponent(username)}/follow`,
       { method: "DELETE" },
     ),
+  getNotifications: () =>
+    fetchApi<ApiNotificationsResponse>("/api/notifications"),
+  getUnreadNotificationCount: () =>
+    fetchApi<{ unreadCount: number }>("/api/notifications/unread-count"),
+  markNotificationsRead: (ids?: string[]) =>
+    fetchApi<{ unreadCount: number }>("/api/notifications/read", {
+      method: "POST",
+      body: JSON.stringify(ids?.length ? { ids } : {}),
+    }),
   uploadImage: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -247,6 +257,7 @@ export const api = {
     timezone?: string | null;
     preferredCurrency?: string | null;
     autoConvertCurrency?: boolean;
+    discoverable?: boolean;
     prayerMethod?: number;
     asrSchool?: number;
     highLatitudeRule?: number | null;
