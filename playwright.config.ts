@@ -1,8 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isCi = Boolean(process.env.CI);
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-const webUrl = "http://localhost:3000";
+const apiPort = process.env.E2E_API_PORT ?? "4000";
+const webPort = process.env.E2E_WEB_PORT ?? "3000";
+const apiUrl =
+  process.env.NEXT_PUBLIC_API_URL ?? `http://localhost:${apiPort}`;
+const webUrl = `http://localhost:${webPort}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -33,7 +36,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         ...process.env,
-        PORT: "4000",
+        PORT: apiPort,
         HOST: "0.0.0.0",
         FRONTEND_URL: webUrl,
         CORS_ORIGINS: webUrl,
@@ -47,7 +50,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         ...process.env,
-        PORT: "3000",
+        PORT: webPort,
         NEXT_PUBLIC_API_URL: apiUrl,
       },
     },
