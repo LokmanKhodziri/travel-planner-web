@@ -3,6 +3,7 @@ import DeleteAccountCard from "@/components/delete-account-card";
 import ExportDataCard from "@/components/export-data-card";
 import ProfileAvatar from "@/components/profile-avatar";
 import ProfileForm from "@/components/profile-form";
+import FeedbackButton from "@/components/feedback-button";
 import { Button } from "@/components/ui/button";
 import { fetchApiServer, getSession } from "@/lib/auth";
 import { formatTimezoneLabel } from "@/lib/timezones";
@@ -22,6 +23,7 @@ import {
   Plane,
   Shield,
   ShieldAlert,
+  MessageSquarePlus,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -38,13 +40,13 @@ function SectionHeading({
   description: string;
 }) {
   return (
-    <div className='flex items-start gap-3 border-b border-gray-100 p-4 sm:p-5'>
-      <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700'>
+    <div className='flex items-start gap-3 border-b border-border p-4 sm:p-5'>
+      <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
         <Icon className='h-4 w-4' />
       </span>
       <div className='min-w-0'>
-        <h2 className='text-base font-semibold text-gray-900'>{title}</h2>
-        <p className='mt-0.5 text-xs leading-5 text-gray-500'>{description}</p>
+        <h2 className='font-display text-lg font-semibold text-foreground'>{title}</h2>
+        <p className='mt-0.5 text-xs leading-5 text-muted-foreground'>{description}</p>
       </div>
     </div>
   );
@@ -249,7 +251,7 @@ export default async function ProfilePage() {
 
       <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start'>
         <div className='space-y-6'>
-          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+          <section className='overflow-hidden editorial-card overflow-hidden'>
             <SectionHeading
               icon={UserRound}
               title='Account details'
@@ -260,7 +262,7 @@ export default async function ProfilePage() {
             </div>
           </section>
 
-          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+          <section className='overflow-hidden editorial-card overflow-hidden'>
             <SectionHeading
               icon={LockKeyhole}
               title='Security'
@@ -285,36 +287,54 @@ export default async function ProfilePage() {
         </div>
 
         <aside className='space-y-6'>
-          <section className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'>
+          <section className='overflow-hidden editorial-card overflow-hidden'>
             <SectionHeading
               icon={Globe2}
               title='Explore'
               description='Jump back into planning.'
             />
-            <div className='divide-y divide-gray-100'>
+            <div className='divide-y divide-border'>
               {shortcuts.map((shortcut) => {
                 const Icon = shortcut.icon;
                 return (
                   <Link
                     key={shortcut.href}
                     href={shortcut.href}
-                    className='group flex items-center gap-3 px-4 py-3.5 transition hover:bg-gray-50 sm:px-5'
+                    className='group flex items-center gap-3 px-4 py-3.5 transition hover:bg-secondary sm:px-5'
                   >
-                    <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700'>
+                    <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
                       <Icon className='h-4 w-4' />
                     </span>
                     <span className='min-w-0 flex-1'>
-                      <span className='block text-sm font-medium text-gray-900'>
+                      <span className='block text-sm font-medium text-foreground'>
                         {shortcut.label}
                       </span>
-                      <span className='mt-0.5 block text-xs leading-5 text-gray-500'>
+                      <span className='mt-0.5 block text-xs leading-5 text-muted-foreground'>
                         {shortcut.description}
                       </span>
                     </span>
-                    <ChevronRight className='h-4 w-4 shrink-0 text-gray-300 transition group-hover:text-gray-500' />
+                    <ChevronRight className='h-4 w-4 shrink-0 text-muted-foreground transition group-hover:text-foreground' />
                   </Link>
                 );
               })}
+            </div>
+          </section>
+
+          <section className='editorial-card p-5'>
+            <div className='flex items-start gap-3'>
+              <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-saffron-soft text-amber-800'>
+                <MessageSquarePlus className='h-5 w-5' />
+              </span>
+              <div>
+                <p className='font-display text-lg font-semibold text-foreground'>
+                  Beta feedback
+                </p>
+                <p className='mt-1 text-sm leading-6 text-muted-foreground'>
+                  Tell us what felt confusing, slow or missing. Your note goes
+                  straight to the maintainer with the page you were on.
+                </p>
+                <FeedbackButton className='mt-3' />
+              </div>
             </div>
           </section>
 

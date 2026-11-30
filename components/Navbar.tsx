@@ -3,6 +3,7 @@
 import { logout } from "@/lib/auth-actions";
 import { api } from "@/lib/api";
 import ThemeToggle from "@/components/theme-toggle";
+import FeedbackButton from "@/components/feedback-button";
 import type { ApiUser } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
@@ -111,6 +112,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
             <div className='hidden items-center gap-1 md:flex'>
               {isClient && sessionState ? (
                 <>
+                  <FeedbackButton variant='icon' />
                   {links.map((link) => (
                     <Link
                       key={link.href}
@@ -168,6 +170,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
                     {link.label}
                   </Link>
                 ))}
+                <FeedbackButton variant='menu' />
                 <button
                   className='mt-1 w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-secondary'
                   onClick={() => {
