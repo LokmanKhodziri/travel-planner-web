@@ -436,8 +436,8 @@ function SortableTimelineActivityRow({
         </p>
       </div>
 
-      <article className='overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm'>
-        <div className='border-l-4 border-l-blue-500'>
+      <article className='overflow-hidden rounded-xl border border-border bg-card shadow-sm transition hover:border-primary/25'>
+        <div className='border-l-[3px] border-l-primary'>
           {showTravel && (
             <div className='flex min-w-0 flex-wrap items-center gap-1.5 border-b border-blue-100 bg-blue-50 px-3 py-1.5 text-blue-800'>
               {renderTravelContent(
@@ -470,10 +470,10 @@ function SortableTimelineActivityRow({
               </button>
               <div className='min-w-0 flex-1'>
                 <div className='flex items-start gap-2'>
-                  <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white'>
+                  <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground'>
                     {block.activityIndex}
                   </span>
-                  <h4 className='min-w-0 text-sm font-semibold leading-snug break-words text-gray-900'>
+                  <h4 className='min-w-0 font-display text-base font-semibold leading-snug break-words text-foreground'>
                     {block.activity.title}
                   </h4>
                 </div>
@@ -496,8 +496,8 @@ function SortableTimelineActivityRow({
             <div
               className={
                 compact
-                  ? "flex w-full flex-wrap items-center gap-2 border-t border-gray-100 pt-2"
-                  : "flex shrink-0 flex-col gap-1.5"
+                  ? "flex w-full flex-wrap items-center gap-2 border-t border-border pt-2"
+                  : "flex shrink-0 flex-wrap items-center justify-end gap-1.5"
               }
             >
               <select
@@ -509,7 +509,7 @@ function SortableTimelineActivityRow({
                 disabled={
                   movingActivityId === block.activity.id || reorderingActivities
                 }
-                className='min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs sm:text-[11px]'
+                className='h-7 min-w-0 max-w-[8.5rem] rounded-full border border-border bg-card px-2 text-[11px] font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
               >
                 {plannerDays.map((day) => (
                   <option key={day.dateKey} value={day.dateKey}>
@@ -519,9 +519,9 @@ function SortableTimelineActivityRow({
               </select>
               <Button
                 type='button'
-                variant='outline'
+                variant='ghost'
                 size='sm'
-                className='h-8 flex-1 px-2 text-xs sm:h-7 sm:flex-none sm:text-[11px]'
+                className='h-7 flex-1 px-2 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground sm:flex-none'
                 disabled={reorderingActivities}
                 onClick={() => onEditActivity(block.activity)}
               >
@@ -529,9 +529,9 @@ function SortableTimelineActivityRow({
                 Edit
               </Button>
               <Button
-                variant='destructive'
+                variant='ghost'
                 size='sm'
-                className='h-8 flex-1 px-2 text-xs sm:h-7 sm:flex-none sm:text-[11px]'
+                className='h-7 flex-1 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive sm:flex-none'
                 disabled={reorderingActivities}
                 onClick={() =>
                   onDeleteActivity(block.activity.id, block.activity.title)
@@ -545,10 +545,10 @@ function SortableTimelineActivityRow({
           {(block.activity.address ||
             (block.activity.latitude != null &&
               block.activity.longitude != null)) && (
-            <div className='space-y-1 border-t border-gray-100 px-3 py-2 text-xs text-gray-600'>
+            <div className='space-y-1 border-t border-border px-3 py-2 text-xs text-muted-foreground'>
               {block.activity.address ? (
                 <p className='flex items-start gap-1.5'>
-                  <MapPin className='mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400' />
+                  <MapPin className='mt-0.5 h-3.5 w-3.5 shrink-0 text-primary' />
                   <span className='break-words'>{block.activity.address}</span>
                 </p>
               ) : null}
@@ -558,7 +558,7 @@ function SortableTimelineActivityRow({
                   href={`https://www.google.com/maps/search/?api=1&query=${block.activity.latitude},${block.activity.longitude}`}
                   target='_blank'
                   rel='noreferrer'
-                  className='inline-block text-blue-600 hover:underline'
+                  className='inline-block font-semibold text-primary hover:underline'
                 >
                   View on Maps
                 </a>
@@ -678,11 +678,11 @@ export default function PlannerStretchTimeline({
         }
       >
         <div
-          className='grid border-b border-gray-100 bg-gray-50/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500'
+          className='grid border-b border-border bg-background/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'
           style={{ gridTemplateColumns: gridColumns }}
         >
           <span className='text-right'>Time</span>
-          <span>Activity</span>
+          <span className='pl-2'>Activity</span>
           {showPrayerColumn && (
             <span className='border-l border-emerald-100 pl-2 text-center text-emerald-800'>
               Salah & masjid
@@ -690,10 +690,10 @@ export default function PlannerStretchTimeline({
           )}
         </div>
 
-        <p className='border-b border-gray-100 bg-gray-50/60 px-3 py-2 text-[11px] text-gray-500'>
+        <p className='border-b border-border bg-background/40 px-3 py-2 text-[11px] text-muted-foreground'>
           Drag the handle to reorder activities.
           {showInsertDropZones
-            ? " Drop a saved place into a blue slot to schedule it."
+            ? " Drop a saved place into a slot to schedule it."
             : null}
           {showPrayerColumn
             ? " Prayer times appear on the right when there is enough space."
