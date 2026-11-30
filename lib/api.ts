@@ -307,6 +307,18 @@ export const api = {
       `/api/trips/${tripId}/photos/${encodeURIComponent(photoId)}`,
       { method: "DELETE" },
     ),
+  getOAuthProviders: async () => {
+    const response = await fetch(`${API_URL}/auth/providers`, {
+      credentials: "include",
+    });
+    if (!response.ok) {
+      throw new Error("Could not load sign-in providers");
+    }
+    return (await response.json()) as {
+      google: boolean;
+      facebook: boolean;
+    };
+  },
   sendFeedback: (body: { message: string; page?: string }) =>
     fetchApi<{ id: string; createdAt: string }>("/api/feedback", {
       method: "POST",

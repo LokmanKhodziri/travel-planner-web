@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 interface EmailAuthResponse {
@@ -9,7 +11,7 @@ interface EmailAuthResponse {
   devVerificationUrl?: string;
 }
 
-export function getLoginUrl(provider: "google" | "github"): string {
+export function getLoginUrl(provider: "google" | "facebook"): string {
   return `${API_URL}/auth/${provider}`;
 }
 
@@ -36,11 +38,16 @@ async function emailAuth(
 
 export async function signInWithEmail(email: string, password: string) {
   await emailAuth("/auth/login", { email, password });
+  trackEvent("login_completed");
+  // Full reload is intentional so the server session and redirects refresh.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/dashboard";
 }
 
 export async function signUpWithEmail(name: string, email: string, password: string) {
   await emailAuth("/auth/signup", { name, email, password });
+  trackEvent("signup_completed");
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/dashboard";
 }
 
@@ -48,8 +55,8 @@ export function loginWithGoogle() {
   window.location.href = getLoginUrl("google");
 }
 
-export function loginWithGitHub() {
-  window.location.href = getLoginUrl("github");
+export function loginWithFacebook() {
+  window.location.href = getLoginUrl("facebook");
 }
 
 /**
@@ -78,5 +85,6 @@ export async function logout() {
     fetch("/api/auth/logout", { method: "POST" }),
   ]);
   clearOfflinePages();
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/";
 }

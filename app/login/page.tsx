@@ -7,8 +7,8 @@ import { Moon } from "lucide-react";
 const oauthErrors: Record<string, string> = {
   google:
     "Google sign-in was cancelled or could not be completed. Please try again.",
-  github:
-    "GitHub sign-in was cancelled or could not be completed. Please try again.",
+  facebook:
+    "Facebook sign-in was cancelled or could not be completed. Please try again.",
   "no-user":
     "We couldn't find an account for that provider. Try a different sign-in method.",
   session: "We couldn't finish signing you in. Please try again.",

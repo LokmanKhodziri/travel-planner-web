@@ -109,7 +109,7 @@ interface AdminSettings {
   frontendUrl: string;
   oauth: {
     googleConfigured: boolean;
-    githubConfigured: boolean;
+    facebookConfigured: boolean;
   };
   integrations: {
     googleMapsConfigured: boolean;
@@ -637,8 +637,8 @@ export default async function AdminPage({
               </div>
               <div className="rounded-lg bg-gray-50 p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-gray-500">GitHub OAuth</p>
-                  <StatusBadge enabled={settings.oauth.githubConfigured} />
+                  <p className="text-sm text-gray-500">Facebook OAuth</p>
+                  <StatusBadge enabled={settings.oauth.facebookConfigured} />
                 </div>
               </div>
               <div className="rounded-lg bg-gray-50 p-4">
