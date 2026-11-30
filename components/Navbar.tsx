@@ -61,6 +61,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
   const links = [
     { href: "/trips", label: "My Trips" },
     { href: "/globe", label: "Globe" },
+    { href: "/feed", label: "Feed" },
     { href: "/people", label: "Travelers" },
     { href: "/profile", label: "Profile" },
     ...(isClient && sessionState?.role === "ADMIN"
