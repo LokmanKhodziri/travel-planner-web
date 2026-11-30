@@ -81,6 +81,8 @@ export default function TripBudgetCard({
   const [budget, setBudget] = useState<ApiTripBudget | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [convertingCurrency, setConvertingCurrency] = useState(false);
+  const [conversionNote, setConversionNote] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +165,7 @@ export default function TripBudgetCard({
   }, [totalAmount, categoryAmounts]);
 
   function resetFormFromBudget(saved: ApiTripBudget | null) {
+    setConversionNote(null);
     if (!saved) {
       setCurrency("MYR");
       setTotalAmount("");
@@ -184,6 +187,55 @@ export default function TripBudgetCard({
     setEditing(true);
     setExpanded(true);
     setError(null);
+  }
+
+  async function handleCurrencyChange(nextCurrency: string) {
+    const previousCurrency = currency;
+    if (nextCurrency === previousCurrency) return;
+
+    setCurrency(nextCurrency);
+    setConversionNote(null);
+    setError(null);
+
+    const hasAmounts =
+      Boolean(totalAmount.trim()) ||
+      Object.values(categoryAmounts).some((value) => Boolean(value?.trim()));
+    if (!hasAmounts) return;
+
+    setConvertingCurrency(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      const rate = await api.getExchangeRate(
+        previousCurrency,
+        nextCurrency,
+        date,
+      );
+
+      const convert = (value: string | undefined) => {
+        const amount = Number(value);
+        if (!Number.isFinite(amount) || amount <= 0) return value ?? "";
+        return String(Math.round(amount * rate.rate * 100) / 100);
+      };
+
+      setTotalAmount((previous) => convert(previous));
+      setCategoryAmounts((previous) =>
+        Object.fromEntries(
+          Object.entries(previous).map(([key, value]) => [
+            key,
+            convert(value),
+          ]),
+        ) as Partial<Record<ExpenseCategory, string>>,
+      );
+      setConversionNote(
+        `Converted from ${previousCurrency} at 1 ${previousCurrency} = ${rate.rate.toFixed(6)} ${nextCurrency}. You can edit the amounts before saving.`,
+      );
+    } catch {
+      setError(
+        `Could not convert ${previousCurrency} to ${nextCurrency}. Enter the amounts manually.`,
+      );
+    } finally {
+      setConvertingCurrency(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -227,6 +279,7 @@ export default function TripBudgetCard({
       setBudget(saved);
       saveBudget(tripId, saved);
       onBudgetChange?.(saved);
+      setConversionNote(null);
       setEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save budget");
@@ -318,8 +371,9 @@ export default function TripBudgetCard({
                   <span className='font-medium text-gray-700'>Currency</span>
                   <select
                     value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
+                    onChange={(e) => void handleCurrencyChange(e.target.value)}
                     className={fieldClass}
+                    disabled={convertingCurrency}
                   >
                     {CURRENCY_OPTIONS.map((code) => (
                       <option key={code} value={code}>
@@ -329,6 +383,15 @@ export default function TripBudgetCard({
                   </select>
                 </label>
               </div>
+
+              {convertingCurrency && (
+                <p className='text-xs text-gray-500'>Converting amounts…</p>
+              )}
+              {conversionNote && (
+                <p className='rounded-lg bg-blue-50 p-2 text-xs text-blue-800'>
+                  {conversionNote}
+                </p>
+              )}
 
               <div className='flex flex-wrap items-center justify-between gap-2'>
                 <p className='text-sm font-medium text-gray-800'>
