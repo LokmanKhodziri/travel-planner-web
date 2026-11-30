@@ -47,6 +47,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         ...process.env,
+        PORT: "3000",
         NEXT_PUBLIC_API_URL: apiUrl,
       },
     },
