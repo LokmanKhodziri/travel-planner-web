@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.musafirgo.twa",
+      "sha256_cert_fingerprints": [
+        "22:46:E6:44:7E:59:AD:A3:F3:B7:83:74:F6:20:E3:16:3B:31:EB:C5:0A:70:FC:98:C9:39:4E:E0:11:21:84:20"
+      ]
+    }
+  }
+]

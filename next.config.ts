@@ -10,13 +10,22 @@ const nextConfig: NextConfig = {
     root: path.join(__dirname),
   },
   async rewrites() {
-    if (!apiProxyTarget) return [];
-    return [
+    const rewrites = [
       {
-        source: "/backend/:path*",
-        destination: `${apiProxyTarget}/:path*`,
+        // Android app links: / .well-known must not be a dot-folder in Next.
+        source: "/.well-known/assetlinks.json",
+        destination: "/assetlinks.json",
       },
     ];
+
+    if (apiProxyTarget) {
+      rewrites.push({
+        source: "/backend/:path*",
+        destination: `${apiProxyTarget}/:path*`,
+      });
+    }
+
+    return rewrites;
   },
   images: {
     remotePatterns: [

@@ -483,7 +483,7 @@ export default function TripDetailClient({
                 Draft plan · dates not set
               </span>
             )}
-            <div className='flex items-center gap-2'>
+            <div className='flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto'>
               <span className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
                 Trip currency
               </span>
@@ -495,7 +495,7 @@ export default function TripDetailClient({
                   }
                   disabled={savingCurrency}
                   aria-label='Trip currency'
-                  className='rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
+                  className='w-full min-w-0 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-auto'
                 >
                   {CURRENCY_OPTIONS.map((code) => (
                     <option key={code} value={code}>
