@@ -118,9 +118,14 @@ export default function TermsPage() {
         <Section title='Changes and contact'>
           <p>
             We may update these terms as the app changes. Continued use after an
-            update means you accept the revised terms. For questions, contact the
-            project maintainer through the repository where Musafir-Go is
-            published.
+            update means you accept the revised terms. For questions, email{" "}
+            <a
+              href='mailto:support@musafirgo.app'
+              className='font-medium text-primary hover:underline'
+            >
+              support@musafirgo.app
+            </a>
+            .
           </p>
         </Section>
       </div>

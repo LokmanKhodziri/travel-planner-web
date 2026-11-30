@@ -65,7 +65,14 @@ export default function AccountDeletionPage() {
               If you cannot sign in
             </h2>
             <p className='text-sm leading-7 text-muted-foreground'>
-              Open an issue at{" "}
+              Email{" "}
+              <a
+                href='mailto:support@musafirgo.app'
+                className='font-medium text-primary hover:underline'
+              >
+                support@musafirgo.app
+              </a>{" "}
+              from the address on the account, or open an issue at{" "}
               <a
                 href='https://github.com/LokmanKhodziri/travel-planner/issues'
                 target='_blank'
@@ -73,9 +80,8 @@ export default function AccountDeletionPage() {
                 className='font-medium text-primary hover:underline'
               >
                 github.com/LokmanKhodziri/travel-planner
-              </a>{" "}
-              from the email address on the account. We will verify ownership and
-              delete the account for you.
+              </a>
+              . We will verify ownership and delete the account for you.
             </p>
           </section>
 

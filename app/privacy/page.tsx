@@ -132,8 +132,14 @@ export default function PrivacyPage() {
           <p>
             We may update this policy as the app changes. Material changes will
             be reflected by the date above. For privacy requests, use the export
-            and deletion tools in your profile or contact the project maintainer
-            through the repository where Musafir-Go is published.
+            and deletion tools in your profile or email{" "}
+            <a
+              href='mailto:support@musafirgo.app'
+              className='font-medium text-primary hover:underline'
+            >
+              support@musafirgo.app
+            </a>
+            .
           </p>
         </Section>
       </div>
