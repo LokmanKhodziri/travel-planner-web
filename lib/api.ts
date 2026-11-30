@@ -123,6 +123,28 @@ export const api = {
       contentType: string;
     };
   },
+  importCalendar: async (tripId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(
+      `${API_URL}/api/trips/${tripId}/import/calendar`,
+      {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      },
+    );
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw new Error(
+        (error as { error?: string } | null)?.error ?? "Calendar import failed",
+      );
+    }
+    return (await response.json()) as {
+      imported: number;
+      skipped: number;
+    };
+  },
   exportAccountData: () =>
     fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {
