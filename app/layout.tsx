@@ -6,9 +6,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import Navbar from "@/components/Navbar";
 import MobileTabBar from "@/components/mobile-tab-bar";
 import PwaProvider from "@/components/pwa-provider";
+import PostHogAnalytics from "@/components/posthog-analytics";
+import VercelAnalytics from "@/components/vercel-analytics";
 import VerifyEmailBanner from "@/components/verify-email-banner";
 import { getSession } from "@/lib/auth";
-import { Analytics } from "@vercel/analytics/next";
 
 const displayFont = Fraunces({
   variable: "--font-display",
@@ -80,7 +81,8 @@ export default async function RootLayout({
         <div id='main-content'>{children}</div>
         {session && <MobileTabBar />}
         <PwaProvider />
-        <Analytics />
+        <VercelAnalytics />
+        <PostHogAnalytics />
       </body>
     </html>
   );

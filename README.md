@@ -6,6 +6,8 @@ Next.js frontend for **Musafir-Go**, a Muslim-friendly travel planner. Connects 
 
 Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEPLOYMENT.md).
 
+Analytics choice and free-tier comparison: [`../ANALYTICS.md`](../ANALYTICS.md).
+
 ## Prerequisites
 
 - Node.js **≥ 20**
@@ -47,6 +49,15 @@ Deployment, environments and health-check checklist: [`../DEPLOYMENT.md`](../DEP
 | `SENTRY_DSN` | Optional | Server/edge Sentry DSN |
 | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Optional | Sentry environment label |
 | `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Optional | Browser trace sample rate |
+| `NEXT_PUBLIC_POSTHOG_KEY` | Optional | PostHog project key; analytics disabled when empty |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional | `https://us.i.posthog.com` or `https://eu.i.posthog.com` |
+
+## Analytics
+
+- **Vercel Analytics** is mounted in the root layout and tracks pageviews.
+- **PostHog** is optional and enabled only when `NEXT_PUBLIC_POSTHOG_KEY` is set.
+- PostHog is configured with autocapture and session recording disabled, and respects Do Not Track.
+- Custom events are PII-free: activation, cover mode, expense category/currency, share link, suggestion, import and feedback counts. Trip titles, notes, emails and URLs are never sent.
 
 Maps use MapLibre/OpenFreeMap and trip covers use the API's Geoapify key, so
 the web app needs no map key of its own.

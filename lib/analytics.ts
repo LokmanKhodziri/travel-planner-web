@@ -1,4 +1,5 @@
 import { track } from "@vercel/analytics";
+import posthog from "posthog-js";
 
 /**
  * Small, PII-free product analytics wrapper.
@@ -14,6 +15,8 @@ export type AnalyticsEvent =
   | "offline_map_downloaded"
   | "feedback_sent"
   | "share_link_created"
+  | "guest_suggestion_created"
+  | "expense_created"
   | "login_completed"
   | "signup_completed"
   | "trip_duplicated"
@@ -26,9 +29,18 @@ export function trackEvent(
   properties?: AnalyticsProperties,
 ) {
   if (typeof window === "undefined") return;
+
   try {
     track(event, properties);
   } catch {
-    // Analytics must never interrupt a product action.
+    // Vercel Analytics must never interrupt a product action.
+  }
+
+  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+
+  try {
+    posthog.capture(event, properties);
+  } catch {
+    // PostHog must never interrupt a product action.
   }
 }
