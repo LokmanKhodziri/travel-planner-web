@@ -181,6 +181,9 @@ export default function ProfileForm({ user }: ProfileFormProps) {
             </span>
           </label>
         </div>
+        <p className='text-xs text-gray-500'>
+          Click “Save profile” below to apply these expense settings.
+        </p>
       </div>
 
       <div className='space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3'>
