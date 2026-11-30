@@ -54,6 +54,10 @@ export interface TripDateOption {
   label: string;
   startDate: string;
   endDate: string;
+  targetFare?: string | number | null;
+  currency?: string | null;
+  airline?: string | null;
+  note?: string | null;
   createAt: string;
 }
 

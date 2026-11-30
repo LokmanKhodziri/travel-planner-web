@@ -756,6 +756,7 @@ export default function TripDetailClient({
                       options={trip.dateOptions ?? []}
                       canEdit={canEdit}
                       isDraft={trip.isDraft === true}
+                      defaultCurrency={localCurrency}
                     />
                   )}
                 </div>

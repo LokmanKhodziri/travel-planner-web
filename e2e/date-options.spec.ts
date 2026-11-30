@@ -44,9 +44,16 @@ test("saves date options and applies one to a draft", async ({ page }) => {
   await page.locator("#date-option-label").fill("March school holidays");
   await page.locator("#date-option-start").fill("2027-03-10");
   await page.locator("#date-option-end").fill("2027-03-12");
+  await page.locator("#date-option-fare").fill("1200");
+  await page.locator("#date-option-currency").selectOption("MYR");
+  await page.locator("#date-option-airline").fill("AirAsia KUL-KIX");
+  await page.locator("#date-option-note").fill("Direct, red-eye");
   await page.getByRole("button", { name: /Save option/i }).click();
 
   await expect(page.getByText("March school holidays")).toBeVisible();
+  await expect(page.getByText(/MYR\s+1,200\s+target/)).toBeVisible();
+  await expect(page.getByText("AirAsia KUL-KIX")).toBeVisible();
+  await expect(page.getByText("Direct, red-eye")).toBeVisible();
   await page.getByRole("button", { name: /^Use$/ }).click();
   await page.waitForTimeout(3500);
 

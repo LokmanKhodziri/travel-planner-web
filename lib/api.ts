@@ -182,7 +182,15 @@ export const api = {
     ),
   createDateOption: (
     tripId: string,
-    body: { label: string; startDate: string; endDate: string },
+    body: {
+      label: string;
+      startDate: string;
+      endDate: string;
+      targetFare?: number | null;
+      currency?: string | null;
+      airline?: string | null;
+      note?: string | null;
+    },
   ) =>
     fetchApi<TripDateOption>(`/api/trips/${tripId}/date-options`, {
       method: "POST",
