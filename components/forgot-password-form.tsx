@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Button } from "./ui/button";
 import { CheckCircle2 } from "lucide-react";
 
 export default function ForgotPasswordForm() {
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-4'>
+    <form onSubmit={handleSubmit} method='post' className='space-y-4'>
       <p className='text-sm leading-6 text-gray-600'>
         Enter the email address you use for Musafir-Go. We will send a link to
         choose a new password.
@@ -80,7 +82,7 @@ export default function ForgotPasswordForm() {
         </div>
       )}
 
-      <Button type='submit' disabled={submitting} className='w-full'>
+      <Button type='submit' disabled={submitting || !hydrated} className='w-full'>
         {submitting ? "Sending…" : "Send reset link"}
       </Button>
 

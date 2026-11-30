@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { useHydrated } from "@/lib/use-hydrated";
 import { clearOfflinePages } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -15,6 +16,7 @@ export default function DeleteAccountCard({
   hasPassword: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -63,7 +65,7 @@ export default function DeleteAccountCard({
             Delete my account
           </Button>
         ) : (
-          <form onSubmit={handleDelete} className='space-y-3'>
+          <form onSubmit={handleDelete} method='post' className='space-y-3'>
             {hasPassword && (
               <label className='block space-y-1 text-sm'>
                 <span className='font-medium text-gray-700'>
@@ -106,7 +108,7 @@ export default function DeleteAccountCard({
               <Button
                 type='submit'
                 variant='destructive'
-                disabled={submitting || confirm !== "DELETE"}
+                disabled={submitting || confirm !== "DELETE" || !hydrated}
               >
                 {submitting ? "Deleting…" : "Permanently delete account"}
               </Button>

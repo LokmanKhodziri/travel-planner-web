@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
 import { api } from "@/lib/api";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -36,6 +37,7 @@ export default function LoginForm({
 }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [isPending, setIsPending] = useState(false);
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [providers, setProviders] = useState<{
     google: boolean;
@@ -74,7 +76,7 @@ export default function LoginForm({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={handleEmailAuth} className="space-y-3">
+      <form onSubmit={handleEmailAuth} method='post' className="space-y-3">
         {mode === "signup" && (
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
@@ -123,7 +125,7 @@ export default function LoginForm({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <Button type="submit" disabled={isPending} className="w-full">
+        <Button type="submit" disabled={isPending || !hydrated} className="w-full">
           {isPending ? "Please wait..." : mode === "signup" ? "Sign Up with Email" : "Sign In with Email"}
         </Button>
       </form>

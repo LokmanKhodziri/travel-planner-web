@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Button } from "./ui/button";
 
 export default function ChangePasswordForm() {
+  const hydrated = useHydrated();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -42,7 +44,7 @@ export default function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className='form-well space-y-4'>
+    <form onSubmit={handleSubmit} method='post' className='form-well space-y-4'>
       <label className='block space-y-1 text-sm'>
         <span className='font-medium text-gray-700'>Current password</span>
         <input
@@ -80,7 +82,7 @@ export default function ChangePasswordForm() {
       </label>
       {error && <p className='text-sm text-red-600'>{error}</p>}
       {message && <p className='text-sm text-emerald-700'>{message}</p>}
-      <Button type='submit' disabled={saving}>
+      <Button type='submit' disabled={saving || !hydrated}>
         {saving ? "Updating..." : "Change password"}
       </Button>
     </form>

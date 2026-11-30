@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Button } from "./ui/button";
 import { CheckCircle2 } from "lucide-react";
 
 export default function ResetPasswordForm() {
+  const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -71,7 +73,7 @@ export default function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-4'>
+    <form onSubmit={handleSubmit} method='post' className='space-y-4'>
       <p className='text-sm leading-6 text-gray-600'>
         Choose a new password for your account. Resetting it signs out every
         other device.
@@ -111,7 +113,7 @@ export default function ResetPasswordForm() {
         </p>
       )}
 
-      <Button type='submit' disabled={submitting} className='w-full'>
+      <Button type='submit' disabled={submitting || !hydrated} className='w-full'>
         {submitting ? "Updating…" : "Set new password"}
       </Button>
     </form>
