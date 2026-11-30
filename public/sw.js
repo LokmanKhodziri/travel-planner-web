@@ -6,9 +6,11 @@
  *  - API requests: never cached here. The app stores its own "today pack" in
  *    localStorage, and private API data should not sit in the HTTP cache.
  */
-const VERSION = "musafir-v1";
+const VERSION = "musafir-v2";
 const STATIC_CACHE = `musafir-static-${VERSION}`;
 const PAGE_CACHE = `musafir-pages-${VERSION}`;
+// Stable across app deploys so a downloaded region is not wiped by an update.
+const MAP_CACHE = "musafir-map-tiles-v1";
 
 // Bump VERSION whenever the precache list or offline shell changes so existing
 // installs pick up the new files.
@@ -41,13 +43,28 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key !== STATIC_CACHE && key !== PAGE_CACHE)
+          .filter(
+            (key) =>
+              key !== STATIC_CACHE && key !== PAGE_CACHE && key !== MAP_CACHE,
+          )
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
     })(),
   );
 });
+
+async function mapCacheFirst(request) {
+  const cache = await caches.open(MAP_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  if (response && (response.ok || response.type === "opaque")) {
+    cache.put(request, response.clone()).catch(() => undefined);
+  }
+  return response;
+}
 
 async function cacheFirst(request) {
   const cached = await caches.match(request);
@@ -108,6 +125,14 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // Map style, sprites, glyphs and vector tiles. Cached by the offline-map
+  // downloader and served cache-first so a saved region works without signal.
+  if (url.hostname === "tiles.openfreemap.org") {
+    event.respondWith(mapCacheFirst(request));
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   // Private API data is handled by the app's offline pack, not the HTTP cache.
