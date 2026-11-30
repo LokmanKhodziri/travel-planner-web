@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Map, UserRound } from "lucide-react";
+import { Globe2, LayoutDashboard, Map, UserRound, UsersRound } from "lucide-react";
 
 const items = [
   { href: "/dashboard", label: "Today", icon: LayoutDashboard },
   { href: "/trips", label: "Trips", icon: Map },
   { href: "/globe", label: "Globe", icon: Globe2 },
+  { href: "/people", label: "Travelers", icon: UsersRound },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -19,7 +20,7 @@ export default function MobileTabBar() {
       className='fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(23,36,31,0.45)] backdrop-blur-xl md:hidden'
       aria-label='Primary navigation'
     >
-      <div className='grid grid-cols-4'>
+      <div className='grid grid-cols-5'>
         {items.map((item) => {
           const active =
             pathname === item.href ||

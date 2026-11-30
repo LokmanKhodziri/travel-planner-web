@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import type { ApiTripMember, TripRole } from "@/types/api";
 import { Button } from "./ui/button";
@@ -55,7 +56,7 @@ export default function TripMembersButton({
   const [loading, setLoading] = useState(false);
   const [members, setMembers] = useState<ApiTripMember[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteIdentifier, setInviteIdentifier] = useState("");
   const [inviteRole, setInviteRole] = useState<"EDITOR" | "VIEWER">("VIEWER");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -83,12 +84,16 @@ export default function TripMembersButton({
     setInviting(true);
     setError(null);
     try {
+      const identifier = inviteIdentifier.trim().toLowerCase();
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
       const member = await api.addTripMember(tripId, {
-        email: inviteEmail,
+        ...(isEmail
+          ? { email: identifier }
+          : { username: identifier.replace(/^@/, "") }),
         role: inviteRole,
       });
       setMembers((previous) => [...previous, member]);
-      setInviteEmail("");
+      setInviteIdentifier("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not add that person");
     } finally {
@@ -212,13 +217,16 @@ export default function TripMembersButton({
                   Add someone
                 </p>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={inviteEmail}
-                  onChange={(event) => setInviteEmail(event.target.value)}
-                  placeholder="Their account email"
+                  value={inviteIdentifier}
+                  onChange={(event) => setInviteIdentifier(event.target.value)}
+                  placeholder="Email or @username"
                   className="field"
-                  aria-label="Member email"
+                  aria-label="Member email or username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                 />
                 <div className="flex gap-2">
                   <select
@@ -235,13 +243,14 @@ export default function TripMembersButton({
                   <Button
                     type="submit"
                     size="sm"
-                    disabled={inviting || !inviteEmail.trim()}
+                    disabled={inviting || !inviteIdentifier.trim()}
                   >
                     {inviting ? "Adding…" : "Add"}
                   </Button>
                 </div>
                 <p className="text-xs text-gray-500">
-                  They need a Musafir-Go account first.
+                  They need a Musafir-Go account first. Use their email or
+                  @username.
                 </p>
               </form>
             )}
@@ -272,6 +281,14 @@ export default function TripMembersButton({
                             </span>
                           )}
                         </p>
+                        {member.user.username && (
+                          <Link
+                            href={`/u/${member.user.username}`}
+                            className="block truncate text-xs font-semibold text-blue-700 hover:underline"
+                          >
+                            @{member.user.username}
+                          </Link>
+                        )}
                         <p className="truncate text-xs text-gray-500">
                           {member.user.email}
                         </p>

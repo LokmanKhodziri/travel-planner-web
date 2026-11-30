@@ -26,6 +26,7 @@ interface ProfileFormProps {
 export default function ProfileForm({ user }: ProfileFormProps) {
   const router = useRouter();
   const [name, setName] = useState(user.name ?? "");
+  const [username, setUsername] = useState(user.username ?? "");
   const [homeCity, setHomeCity] = useState(user.homeCity ?? "");
   const [timezone, setTimezone] = useState(
     user.timezone ?? detectBrowserTimezone(),
@@ -53,6 +54,14 @@ export default function ProfileForm({ user }: ProfileFormProps) {
       return;
     }
 
+    const normalizedUsername = username.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
+      setError(
+        "Username must be 3–30 characters using lowercase letters, numbers and underscores.",
+      );
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -60,6 +69,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
     try {
       await api.updateProfile({
         name: trimmedName,
+        username: normalizedUsername,
         homeCity: homeCity.trim() || null,
         timezone: timezone || null,
         preferredCurrency,
@@ -81,17 +91,46 @@ export default function ProfileForm({ user }: ProfileFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className='form-well space-y-4'>
-      <label className='block space-y-1 text-sm'>
-        <span className='font-medium text-gray-700'>Display name</span>
-        <input
-          type='text'
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          className='field'
-          placeholder='Your name'
-        />
-      </label>
+      <div className='grid gap-4 sm:grid-cols-2'>
+        <label className='block space-y-1 text-sm'>
+          <span className='font-medium text-gray-700'>Display name</span>
+          <input
+            type='text'
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className='field'
+            placeholder='Your name'
+          />
+        </label>
+        <label className='block space-y-1 text-sm'>
+          <span className='font-medium text-gray-700'>Username</span>
+          <span className='relative block'>
+            <span className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400'>
+              @
+            </span>
+            <input
+              type='text'
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              required
+              minLength={3}
+              maxLength={30}
+              pattern='[a-z0-9_]{3,30}'
+              autoCapitalize='none'
+              autoCorrect='off'
+              spellCheck={false}
+              className='field pl-8'
+              placeholder='yourname'
+            />
+          </span>
+        </label>
+      </div>
+      <p className='text-xs text-gray-500'>
+        Your username is public, so other travelers can find and follow you at
+        /u/{username.trim().toLowerCase() || "yourname"}. Your email stays
+        private.
+      </p>
       <label className='block space-y-1 text-sm'>
         <span className='font-medium text-gray-700'>Email</span>
         <input

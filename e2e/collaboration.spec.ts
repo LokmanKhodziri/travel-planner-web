@@ -73,7 +73,7 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
 
   // Owner adds the viewer.
   await page.getByRole("button", { name: /Members/ }).click();
-  await page.getByPlaceholder("Their account email").fill(viewerEmail);
+  await page.getByPlaceholder("Email or @username").fill(viewerEmail);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText(viewerEmail)).toBeVisible();
 

@@ -1,4 +1,5 @@
 import ChangePasswordForm from "@/components/change-password-form";
+import CopyProfileLink from "@/components/copy-profile-link";
 import DeleteAccountCard from "@/components/delete-account-card";
 import ExportDataCard from "@/components/export-data-card";
 import ProfileAvatar from "@/components/profile-avatar";
@@ -26,6 +27,7 @@ import {
   MessageSquarePlus,
   Sparkles,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -125,6 +127,12 @@ export default async function ProfilePage() {
       icon: Globe2,
     },
     {
+      href: "/people",
+      label: "Travelers",
+      description: "Find and follow other travelers",
+      icon: UsersRound,
+    },
+    {
       href: "/offline.html",
       label: "Saved plans",
       description: "Open the offline plan viewer",
@@ -154,6 +162,11 @@ export default async function ProfilePage() {
               <h1 className='mt-1.5 break-words text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl'>
                 {displayName}
               </h1>
+              {user.username && (
+                <p className='mt-1 text-sm font-semibold text-blue-700'>
+                  @{user.username}
+                </p>
+              )}
               <p className='mt-1 break-all text-sm text-gray-600'>
                 {user.email}
               </p>
@@ -287,6 +300,43 @@ export default async function ProfilePage() {
         </div>
 
         <aside className='space-y-6'>
+          {user.username && (
+            <section className='overflow-hidden editorial-card'>
+              <SectionHeading
+                icon={UsersRound}
+                title='Public profile'
+                description='How other travelers find and follow you.'
+              />
+              <div className='space-y-3 p-4 sm:p-5'>
+                <Link
+                  href={`/u/${user.username}`}
+                  className='flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 transition hover:bg-secondary'
+                >
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+                    <UsersRound className='h-4 w-4' />
+                  </span>
+                  <span className='min-w-0 flex-1'>
+                    <span className='block text-sm font-semibold text-foreground'>
+                      @{user.username}
+                    </span>
+                    <span className='block text-xs text-muted-foreground'>
+                      View your public profile
+                    </span>
+                  </span>
+                  <ChevronRight className='h-4 w-4 text-muted-foreground' />
+                </Link>
+                <CopyProfileLink
+                  username={user.username}
+                  className='w-full justify-center'
+                />
+                <p className='text-xs leading-5 text-muted-foreground'>
+                  Your email and trips stay private. Following never grants
+                  access to a trip.
+                </p>
+              </div>
+            </section>
+          )}
+
           <section className='overflow-hidden editorial-card overflow-hidden'>
             <SectionHeading
               icon={Globe2}
