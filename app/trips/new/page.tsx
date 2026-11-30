@@ -7,6 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { buildTripCoverUrl } from "@/lib/trip-image";
+import {
+  CURRENCY_OPTIONS,
+  currencyLabel,
+} from "@/lib/expense-categories";
 import type { PlacePhotoResult } from "@/types/api";
 import {
   CheckCircle2,
@@ -62,6 +66,7 @@ export default function NewTripsPage() {
   const [initialLocation, setInitialLocation] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [localCurrency, setLocalCurrency] = useState("MYR");
   const [durationAmount, setDurationAmount] = useState("");
   const [durationUnit, setDurationUnit] = useState<"days" | "months">("days");
   const [error, setError] = useState<string | null>(null);
@@ -252,6 +257,7 @@ export default function NewTripsPage() {
         description,
         startDate,
         endDate,
+        localCurrency,
         ...(chosenImage ? { imageUrl: chosenImage } : {}),
         ...(coverMode === "photo" && photo
           ? {
@@ -391,6 +397,25 @@ export default function NewTripsPage() {
                   className='field mt-1'
                 />
               </div>
+            </div>
+
+            <div>
+              <label className='field-label'>Trip currency</label>
+              <select
+                value={localCurrency}
+                onChange={(event) => setLocalCurrency(event.target.value)}
+                className='field mt-1'
+              >
+                {CURRENCY_OPTIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {code} · {currencyLabel(code)}
+                  </option>
+                ))}
+              </select>
+              <p className='mt-1 text-xs text-gray-500'>
+                Used for new expenses and the trip budget. Totals can still be
+                shown in your profile currency.
+              </p>
             </div>
 
             <div className='rounded-xl border border-blue-100 bg-blue-50/50 p-4'>

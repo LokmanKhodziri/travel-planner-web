@@ -54,6 +54,7 @@ interface TripExpensesPanelProps {
   onTravelersChange?: (travelers: string[]) => void;
   preferredCurrency?: string | null;
   autoConvertCurrency?: boolean;
+  tripCurrency?: string | null;
   activities?: ExpenseLinkableActivity[];
 }
 
@@ -83,6 +84,7 @@ export default function TripExpensesPanel({
   onTravelersChange,
   preferredCurrency,
   autoConvertCurrency = false,
+  tripCurrency,
   activities = [],
 }: TripExpensesPanelProps) {
   const defaultDate = startDate.slice(0, 10);
@@ -101,7 +103,8 @@ export default function TripExpensesPanel({
   const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(tripCurrency ?? "MYR");
+  const [currencyTouched, setCurrencyTouched] = useState(false);
   const [category, setCategory] = useState<ExpenseCategory>("TRANSPORT");
   const [expenseDate, setExpenseDate] = useState(defaultDate);
   const [notes, setNotes] = useState("");
@@ -124,6 +127,12 @@ export default function TripExpensesPanel({
   const [attemptedRateKeys, setAttemptedRateKeys] = useState<Set<string>>(
     () => new Set(),
   );
+
+  useEffect(() => {
+    if (!currencyTouched && tripCurrency) {
+      setCurrency(tripCurrency);
+    }
+  }, [tripCurrency, currencyTouched]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +166,9 @@ export default function TripExpensesPanel({
       .then((saved) => {
         if (cancelled || !saved) return;
         setBudgetCurrency(saved.currency);
+        if (!currencyTouched) {
+          setCurrency(tripCurrency ?? saved.currency);
+        }
         if (!displayCurrencyTouched) {
           setDisplayCurrency(autoPreferred ?? saved.currency);
         }
@@ -167,7 +179,13 @@ export default function TripExpensesPanel({
     return () => {
       cancelled = true;
     };
-  }, [tripId, displayCurrencyTouched, autoPreferred]);
+  }, [
+    tripId,
+    displayCurrencyTouched,
+    autoPreferred,
+    tripCurrency,
+    currencyTouched,
+  ]);
 
   const plannerDays = useMemo(
     () => buildPlannerDayOptions(startDate, endDate),
@@ -650,6 +668,7 @@ export default function TripExpensesPanel({
 
       <TripBudgetCard
         tripId={tripId}
+        defaultCurrency={tripCurrency}
         expenses={budgetExpenses}
         onBudgetChange={(budget) => {
           if (!budget?.currency) return;
@@ -828,7 +847,10 @@ export default function TripExpensesPanel({
               <span className='font-medium text-gray-700'>Currency</span>
               <select
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                onChange={(e) => {
+                  setCurrencyTouched(true);
+                  setCurrency(e.target.value);
+                }}
                 className={fieldClass}
               >
                 {CURRENCY_OPTIONS.map((code) => (

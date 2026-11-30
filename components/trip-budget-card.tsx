@@ -23,6 +23,7 @@ import { ChevronDown, PiggyBank, Target } from "lucide-react";
 
 interface TripBudgetCardProps {
   tripId: string;
+  defaultCurrency?: string | null;
   expenses: ApiExpense[];
   onBudgetChange?: (budget: ApiTripBudget | null) => void;
 }
@@ -75,6 +76,7 @@ function BudgetProgressBar({
 
 export default function TripBudgetCard({
   tripId,
+  defaultCurrency,
   expenses,
   onBudgetChange,
 }: TripBudgetCardProps) {
@@ -86,7 +88,7 @@ export default function TripBudgetCard({
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currency, setCurrency] = useState("MYR");
+  const [currency, setCurrency] = useState(defaultCurrency ?? "MYR");
   const [totalAmount, setTotalAmount] = useState("");
   const [categoryAmounts, setCategoryAmounts] = useState<
     Partial<Record<ExpenseCategory, string>>
@@ -123,6 +125,12 @@ export default function TripBudgetCard({
       cancelled = true;
     };
   }, [tripId]);
+
+  useEffect(() => {
+    if (!budget) {
+      setCurrency(defaultCurrency ?? "MYR");
+    }
+  }, [defaultCurrency, budget]);
 
   const spentTotal = useMemo(
     () => getSpentInCurrency(expenses, budget?.currency ?? currency),
@@ -167,7 +175,7 @@ export default function TripBudgetCard({
   function resetFormFromBudget(saved: ApiTripBudget | null) {
     setConversionNote(null);
     if (!saved) {
-      setCurrency("MYR");
+      setCurrency(defaultCurrency ?? "MYR");
       setTotalAmount("");
       setCategoryAmounts({});
       return;

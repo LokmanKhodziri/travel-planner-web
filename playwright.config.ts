@@ -37,6 +37,7 @@ export default defineConfig({
         HOST: "0.0.0.0",
         FRONTEND_URL: webUrl,
         CORS_ORIGINS: webUrl,
+        AUTH_ATTEMPT_MAX_PER_MINUTE: "100",
       },
     },
     {

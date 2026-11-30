@@ -21,6 +21,7 @@ import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
+import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
 import { api } from "@/lib/api";
 import {
   saveBudget,
@@ -144,6 +145,11 @@ export default function TripDetailClient({
     !trip.activities,
   );
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
+  const [localCurrency, setLocalCurrency] = useState(
+    trip.localCurrency ?? "MYR",
+  );
+  const [savingCurrency, setSavingCurrency] = useState(false);
+  const [currencyError, setCurrencyError] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
@@ -351,6 +357,24 @@ export default function TripDetailClient({
     (day) => (activitiesByDate[day.dateKey]?.length ?? 0) > 0,
   ).length;
 
+  async function handleLocalCurrencyChange(next: string) {
+    if (next === localCurrency) return;
+    const previous = localCurrency;
+    setLocalCurrency(next);
+    setSavingCurrency(true);
+    setCurrencyError(null);
+    try {
+      await api.updateTrip(trip.id, { localCurrency: next });
+    } catch (e) {
+      setLocalCurrency(previous);
+      setCurrencyError(
+        e instanceof Error ? e.message : "Could not save the trip currency",
+      );
+    } finally {
+      setSavingCurrency(false);
+    }
+  }
+
   async function handleDuplicate() {
     if (duplicating) return;
     setDuplicating(true);
@@ -407,6 +431,38 @@ export default function TripDetailClient({
               {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
             </span>
           </div>
+          <div className='mt-2 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-600 md:justify-start'>
+            <span className='font-medium'>Trip currency</span>
+            {canEdit ? (
+              <select
+                value={localCurrency}
+                onChange={(event) =>
+                  void handleLocalCurrencyChange(event.target.value)
+                }
+                disabled={savingCurrency}
+                aria-label='Trip currency'
+                className='rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
+              >
+                {CURRENCY_OPTIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {code} · {currencyLabel(code)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className='font-semibold text-gray-800'>
+                {localCurrency}
+              </span>
+            )}
+            {savingCurrency && (
+              <span className='text-xs text-gray-500'>Saving…</span>
+            )}
+          </div>
+          {currencyError && (
+            <p className='mt-1 text-xs text-red-600' role='alert'>
+              {currencyError}
+            </p>
+          )}
         </div>
         <div className='flex flex-wrap items-center justify-center gap-2 md:justify-end'>
           {canEdit && (
@@ -742,6 +798,7 @@ export default function TripDetailClient({
                 onTravelersChange={setTravelers}
                 preferredCurrency={preferredCurrency}
                 autoConvertCurrency={autoConvertCurrency}
+                tripCurrency={localCurrency}
                 activities={tripActivities.map((activity) => ({
                   id: activity.id,
                   title: activity.title,
