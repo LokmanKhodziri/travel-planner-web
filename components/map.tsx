@@ -79,7 +79,7 @@ export default function Map({ itineraries }: MapProps) {
 
       const bounds = new maplibregl.LngLatBounds();
       markersRef.current = itineraries.map((location, index) => {
-        const marker = new maplibregl.Marker({ color: "#2563eb" })
+        const marker = new maplibregl.Marker({ color: "#0f5b47" })
           .setLngLat([location.longitude, location.latitude])
           .setPopup(
             new maplibregl.Popup({ offset: 18, closeButton: false }).setHTML(
@@ -122,7 +122,7 @@ export default function Map({ itineraries }: MapProps) {
               "line-join": "round",
             },
             paint: {
-              "line-color": "#2563eb",
+              "line-color": "#0f5b47",
               "line-width": 3,
               "line-opacity": 0.75,
               "line-dasharray": [2, 2],
