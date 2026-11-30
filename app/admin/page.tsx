@@ -109,13 +109,13 @@ interface AdminSettings {
 }
 
 const adminNav = [
-  { href: "#overview", label: "📊 Overview" },
-  { href: "#users", label: "👥 Users" },
-  { href: "#trips", label: "🧳 Trips" },
-  { href: "#locations", label: "📍 Locations" },
-  { href: "#prayer-facilities", label: "🕌 Prayer Facilities" },
-  { href: "#halal-restaurants", label: "🍽 Halal Restaurants" },
-  { href: "#settings", label: "⚙ System Settings" },
+  { href: "#overview", label: "Overview" },
+  { href: "#users", label: "Users" },
+  { href: "#trips", label: "Trips" },
+  { href: "#locations", label: "Locations" },
+  { href: "#prayer-facilities", label: "Prayer facilities" },
+  { href: "#halal-restaurants", label: "Halal restaurants" },
+  { href: "#settings", label: "System settings" },
 ];
 
 function StatCard({
@@ -126,9 +126,13 @@ function StatCard({
   value: number;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-bold text-gray-900">{value}</p>
+    <div className='rounded-2xl border border-border bg-background/60 p-5'>
+      <p className='text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground'>
+        {label}
+      </p>
+      <p className='mt-2 font-display text-3xl font-semibold tabular-nums text-foreground'>
+        {value}
+      </p>
     </div>
   );
 }
@@ -145,10 +149,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-      <div className="mb-5">
-        <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-        {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+    <section id={id} className='editorial-card scroll-mt-24 p-6'>
+      <div className='mb-5'>
+        <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground'>
+          {title}
+        </h2>
+        {description && (
+          <p className='mt-1 text-sm text-muted-foreground'>{description}</p>
+        )}
       </div>
       {children}
     </section>
@@ -158,8 +166,10 @@ function Section({
 function StatusBadge({ enabled }: { enabled: boolean }) {
   return (
     <span
-      className={`rounded-full px-3 py-1 text-xs font-medium ${
-        enabled ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+        enabled
+          ? "bg-primary/10 text-primary"
+          : "bg-saffron-soft text-amber-800"
       }`}
     >
       {enabled ? "Configured" : "Needs setup"}
@@ -283,14 +293,14 @@ function Pager({
               ← Previous
             </Link>
           ) : (
-            <span className="text-gray-300">← Previous</span>
+            <span className="text-muted-foreground">← Previous</span>
           )}
           {page < totalPages ? (
             <Link href={hrefFor(page + 1)} className="text-blue-600 hover:underline">
               Next →
             </Link>
           ) : (
-            <span className="text-gray-300">Next →</span>
+            <span className="text-muted-foreground">Next →</span>
           )}
         </div>
       )}
@@ -354,25 +364,33 @@ export default async function AdminPage({
   ]);
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-10">
-      <div className="mb-8">
-        <p className="text-sm font-medium text-blue-600">Admin Panel</p>
-        <h1 className="mt-1 text-3xl font-bold text-gray-900">Musafir-Go Dashboard</h1>
-        <p className="mt-2 text-gray-600">
-          Monitor users, trips, locations, sessions, and itinerary activity across the platform.
+    <main className='page-shell py-10'>
+      <div className='mb-8'>
+        <div className='mb-2 flex items-center gap-2'>
+          <span className='h-px w-6 bg-saffron' />
+          <span className='eyebrow'>Admin</span>
+        </div>
+        <h1 className='font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
+          Musafir-Go dashboard
+        </h1>
+        <p className='mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base'>
+          Monitor users, trips, locations, sessions and itinerary activity across
+          the platform.
         </p>
       </div>
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[260px_1fr]">
         <aside className="lg:sticky lg:top-6 lg:h-fit">
-          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="mb-3 text-sm font-semibold text-gray-900">Admin Dashboard</p>
-            <nav className="space-y-1">
+          <div className='editorial-card p-4'>
+            <p className='mb-3 font-display text-base font-semibold text-foreground'>
+              Admin dashboard
+            </p>
+            <nav className='space-y-1'>
               {adminNav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="block rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-blue-600"
+                  className='block rounded-lg border-l-2 border-transparent px-3 py-2 text-sm text-muted-foreground transition hover:border-saffron hover:bg-secondary hover:text-foreground'
                 >
                   {item.label}
                 </Link>
@@ -382,7 +400,7 @@ export default async function AdminPage({
         </aside>
 
         <div className="min-w-0 max-w-full space-y-8">
-          <Section id="overview" title="📊 Overview" description="High-level platform statistics.">
+          <Section id="overview" title="Overview" description="High-level platform statistics.">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               <StatCard label="Users" value={summary.users} />
               <StatCard label="Trips" value={summary.trips} />
@@ -392,7 +410,7 @@ export default async function AdminPage({
             </div>
           </Section>
 
-          <Section id="users" title="👥 Users" description="Recent registered users and their platform activity.">
+          <Section id="users" title="Users" description="Recent registered users and their platform activity.">
             <div className="space-y-4">
               {users.items.map((user) => (
                 <div key={user.id} className="rounded-lg border border-gray-100 p-4">
@@ -421,7 +439,7 @@ export default async function AdminPage({
             />
           </Section>
 
-          <Section id="trips" title="🧳 Trips" description="Recent trips created by users.">
+          <Section id="trips" title="Trips" description="Recent trips created by users.">
             <div className="space-y-4">
               {trips.items.map((trip) => (
                 <div key={trip.id} className="rounded-lg border border-gray-100 p-4">
@@ -452,7 +470,7 @@ export default async function AdminPage({
             />
           </Section>
 
-          <Section id="locations" title="📍 Locations" description="Latest saved destination locations across all trips.">
+          <Section id="locations" title="Locations" description="Latest saved destination locations across all trips.">
             <div className="max-w-full overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-gray-100 text-gray-500">
@@ -495,7 +513,7 @@ export default async function AdminPage({
 
           <Section
             id="prayer-facilities"
-            title="🕌 Prayer Facilities"
+            title="Prayer facilities"
             description="Live Google Places mosque discovery around recent trip locations."
           >
             <PlacesSection data={prayerFacilities} />
@@ -503,13 +521,13 @@ export default async function AdminPage({
 
           <Section
             id="halal-restaurants"
-            title="🍽 Halal Restaurants"
+            title="Halal restaurants"
             description="Live Google Places Halal restaurant discovery around recent trip locations."
           >
             <PlacesSection data={halalRestaurants} />
           </Section>
 
-          <Section id="settings" title="⚙ System Settings" description="Read-only runtime and integration settings.">
+          <Section id="settings" title="System settings" description="Read-only runtime and integration settings.">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-lg bg-gray-50 p-4">
                 <p className="text-sm text-gray-500">API URL</p>

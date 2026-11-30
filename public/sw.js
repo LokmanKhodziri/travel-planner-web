@@ -6,11 +6,13 @@
  *  - API requests: never cached here. The app stores its own "today pack" in
  *    localStorage, and private API data should not sit in the HTTP cache.
  */
-const VERSION = "musafir-v2";
+const VERSION = "musafir-v3";
 const STATIC_CACHE = `musafir-static-${VERSION}`;
 const PAGE_CACHE = `musafir-pages-${VERSION}`;
 // Stable across app deploys so a downloaded region is not wiped by an update.
 const MAP_CACHE = "musafir-map-tiles-v1";
+// Visited pages, so a reload while offline can reopen the trip shell.
+const NAV_CACHE = "musafir-navigation-v1";
 
 // Bump VERSION whenever the precache list or offline shell changes so existing
 // installs pick up the new files.
@@ -78,9 +80,40 @@ async function cacheFirst(request) {
   return response;
 }
 
+function isPrivatePage(pathname) {
+  return (
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/verify-email") ||
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/backend/")
+  );
+}
+
+async function trimNavigationCache(cache, limit) {
+  const keys = await cache.keys();
+  if (keys.length <= limit) return;
+  await Promise.all(
+    keys.slice(0, keys.length - limit).map((key) => cache.delete(key)),
+  );
+}
+
 async function networkFirstNavigation(request) {
   try {
-    return await fetch(request);
+    const response = await fetch(request);
+    if (
+      response &&
+      response.ok &&
+      response.type === "basic" &&
+      !isPrivatePage(new URL(request.url).pathname)
+    ) {
+      const cache = await caches.open(NAV_CACHE);
+      cache.put(request, response.clone()).catch(() => undefined);
+      trimNavigationCache(cache, 12).catch(() => undefined);
+    }
+    return response;
   } catch {
     const cached = await caches.match(request);
     if (cached) return cached;
@@ -118,6 +151,12 @@ async function networkFirstOfflinePage(request) {
     );
   }
 }
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "clear-navigation-cache") {
+    event.waitUntil(caches.delete(NAV_CACHE));
+  }
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

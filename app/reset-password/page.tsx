@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import ResetPasswordForm from "@/components/reset-password-form";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AuthShell from "@/components/auth-shell";
+import { ShieldCheck } from "lucide-react";
 
 export const metadata = {
   title: "Reset password | Musafir-Go",
@@ -9,20 +10,15 @@ export const metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <main className='page-shell flex min-h-[75vh] items-center justify-center py-10'>
-      <Card className='w-full max-w-md'>
-        <CardHeader>
-          <CardTitle className='text-2xl'>Choose a new password</CardTitle>
-          <p className='text-sm text-gray-500'>
-            This link can only be used once.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<div className='h-40' />}>
-            <ResetPasswordForm />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </main>
+    <AuthShell
+      icon={<ShieldCheck className='h-6 w-6' />}
+      eyebrow='Account security'
+      title='Choose a new password'
+      description='This link can only be used once.'
+    >
+      <Suspense fallback={<div className='h-40' />}>
+        <ResetPasswordForm />
+      </Suspense>
+    </AuthShell>
   );
 }

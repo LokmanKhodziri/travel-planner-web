@@ -56,7 +56,9 @@ test("signup, trip cover, expenses, sharing, suggestion and account deletion", a
   await page.locator('input[type="number"][placeholder="0.00"]').fill("100");
   await page.getByLabel("Paid by").selectOption("Aisyah");
   await page.getByRole("button", { name: /^Add expense$/ }).click();
-  await expect(page.getByText("Who owes whom")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Who owes whom" }),
+  ).toBeVisible();
   await expect(page.getByText("Omar pays Aisyah")).toBeVisible();
   await expect(page.getByText("MYR 50.00")).toBeVisible();
 

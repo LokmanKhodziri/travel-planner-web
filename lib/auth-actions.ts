@@ -52,6 +52,21 @@ export function loginWithGitHub() {
   window.location.href = getLoginUrl("github");
 }
 
+/**
+ * Remove pages cached for offline reloads. Called on logout and account
+ * deletion so a shared device does not keep a previous traveller's trip shell.
+ */
+export function clearOfflinePages() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+  const message = { type: "clear-navigation-cache" };
+  navigator.serviceWorker.controller?.postMessage(message);
+  navigator.serviceWorker.ready
+    .then((registration) => registration.active?.postMessage(message))
+    .catch(() => undefined);
+}
+
 export async function logout() {
   await Promise.allSettled([
     fetch(`${API_URL}/auth/logout`, {
@@ -62,5 +77,6 @@ export async function logout() {
     }),
     fetch("/api/auth/logout", { method: "POST" }),
   ]);
+  clearOfflinePages();
   window.location.href = "/";
 }

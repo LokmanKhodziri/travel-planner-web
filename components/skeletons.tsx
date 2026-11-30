@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 function Bar({ className }: { className?: string }) {
-  return <div className={cn("rounded bg-gray-200/80", className)} />;
+  return <div className={cn("rounded bg-border/70", className)} />;
 }
 
 function HeaderSkeleton() {
@@ -27,7 +27,7 @@ export function ListPageSkeleton({ cards = 6 }: { cards?: number }) {
         {Array.from({ length: cards }).map((_, index) => (
           <div
             key={index}
-            className='overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm'
+            className='overflow-hidden rounded-2xl border border-border bg-card shadow-sm'
           >
             <Bar className='h-40 w-full rounded-none' />
             <div className='space-y-3 p-5'>
@@ -51,7 +51,7 @@ export function DashboardSkeleton() {
     >
       <span className='sr-only'>Loading…</span>
       <HeaderSkeleton />
-      <div className='rounded-2xl border border-blue-100 bg-blue-50/40 p-6'>
+      <div className='editorial-card p-6'>
         <div className='grid gap-6 lg:grid-cols-[1.2fr_1fr]'>
           <div className='space-y-4'>
             <Bar className='h-6 w-48' />
