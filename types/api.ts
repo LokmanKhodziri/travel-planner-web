@@ -88,6 +88,18 @@ export interface ApiPaginated<T> {
   hasMore: boolean;
 }
 
+export type BookingKind = "flight" | "hotel" | "train" | "activity";
+
+export interface BookingPreviewItem {
+  title: string;
+  kind: BookingKind;
+  start: string;
+  end: string;
+  address: string | null;
+  notes: string | null;
+  source: string;
+}
+
 export interface ApiTripPhoto {
   id: string;
   url: string;

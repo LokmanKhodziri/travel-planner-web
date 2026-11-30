@@ -23,6 +23,7 @@ import type {
   ApiTripShell,
   ApiPaginated,
   ApiTripPhoto,
+  BookingPreviewItem,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -145,6 +146,39 @@ export const api = {
       skipped: number;
     };
   },
+  previewBookingImport: (
+    tripId: string,
+    text: string,
+    timezoneOffsetMinutes: number,
+  ) =>
+    fetchApi<{ items: BookingPreviewItem[]; skippedOutside: number }>(
+      `/api/trips/${tripId}/import/booking`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          text,
+          preview: true,
+          timezoneOffsetMinutes,
+        }),
+      },
+    ),
+  importBooking: (
+    tripId: string,
+    text: string,
+    selected: number[],
+    timezoneOffsetMinutes: number,
+  ) =>
+    fetchApi<{ imported: number; skipped: number }>(
+      `/api/trips/${tripId}/import/booking`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          text,
+          selected,
+          timezoneOffsetMinutes,
+        }),
+      },
+    ),
   exportAccountData: () =>
     fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {

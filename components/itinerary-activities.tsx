@@ -54,6 +54,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import PlannerStretchTimeline from "./planner-stretch-timeline";
 import ActivityEditDialog from "./activity-edit-dialog";
 import ActivityAddDialog from "./activity-add-dialog";
+import BookingImportDialog from "./booking-import-dialog";
 import PlannerGettingStarted from "./planner-getting-started";
 import PlannerRecommendationCard from "./planner-recommendation-card";
 import SavedPlaceDraggable from "./saved-place-draggable";
@@ -71,6 +72,7 @@ import {
   Compass,
   LayoutList,
   MapPin,
+  Plane,
   Plus,
   RefreshCw,
   Route,
@@ -282,6 +284,7 @@ export default function ItineraryActivities({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showAddActivityDialog, setShowAddActivityDialog] = useState(false);
+  const [showBookingImport, setShowBookingImport] = useState(false);
   const [plannerView, setPlannerView] = useState<PlannerView>("timeline");
   const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
   const [movingActivityId, setMovingActivityId] = useState<string | null>(null);
@@ -1632,6 +1635,16 @@ export default function ItineraryActivities({
                 <CalendarPlus className='h-4 w-4' />
                 {importingCalendar ? "Importing…" : "Import .ics"}
               </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='gap-2'
+                onClick={() => setShowBookingImport(true)}
+              >
+                <Plane className='h-4 w-4' />
+                Import booking
+              </Button>
               <span className='rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
                 {selectedActivities.length} activit
                 {selectedActivities.length === 1 ? "y" : "ies"}
@@ -2078,6 +2091,20 @@ export default function ItineraryActivities({
         saving={editingActivitySaving}
         onClose={() => setEditingActivity(null)}
         onSave={handleEditActivitySave}
+      />
+
+      <BookingImportDialog
+        open={showBookingImport}
+        tripId={tripId}
+        onClose={() => setShowBookingImport(false)}
+        onImported={(result) => {
+          loadActivities();
+          setScheduleNotice(
+            `Imported ${result.imported} booking stop${
+              result.imported === 1 ? "" : "s"
+            }${result.skipped ? `, skipped ${result.skipped}` : ""}.`,
+          );
+        }}
       />
 
       {unplannedActivities.length > 0 && (
