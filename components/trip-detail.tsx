@@ -3,7 +3,16 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, CalendarPlus, Clock, Copy, MapPin, Plus, Printer } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CalendarPlus,
+  Clock,
+  Copy,
+  MapPin,
+  Plus,
+  Printer,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
@@ -393,8 +402,8 @@ export default function TripDetailClient({
 
   return (
     <div className='page-shell-wide min-w-0 space-y-6 py-6 sm:space-y-8 sm:py-8'>
-      {trip.imageUrl && (
-        <div className='relative h-56 w-full overflow-hidden rounded-xl shadow-lg sm:h-72 md:h-96'>
+      {trip.imageUrl ? (
+        <div className='relative h-64 w-full overflow-hidden rounded-[1.75rem] border border-border shadow-xl shadow-primary/10 sm:h-80 md:h-96'>
           <Image
             src={trip.imageUrl}
             alt={trip.title}
@@ -403,130 +412,153 @@ export default function TripDetailClient({
             priority
             unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
           />
+          <div className='absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent' />
+          <div className='absolute inset-x-0 bottom-0 p-5 text-[#f7f1e6] sm:p-8'>
+            <p className='text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#f2cd85]'>
+              Your journey
+            </p>
+            <h1 className='mt-1.5 break-words font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl'>
+              {trip.title}
+            </h1>
+            <p className='mt-2 flex items-center gap-2 text-sm text-[#e8efe9]'>
+              <Calendar className='h-4 w-4 shrink-0' />
+              {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+            </p>
+          </div>
           <TripCoverCredit
             credit={trip.imageCredit}
             url={trip.imageCreditUrl}
           />
         </div>
-      )}
-      <div className='flex flex-col gap-4 rounded-xl bg-white p-4 shadow sm:p-6 md:flex-row md:items-center md:justify-between'>
-        <div className='min-w-0 text-center md:text-left'>
-          <h1 className='mb-2 break-words text-2xl font-extrabold text-gray-800 sm:text-3xl'>
+      ) : (
+        <div className='pattern-lattice relative overflow-hidden rounded-[1.75rem] bg-emerald-deep p-6 text-[#f7f1e6] sm:p-8'>
+          <div className='pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10' />
+          <p className='text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#f2cd85]'>
+            Your journey
+          </p>
+          <h1 className='mt-1.5 break-words font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl'>
             {trip.title}
           </h1>
-          {role !== "OWNER" && (
-            <span
-              className={`mb-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                role === "EDITOR"
-                  ? "border-blue-200 bg-blue-50 text-blue-800"
-                  : "border-gray-200 bg-gray-50 text-gray-700"
-              }`}
-            >
-              {role === "EDITOR" ? "Editor access" : "View only"}
-            </span>
-          )}
-          <div className='flex flex-col items-center gap-2 text-gray-600 md:flex-row'>
-            <Calendar className='h-5 w-5 shrink-0 text-gray-500' />
-            <span className='text-base sm:text-lg'>
-              {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
-            </span>
-          </div>
-          <div className='mt-2 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-600 md:justify-start'>
-            <span className='font-medium'>Trip currency</span>
-            {canEdit ? (
-              <select
-                value={localCurrency}
-                onChange={(event) =>
-                  void handleLocalCurrencyChange(event.target.value)
-                }
-                disabled={savingCurrency}
-                aria-label='Trip currency'
-                className='rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
+          <p className='mt-2 flex items-center gap-2 text-sm text-[#e8efe9]'>
+            <Calendar className='h-4 w-4 shrink-0' />
+            {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+          </p>
+        </div>
+      )}
+
+      <div className='editorial-card p-4 sm:p-5'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
+          <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+            {role !== "OWNER" && (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                  role === "EDITOR"
+                    ? "border-primary/25 bg-primary/10 text-primary"
+                    : "border-border bg-secondary text-muted-foreground"
+                }`}
               >
-                {CURRENCY_OPTIONS.map((code) => (
-                  <option key={code} value={code}>
-                    {code} · {currencyLabel(code)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className='font-semibold text-gray-800'>
-                {localCurrency}
+                {role === "EDITOR" ? "Editor access" : "View only"}
               </span>
             )}
-            {savingCurrency && (
-              <span className='text-xs text-gray-500'>Saving…</span>
+            <div className='flex items-center gap-2'>
+              <span className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                Trip currency
+              </span>
+              {canEdit ? (
+                <select
+                  value={localCurrency}
+                  onChange={(event) =>
+                    void handleLocalCurrencyChange(event.target.value)
+                  }
+                  disabled={savingCurrency}
+                  aria-label='Trip currency'
+                  className='rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
+                >
+                  {CURRENCY_OPTIONS.map((code) => (
+                    <option key={code} value={code}>
+                      {code} · {currencyLabel(code)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className='font-semibold text-foreground'>
+                  {localCurrency}
+                </span>
+              )}
+              {savingCurrency && (
+                <span className='text-xs text-muted-foreground'>Saving…</span>
+              )}
+            </div>
+            {currencyError && (
+              <p className='text-xs text-destructive' role='alert'>
+                {currencyError}
+              </p>
             )}
           </div>
-          {currencyError && (
-            <p className='mt-1 text-xs text-red-600' role='alert'>
-              {currencyError}
-            </p>
-          )}
-        </div>
-        <div className='flex flex-wrap items-center justify-center gap-2 md:justify-end'>
-          {canEdit && (
-            <Button asChild className='w-full sm:w-auto'>
-              <Link href={`/trips/${trip.id}/itinerary/new`}>
-                <Plus className='mr-1.5 h-5 w-5 sm:mr-2' />
-                Add Location
+          <div className='flex flex-wrap items-center gap-2 lg:justify-end'>
+            {canEdit && (
+              <Button asChild className='w-full sm:w-auto'>
+                <Link href={`/trips/${trip.id}/itinerary/new`}>
+                  <Plus className='mr-1.5 h-5 w-5 sm:mr-2' />
+                  Add Location
+                </Link>
+              </Button>
+            )}
+            <TripMembersButton
+              tripId={trip.id}
+              tripTitle={trip.title}
+              role={role}
+              currentUserId={currentUserId}
+            />
+            <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
+              <a
+                href={api.getTripCalendarUrl(trip.id)}
+                aria-label='Add trip to calendar'
+              >
+                <CalendarPlus className='h-4 w-4' />
+                <span className='hidden sm:inline'>Calendar</span>
+              </a>
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => void handleDuplicate()}
+              disabled={duplicating}
+              className='w-10 px-0 sm:w-auto sm:px-4'
+              aria-label='Duplicate trip'
+            >
+              <Copy className='h-4 w-4' />
+              <span className='hidden sm:inline'>
+                {duplicating ? "Duplicating…" : "Duplicate"}
+              </span>
+            </Button>
+            <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
+              <Link
+                href={`/trips/${trip.id}/print`}
+                aria-label='Print itinerary'
+              >
+                <Printer className='h-4 w-4' />
+                <span className='hidden sm:inline'>Print</span>
               </Link>
             </Button>
-          )}
-          <TripMembersButton
-            tripId={trip.id}
-            tripTitle={trip.title}
-            role={role}
-            currentUserId={currentUserId}
-          />
-          <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
-            <a
-              href={api.getTripCalendarUrl(trip.id)}
-              aria-label='Add trip to calendar'
-            >
-              <CalendarPlus className='h-4 w-4' />
-              <span className='hidden sm:inline'>Calendar</span>
-            </a>
-          </Button>
-          <Button
-            type='button'
-            variant='outline'
-            onClick={() => void handleDuplicate()}
-            disabled={duplicating}
-            className='w-10 px-0 sm:w-auto sm:px-4'
-            aria-label='Duplicate trip'
-          >
-            <Copy className='h-4 w-4' />
-            <span className='hidden sm:inline'>
-              {duplicating ? "Duplicating…" : "Duplicate"}
-            </span>
-          </Button>
-          <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
-            <Link
-              href={`/trips/${trip.id}/print`}
-              aria-label='Print itinerary'
-            >
-              <Printer className='h-4 w-4' />
-              <span className='hidden sm:inline'>Print</span>
-            </Link>
-          </Button>
-          {isOwner && (
-            <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
-          )}
-          {isOwner && (
-            <>
-              <div className='sm:hidden'>
-                <DeleteTripButton
-                  tripId={trip.id}
-                  tripTitle={trip.title}
-                  variant='icon'
-                />
-              </div>
-              <div className='hidden sm:block'>
-                <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
-              </div>
-            </>
-          )}
+            {isOwner && (
+              <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
+            )}
+            {isOwner && (
+              <>
+                <div className='sm:hidden'>
+                  <DeleteTripButton
+                    tripId={trip.id}
+                    tripTitle={trip.title}
+                    variant='icon'
+                  />
+                </div>
+                <div className='hidden sm:block'>
+                  <DeleteTripButton tripId={trip.id} tripTitle={trip.title} />
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -536,10 +568,10 @@ export default function TripDetailClient({
         </p>
       )}
 
-      <div className='min-w-0 overflow-x-hidden rounded-lg bg-white p-3 shadow sm:p-4 md:p-6'>
+      <div className='min-w-0 overflow-x-hidden rounded-[1.5rem] border border-border bg-card p-3 shadow-sm sm:p-4 md:p-6'>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <div className='mb-4 sm:mb-6'>
-            <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 p-1'>
+            <TabsList>
             <TabsTrigger
               value='overview'
               className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
@@ -597,157 +629,210 @@ export default function TripDetailClient({
           </div>
 
           <TabsContent value='overview'>
-            <div>
-              <h2 className='text-xl font-semibold mb-4'>Overview</h2>
-              <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:items-start'>
-              <div>
-                <div className='grid gap-4 sm:grid-cols-2'>
-                <div className='flex items-start'>
-                  <Calendar className='h-6 w-6 mr-3 text-gray-500 shrink-0' />
-                  <div className='text-gray-700'>
-                    <p className='font-medium'>Dates</p>
-                    <p className='text-sm text-gray-500'>
-                      {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
-                      <br />
-                      {`${Math.round(
-                        (trip.endDate.getTime() - trip.startDate.getTime()) /
-                          (1000 * 60 * 60 * 24),
-                      ) + 1} days`}
-                    </p>
+            <div className='space-y-6'>
+              <div className='flex flex-wrap items-end justify-between gap-3'>
+                <div>
+                  <div className='mb-2 flex items-center gap-2'>
+                    <span className='h-px w-6 bg-saffron' />
+                    <span className='eyebrow'>The plan</span>
                   </div>
+                  <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
+                    Overview
+                  </h2>
                 </div>
-                <div className='flex items-start'>
-                  <MapPin className='h-6 w-6 mr-3 text-gray-500 shrink-0' />
-                  <div className='text-gray-700'>
-                    <p className='font-medium'>Destinations</p>
-                    <p className='text-sm text-gray-500'>
-                      {tripLocations.length} location
-                      {tripLocations.length !== 1 ? "s" : ""}
-                    </p>
-                  </div>
-                </div>
-                </div>
-                <p className='text-sm text-emerald-700 mt-4'>
-                  Muslim-friendly features: prayer times, nearby mosques, and
-                  Halal food.
-                </p>
-              <p className='text-gray-500 mt-4 leading-relaxed max-w-3xl'>
-                {trip.description}
-              </p>
+                {canEdit && (
+                  <Button
+                    type='button'
+                    size='sm'
+                    onClick={() => setActiveTab("activities")}
+                    className='gap-2'
+                  >
+                    Open planner
+                    <ArrowRight className='h-4 w-4' />
+                  </Button>
+                )}
               </div>
-              <div className='rounded-xl border border-blue-100 bg-blue-50/40 p-4 xl:p-5'>
-                <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                  <div>
-                    <h3 className='text-lg font-semibold text-gray-900'>
-                      Daily plan summary
-                    </h3>
-                    <p className='text-sm text-gray-600'>
-                      {activitiesError
-                        ? activitiesError
-                        : activitiesLoading
-                          ? "Loading your plan…"
-                          : `${plannedDayCount} of ${overviewDays.length} day${
-                              overviewDays.length === 1 ? "" : "s"
-                            } have planned activities.`}
-                    </p>
-                  </div>
-                  {canEdit && (
-                    <Button
-                      type='button'
-                      size='sm'
-                      onClick={() => setActiveTab("activities")}
-                    >
-                      Open Planner
-                    </Button>
-                  )}
-                </div>
 
-                <div className='mt-4 grid gap-3 sm:grid-cols-2'>
-                  {overviewDays.map((day) => {
-                    const dayActivities = activitiesByDate[day.dateKey] ?? [];
-                    const firstActivity = dayActivities[0];
-                    const lastActivity = dayActivities[dayActivities.length - 1];
-
-                    return (
-                      <div
-                        key={day.dateKey}
-                        className='rounded-lg border border-blue-100 bg-white p-4'
-                      >
-                        <div className='flex items-start justify-between gap-3'>
-                          <div>
-                            <p className='font-semibold text-gray-900'>
-                              {day.label}
-                            </p>
-                            <p className='text-sm text-gray-500'>
-                              {day.shortDate}
-                            </p>
-                          </div>
-                          <span className='rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700'>
-                            {dayActivities.length} activit
-                            {dayActivities.length === 1 ? "y" : "ies"}
-                          </span>
+              <div className='grid gap-5 xl:grid-cols-[0.82fr_1.18fr] xl:items-start'>
+                <div className='space-y-4'>
+                  <div className='editorial-card p-5'>
+                    <div className='grid gap-4 sm:grid-cols-2'>
+                      <div className='flex items-start gap-3'>
+                        <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+                          <Calendar className='h-5 w-5' />
+                        </span>
+                        <div>
+                          <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                            Dates
+                          </p>
+                          <p className='mt-1 text-sm font-semibold text-foreground'>
+                            {formatDate(trip.startDate)} –{" "}
+                            {formatDate(trip.endDate)}
+                          </p>
+                          <p className='text-xs text-muted-foreground'>
+                            {`${Math.round(
+                              (trip.endDate.getTime() - trip.startDate.getTime()) /
+                                (1000 * 60 * 60 * 24),
+                            ) + 1} days`}
+                          </p>
                         </div>
-
-                        {activitiesLoading ? (
-                          <p className='mt-3 text-sm text-gray-500'>
-                            Loading activities…
-                          </p>
-                        ) : dayActivities.length === 0 ? (
-                          <p className='mt-3 text-sm text-gray-500'>
-                            No activities planned yet.
-                          </p>
-                        ) : (
-                          <div className='mt-3 space-y-3'>
-                            <p
-                              className='flex items-center gap-2 text-sm text-gray-600'
-                              suppressHydrationWarning
-                            >
-                              <Clock className='h-4 w-4 text-blue-600' />
-                              {timeOnly(firstActivity.startTime)} -{" "}
-                              {timeOnly(lastActivity.endTime)}
-                            </p>
-                            <ul className='space-y-1 text-sm text-gray-700'>
-                              {dayActivities.slice(0, 3).map((activity) => (
-                                <li key={activity.id} className='truncate'>
-                                  {activity.title}
-                                </li>
-                              ))}
-                            </ul>
-                            {dayActivities.length > 3 && (
-                              <p className='text-xs text-gray-500'>
-                                +{dayActivities.length - 3} more in Planner
-                              </p>
-                            )}
-                          </div>
-                        )}
                       </div>
-                    );
-                  })}
+                      <div className='flex items-start gap-3'>
+                        <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-saffron-soft text-amber-800'>
+                          <MapPin className='h-5 w-5' />
+                        </span>
+                        <div>
+                          <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                            Destinations
+                          </p>
+                          <p className='mt-1 text-sm font-semibold text-foreground'>
+                            {tripLocations.length} location
+                            {tripLocations.length !== 1 ? "s" : ""}
+                          </p>
+                          <p className='text-xs text-muted-foreground'>
+                            Saved stops
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <p className='mt-4 rounded-xl border border-dashed border-border bg-background/60 p-3 text-xs leading-5 text-muted-foreground'>
+                      Prayer times, nearby mosques and Halal food are built into
+                      every day of this trip.
+                    </p>
+                  </div>
+
+                  <div className='editorial-card p-5'>
+                    <p className='eyebrow'>Trip notes</p>
+                    <p className='mt-2 text-sm leading-6 text-muted-foreground'>
+                      {trip.description ||
+                        "No notes yet. Add a description so the plan has a little context."}
+                    </p>
+                  </div>
                 </div>
-              </div>
+
+                <div className='editorial-card p-5'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <div>
+                      <p className='eyebrow'>Day by day</p>
+                      <h3 className='mt-1 font-display text-xl font-semibold text-foreground'>
+                        Daily plan summary
+                      </h3>
+                    </div>
+                    <span className='rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-muted-foreground'>
+                      {plannedDayCount} of {overviewDays.length} planned
+                    </span>
+                  </div>
+                  <p className='mt-2 text-sm leading-6 text-muted-foreground'>
+                    {activitiesError
+                      ? activitiesError
+                      : activitiesLoading
+                        ? "Loading your plan…"
+                        : `${plannedDayCount} of ${overviewDays.length} day${
+                            overviewDays.length === 1 ? "" : "s"
+                          } have planned activities.`}
+                  </p>
+
+                  <div className='mt-4 grid gap-3 sm:grid-cols-2'>
+                    {overviewDays.map((day) => {
+                      const dayActivities = activitiesByDate[day.dateKey] ?? [];
+                      const firstActivity = dayActivities[0];
+                      const lastActivity = dayActivities[dayActivities.length - 1];
+
+                      return (
+                        <div
+                          key={day.dateKey}
+                          className='rounded-xl border border-border bg-background/50 p-4'
+                        >
+                          <div className='flex items-start justify-between gap-2'>
+                            <div>
+                              <p className='font-display text-base font-semibold text-foreground'>
+                                {day.label}
+                              </p>
+                              <p className='text-xs text-muted-foreground'>
+                                {day.shortDate}
+                              </p>
+                            </div>
+                            <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary'>
+                              {dayActivities.length} activit
+                              {dayActivities.length === 1 ? "y" : "ies"}
+                            </span>
+                          </div>
+
+                          {activitiesLoading ? (
+                            <p className='mt-3 text-xs text-muted-foreground'>
+                              Loading activities…
+                            </p>
+                          ) : dayActivities.length === 0 ? (
+                            <p className='mt-3 text-xs text-muted-foreground'>
+                              No activities planned yet.
+                            </p>
+                          ) : (
+                            <div className='mt-3 space-y-2.5'>
+                              <p
+                                className='flex items-center gap-1.5 text-xs font-medium text-muted-foreground'
+                                suppressHydrationWarning
+                              >
+                                <Clock className='h-3.5 w-3.5 text-primary' />
+                                {timeOnly(firstActivity.startTime)} –{" "}
+                                {timeOnly(lastActivity.endTime)}
+                              </p>
+                              <ul className='space-y-1 text-xs text-foreground/80'>
+                                {dayActivities.slice(0, 3).map((activity) => (
+                                  <li key={activity.id} className='truncate'>
+                                    {activity.title}
+                                  </li>
+                                ))}
+                              </ul>
+                              {dayActivities.length > 3 && (
+                                <p className='text-[10px] font-medium text-muted-foreground'>
+                                  +{dayActivities.length - 3} more in Planner
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           </TabsContent>
           <TabsContent value='itinerary'>
             <div className='space-y-6'>
               {tripLocations.length === 0 ? (
-                <div className='flex flex-col items-center justify-center py-12 bg-gray-50 rounded-lg'>
-                  <h2 className='text-xl text-gray-500 mb-4'>
-                    No locations added yet.
+                <div className='editorial-card flex flex-col items-center justify-center px-6 py-14 text-center'>
+                  <span className='flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
+                    <MapPin className='h-6 w-6' />
+                  </span>
+                  <h2 className='mt-4 font-display text-2xl font-semibold text-foreground'>
+                    No locations added yet
                   </h2>
+                  <p className='mt-2 max-w-sm text-sm leading-6 text-muted-foreground'>
+                    Save the places you want to visit. They become the stops
+                    behind your planner, map and nearby search.
+                  </p>
                   {canEdit && (
-                    <Button asChild>
+                    <Button asChild className='mt-6'>
                       <Link href={`/trips/${trip.id}/itinerary/new`}>
                         <Plus className='mr-2 h-5 w-5' />
-                        Add Your First Location
+                        Add your first location
                       </Link>
                     </Button>
                   )}
                 </div>
               ) : (
                 <>
-                  <div className='flex justify-between items-center'>
-                    <h2 className='text-xl font-semibold'>Full Itinerary</h2>
+                  <div className='flex items-end justify-between gap-3'>
+                    <div>
+                      <div className='mb-2 flex items-center gap-2'>
+                        <span className='h-px w-6 bg-saffron' />
+                        <span className='eyebrow'>Saved places</span>
+                      </div>
+                      <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground'>
+                        Full itinerary
+                      </h2>
+                    </div>
                     {canEdit && (
                       <Button asChild size='sm'>
                         <Link href={`/trips/${trip.id}/itinerary/new`}>
@@ -848,9 +933,17 @@ export default function TripDetailClient({
             />
           </TabsContent>
           <TabsContent value='map'>
-            <div className='flex h-72 flex-col overflow-hidden rounded-lg md:h-96 lg:h-[28rem] 2xl:h-[32rem]'>
-              <h2 className='mb-4 shrink-0 text-xl font-semibold'>Map</h2>
-              <div className='min-h-0 flex-1'>
+            <div className='space-y-4'>
+              <div>
+                <div className='mb-2 flex items-center gap-2'>
+                  <span className='h-px w-6 bg-saffron' />
+                  <span className='eyebrow'>The route</span>
+                </div>
+                <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground'>
+                  Map
+                </h2>
+              </div>
+              <div className='h-[26rem] overflow-hidden rounded-2xl border border-border sm:h-[32rem] lg:h-[36rem]'>
                 <Map
                   itineraries={tripLocations.map((loc, idx) => ({
                     ...loc,

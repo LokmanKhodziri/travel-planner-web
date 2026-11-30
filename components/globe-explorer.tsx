@@ -30,14 +30,14 @@ const COUNTRY_GEOJSON_URL =
   "https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson";
 
 const TRIP_COLORS = [
-  "#3b82f6",
-  "#14b8a6",
-  "#f59e0b",
-  "#8b5cf6",
-  "#ef4444",
-  "#06b6d4",
-  "#ec4899",
-  "#84cc16",
+  "#63d6ae",
+  "#e9b65c",
+  "#e07a5a",
+  "#8fd0c4",
+  "#d4a53a",
+  "#7fae9c",
+  "#f0a58a",
+  "#b9c98a",
 ];
 
 const EARTH_TEXTURES = {
@@ -190,8 +190,8 @@ function ViewToggle({
       title={label}
       className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition sm:justify-start ${
         active
-          ? "border-blue-600 bg-blue-50 text-blue-700"
-          : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:bg-secondary"
       }`}
     >
       <Icon className='h-3.5 w-3.5' />
@@ -487,22 +487,22 @@ export default function GlobeExplorer() {
     {
       label: "Trips",
       value: String(tripOptions.length),
-      className: "text-blue-300",
+      className: "text-[#8fe3c6]",
     },
     {
       label: "Stops",
       value: String(locations.length),
-      className: "text-emerald-300",
+      className: "text-[#f2cd85]",
     },
     {
       label: "Countries",
       value: visitedCountries.size > 0 ? String(visitedCountries.size) : "—",
-      className: "text-amber-300",
+      className: "text-[#f0a58a]",
     },
     {
       label: "Distance",
       value: formatKm(totalDistanceKm),
-      className: "text-violet-300",
+      className: "text-[#e8efe9]",
     },
   ];
 
@@ -514,20 +514,20 @@ export default function GlobeExplorer() {
 
   return (
     <main className='page-shell space-y-6 py-8 sm:space-y-8 sm:py-10'>
-      <section className='relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 p-5 text-white shadow-xl sm:p-7 lg:p-8'>
-        <div className='pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl' />
-        <div className='pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-emerald-500/15 blur-3xl' />
+      <section className='pattern-lattice relative overflow-hidden rounded-[1.75rem] border border-emerald-deep bg-emerald-deep p-5 text-[#f7f1e6] shadow-xl shadow-primary/15 sm:p-7 lg:p-8'>
+        <div className='pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-saffron/25 blur-3xl' />
+        <div className='pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-[#63d6ae]/15 blur-3xl' />
 
         <div className='relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between'>
           <div className='min-w-0'>
-            <span className='inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-200'>
+            <span className='inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f2cd85]'>
               <Globe2 className='h-3.5 w-3.5' />
               3D journey map
             </span>
-            <h1 className='mt-3 text-3xl font-bold tracking-tight sm:text-4xl'>
+            <h1 className='mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl'>
               Travel Globe
             </h1>
-            <p className='mt-2 max-w-2xl text-sm leading-6 text-slate-300'>
+            <p className='mt-2 max-w-2xl text-sm leading-6 text-[#d9e5dd]/85'>
               Every saved stop, route and country in one interactive view.
               Replay a trip, follow the arcs, or spin the globe to revisit where
               you have been.
@@ -536,8 +536,7 @@ export default function GlobeExplorer() {
               <Button
                 asChild
                 size='sm'
-                className='gap-2 hover:opacity-90'
-                style={{ backgroundColor: "#ffffff", color: "#0f172a" }}
+                className='gap-2 bg-[#f7f1e6] text-[#0a3d30] hover:bg-[#efe6d5]'
               >
                 <Link href='/trips/new'>
                   <Plus className='h-4 w-4' />
@@ -548,7 +547,7 @@ export default function GlobeExplorer() {
                 asChild
                 size='sm'
                 variant='outline'
-                className='gap-2 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white'
+                className='gap-2 border-white/25 bg-transparent text-[#f7f1e6] hover:bg-white/10 hover:text-[#f7f1e6]'
               >
                 <Link href='/trips'>My trips</Link>
               </Button>
@@ -559,9 +558,9 @@ export default function GlobeExplorer() {
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className='rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 backdrop-blur'
+                className='rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-center backdrop-blur sm:text-left'
               >
-                <p className='text-[10px] font-semibold uppercase tracking-wide text-slate-400'>
+                <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-[#cfe0d7]'>
                   {stat.label}
                 </p>
                 <p className={`mt-0.5 text-lg font-bold ${stat.className}`}>
@@ -575,7 +574,7 @@ export default function GlobeExplorer() {
 
       <div className='grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]'>
         <div className='min-w-0 space-y-4'>
-          <div className='rounded-2xl border border-gray-200 bg-white p-2.5 shadow-sm'>
+          <div className='rounded-2xl border border-border bg-card p-2.5 shadow-sm'>
             <div className='flex flex-wrap items-center gap-2'>
               <Button
                 type='button'
@@ -658,28 +657,28 @@ export default function GlobeExplorer() {
 
           <div
             ref={globeContainerRef}
-            className='relative h-[360px] overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 shadow-2xl ring-1 ring-white/5 sm:h-[500px] lg:h-[660px]'
+            className='relative h-[360px] overflow-hidden rounded-[1.75rem] border border-emerald-deep/70 bg-[#04120e] shadow-2xl ring-1 ring-white/5 sm:h-[500px] lg:h-[660px]'
           >
             {isLoading ? (
               <div className='flex h-full flex-col items-center justify-center gap-3'>
-                <div className='h-12 w-12 animate-spin rounded-full border-b-2 border-blue-500' />
-                <p className='text-sm text-slate-300'>Loading your globe…</p>
+                <div className='h-12 w-12 animate-spin rounded-full border-b-2 border-saffron' />
+                <p className='text-sm text-[#d9e5dd]'>Loading your globe…</p>
               </div>
             ) : loadError ? (
               <div className='flex h-full flex-col items-center justify-center gap-4 px-6 text-center'>
-                <Compass className='h-12 w-12 text-slate-500' />
+                <Compass className='h-12 w-12 text-[#8f9c94]' />
                 <div>
                   <p className='font-medium text-white'>
                     Could not load your travel map
                   </p>
-                  <p className='mt-1 max-w-md text-sm text-slate-400'>
+                  <p className='mt-1 max-w-md text-sm text-[#cfe0d7]'>
                     {loadError}
                   </p>
                 </div>
                 <Button
                   type='button'
                   onClick={() => void loadLocations()}
-                  className='bg-white text-slate-950 hover:bg-slate-100'
+                  className='bg-[#f7f1e6] text-[#0a3d30] hover:bg-[#efe6d5]'
                 >
                   <RefreshCw className='mr-2 h-4 w-4' />
                   Try again
@@ -687,19 +686,19 @@ export default function GlobeExplorer() {
               </div>
             ) : locations.length === 0 ? (
               <div className='flex h-full flex-col items-center justify-center gap-4 px-6 text-center'>
-                <Globe2 className='h-12 w-12 text-slate-500' />
+                <Globe2 className='h-12 w-12 text-[#8f9c94]' />
                 <div>
                   <p className='font-medium text-white'>
                     No destinations on your globe yet
                   </p>
-                  <p className='mt-1 max-w-md text-sm text-slate-400'>
+                  <p className='mt-1 max-w-md text-sm text-[#cfe0d7]'>
                     Add locations to your trips and they will appear here as
                     interactive pins, routes, and highlighted countries.
                   </p>
                 </div>
                 <Button
                   asChild
-                  className='bg-white text-slate-950 hover:bg-slate-100'
+                  className='bg-[#f7f1e6] text-[#0a3d30] hover:bg-[#efe6d5]'
                 >
                   <Link href='/trips/new'>Create your first trip</Link>
                 </Button>
@@ -721,7 +720,7 @@ export default function GlobeExplorer() {
                   backgroundImageUrl='//unpkg.com/three-globe/example/img/night-sky.png'
                   backgroundColor='rgba(0,0,0,0)'
                   showAtmosphere
-                  atmosphereColor='#60a5fa'
+                  atmosphereColor='#e9b65c'
                   atmosphereAltitude={0.18}
                   width={globeSize.width}
                   height={globeSize.height}
@@ -851,10 +850,10 @@ export default function GlobeExplorer() {
             </div>
           )}
 
-          <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm'>
+          <div className='editorial-card p-4'>
             <label
               htmlFor='trip-filter'
-              className='mb-2 flex items-center gap-1.5 text-sm font-medium text-gray-700'
+              className='mb-2 flex items-center gap-1.5 text-sm font-semibold text-foreground'
             >
               <Route className='h-4 w-4 text-gray-400' />
               Filter by trip
@@ -890,7 +889,7 @@ export default function GlobeExplorer() {
             </div>
           </div>
 
-          <div className='rounded-xl border border-gray-200 bg-white p-5 shadow-sm'>
+          <div className='editorial-card p-5'>
             <div className='flex items-start justify-between gap-2'>
               <div>
                 <h2 className='text-base font-semibold text-gray-900'>
@@ -1001,7 +1000,7 @@ export default function GlobeExplorer() {
           </div>
 
           {visitedCountries.size > 0 && (
-            <div className='rounded-xl border border-gray-200 bg-white p-5 shadow-sm'>
+            <div className='editorial-card p-5'>
               <div className='mb-3 flex items-center justify-between gap-2'>
                 <h2 className='text-base font-semibold text-gray-900'>
                   Countries visited
