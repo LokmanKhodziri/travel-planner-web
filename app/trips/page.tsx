@@ -2,6 +2,7 @@ import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
 import TripListCard from "@/components/trip-list-card";
 import PageHeader from "@/components/page-header";
+import SampleTripButton from "@/components/sample-trip-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ApiActivity, ApiLocation, ApiTrip, PrayerTimings } from "@/types/api";
@@ -91,18 +92,26 @@ export default async function TripsPage() {
       />
 
       {trips.length === 0 ? (
-        <Card className='flex flex-col items-center justify-center py-12 text-center'>
-          <CardContent>
-            <h3 className='mb-2 text-xl font-medium'>No trips yet</h3>
-            <p className='mb-6 max-w-sm text-gray-500'>
-              It looks like you haven&apos;t planned any trips. Create your first
-              one to get started.
+        <div className='editorial-card p-6 sm:p-8'>
+          <div className='mx-auto max-w-2xl text-center'>
+            <div className='arch-sm mx-auto flex h-16 w-14 items-center justify-center border border-border bg-primary/10 text-primary'>
+              <MapPin className='h-6 w-6' />
+            </div>
+            <h2 className='mt-5 font-display text-2xl font-semibold text-foreground'>
+              No trips yet
+            </h2>
+            <p className='mt-2 text-sm leading-6 text-muted-foreground'>
+              Create your first trip, or explore a ready-made sample to see how
+              the planner, prayer times and budget fit together.
             </p>
-            <Button asChild>
-              <Link href='/trips/new'>Create a New Trip</Link>
-            </Button>
-          </CardContent>
-        </Card>
+            <div className='mt-6 flex flex-col justify-center gap-2 sm:flex-row'>
+              <Button asChild>
+                <Link href='/trips/new'>Create a trip</Link>
+              </Button>
+              <SampleTripButton />
+            </div>
+          </div>
+        </div>
       ) : (
         <div className='space-y-10'>
           {activeTrips.length > 0 && (

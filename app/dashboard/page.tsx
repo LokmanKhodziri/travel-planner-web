@@ -2,6 +2,7 @@ import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
 import TripListCard from "@/components/trip-list-card";
 import PageHeader from "@/components/page-header";
+import SampleTripButton from "@/components/sample-trip-button";
 import { Button } from "@/components/ui/button";
 import type {
   ApiActivity,
@@ -178,26 +179,76 @@ export default async function DashboardPage() {
         </div>
 
         {recentTrips.length === 0 ? (
-          <div className='editorial-card flex flex-col items-center justify-center px-6 py-14 text-center'>
-            <div className='arch-sm flex h-16 w-14 items-center justify-center border border-border bg-secondary text-primary'>
-              <CompassMark />
+          trips.length === 0 ? (
+            <div className='editorial-card p-6 sm:p-8'>
+              <div className='grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center'>
+                <div>
+                  <p className='eyebrow'>Start here</p>
+                  <h3 className='mt-1 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
+                    Your first journey starts with one trip
+                  </h3>
+                  <p className='mt-2 max-w-md text-sm leading-6 text-muted-foreground'>
+                    Create a trip, save a few stops, and Musafir-Go builds the
+                    days around prayer, Halal food, travel time and your budget.
+                  </p>
+                  <div className='mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap'>
+                    <Button asChild>
+                      <Link href='/trips/new'>Create my trip</Link>
+                    </Button>
+                    <SampleTripButton />
+                  </div>
+                </div>
+                <ol className='space-y-3'>
+                  {[
+                    {
+                      step: "01",
+                      title: "Create the trip",
+                      text: "Set the dates and a first destination.",
+                    },
+                    {
+                      step: "02",
+                      title: "Add the stops",
+                      text: "Save places, then drag them onto a day.",
+                    },
+                    {
+                      step: "03",
+                      title: "Travel with it",
+                      text: "Today's plan, prayer times and the map stay with you.",
+                    },
+                  ].map((item) => (
+                    <li
+                      key={item.step}
+                      className='flex gap-3 rounded-xl border border-border bg-background/50 p-3.5'
+                    >
+                      <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-semibold text-primary'>
+                        {item.step}
+                      </span>
+                      <div>
+                        <p className='font-display text-base font-semibold text-foreground'>
+                          {item.title}
+                        </p>
+                        <p className='mt-0.5 text-xs leading-5 text-muted-foreground'>
+                          {item.text}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
-            <h3 className='mt-5 font-display text-2xl font-semibold text-foreground'>
-              {todayTrips.length > 0
-                ? "You're focused on today's trip"
-                : "No trips yet"}
-            </h3>
-            <p className='mt-2 max-w-sm text-sm leading-6 text-muted-foreground'>
-              {todayTrips.length > 0
-                ? "Other trips will appear here when you have more planned."
-                : "Create your first trip to start planning a day-by-day itinerary with prayer and Halal food nearby."}
-            </p>
-            {trips.length === 0 && (
-              <Button asChild className='mt-6'>
-                <Link href='/trips/new'>Create your first trip</Link>
-              </Button>
-            )}
-          </div>
+          ) : (
+            <div className='editorial-card flex flex-col items-center justify-center px-6 py-14 text-center'>
+              <div className='arch-sm flex h-16 w-14 items-center justify-center border border-border bg-secondary text-primary'>
+                <CompassMark />
+              </div>
+              <h3 className='mt-5 font-display text-2xl font-semibold text-foreground'>
+                You&apos;re focused on today&apos;s trip
+              </h3>
+              <p className='mt-2 max-w-sm text-sm leading-6 text-muted-foreground'>
+                Other trips will appear here when you have more planned.
+              </p>
+            </div>
+          )
         ) : (
           <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
             {recentTrips.map((trip) => (

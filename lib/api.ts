@@ -274,6 +274,11 @@ export const api = {
       `/api/trips/${tripId}/photos/${encodeURIComponent(photoId)}`,
       { method: "DELETE" },
     ),
+  createDemoTrip: () =>
+    fetchApi<ApiTrip>("/api/trips/demo", {
+      method: "POST",
+      body: "{}",
+    }),
   createTrip: (body: {
     title: string;
     description: string;
