@@ -424,3 +424,69 @@ html.dark .profile-hero {
     radial-gradient(100% 120% at 100% 100%, rgb(5 150 105 / 0.18), transparent 58%),
     #0f172a;
 }
+
+/* Printable itinerary */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-page {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .print-page article {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .print-day,
+  .print-activity {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  html.dark .bg-white {
+    background: #fff !important;
+  }
+
+  html.dark .text-gray-900,
+  html.dark .text-gray-800 {
+    color: #111827 !important;
+  }
+
+  html.dark .text-gray-700,
+  html.dark .text-gray-600,
+  html.dark .text-gray-500 {
+    color: #4b5563 !important;
+  }
+
+  html.dark .border-gray-200,
+  html.dark .border-gray-100 {
+    border-color: #e5e7eb !important;
+  }
+
+  html.dark .text-blue-700,
+  html.dark .text-blue-600 {
+    color: #1d4ed8 !important;
+  }
+}
