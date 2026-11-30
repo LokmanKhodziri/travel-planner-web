@@ -38,13 +38,38 @@ export async function generateMetadata({
 }) {
   const { username } = await params;
   const profile = await fetchPublicProfile(username);
+  if (!profile) {
+    return { title: "Traveler not found | Musafir-Go" };
+  }
+
+  const name = profile.name ?? `@${profile.username}`;
+  const title = `${name} (@${profile.username}) | Musafir-Go`;
+  const description = `Follow ${name} on Musafir-Go — prayer-aware itineraries, Halal discoveries and travel plans.`;
+
   return {
-    title: profile
-      ? `${profile.name ?? `@${profile.username}`} (@${profile.username}) | Musafir-Go`
-      : "Traveler not found | Musafir-Go",
-    description: profile
-      ? `Follow ${profile.name ?? `@${profile.username}`} on Musafir-Go.`
-      : undefined,
+    title,
+    description,
+    alternates: { canonical: `/u/${profile.username}` },
+    openGraph: {
+      type: "profile",
+      title,
+      description,
+      url: `/u/${profile.username}`,
+      images: [
+        {
+          url: "/og.png",
+          width: 1024,
+          height: 500,
+          alt: "Musafir-Go — prayer-aware travel planning",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og.png"],
+    },
   };
 }
 

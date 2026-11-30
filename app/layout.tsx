@@ -21,11 +21,38 @@ const bodyFont = Manrope({
   subsets: ["latin"],
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://musafirgo.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Musafir-Go",
   description:
     "Muslim-friendly travel planning — itineraries, prayer times, and Halal nearby",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    siteName: "Musafir-Go",
+    title: "Musafir-Go — Travel Planner",
+    description:
+      "Itineraries, prayer times, Halal food, budgets and offline maps — one calm planner for the way you actually travel.",
+    url: "/",
+    images: [
+      {
+        url: "/og.png",
+        width: 1024,
+        height: 500,
+        alt: "Musafir-Go — prayer-aware travel planning",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Musafir-Go — Travel Planner",
+    description:
+      "Itineraries, prayer times, Halal food, budgets and offline maps — one calm planner for the way you actually travel.",
+    images: ["/og.png"],
+  },
   appleWebApp: {
     capable: true,
     title: "Musafir-Go",
