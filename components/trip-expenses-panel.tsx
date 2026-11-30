@@ -25,6 +25,7 @@ import {
 import {
   CURRENCY_OPTIONS,
   EXPENSE_CATEGORY_OPTIONS,
+  currencyLabel,
   expenseCategoryLabel,
   formatMoney,
   groupExpensesByCategory,
@@ -51,6 +52,8 @@ interface TripExpensesPanelProps {
   endDate: string;
   travelers?: string[];
   onTravelersChange?: (travelers: string[]) => void;
+  preferredCurrency?: string | null;
+  autoConvertCurrency?: boolean;
   activities?: ExpenseLinkableActivity[];
 }
 
@@ -78,9 +81,13 @@ export default function TripExpensesPanel({
   endDate,
   travelers = [],
   onTravelersChange,
+  preferredCurrency,
+  autoConvertCurrency = false,
   activities = [],
 }: TripExpensesPanelProps) {
   const defaultDate = startDate.slice(0, 10);
+  const autoPreferred =
+    autoConvertCurrency && preferredCurrency ? preferredCurrency : null;
   const [expenses, setExpenses] = useState<ApiExpense[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -101,7 +108,9 @@ export default function TripExpensesPanel({
   const [travelerError, setTravelerError] = useState<string | null>(null);
   const [dateTouched, setDateTouched] = useState(false);
   const [budgetCurrency, setBudgetCurrency] = useState("MYR");
-  const [displayCurrency, setDisplayCurrency] = useState("MYR");
+  const [displayCurrency, setDisplayCurrency] = useState(
+    autoPreferred ?? "MYR",
+  );
   const [displayCurrencyTouched, setDisplayCurrencyTouched] = useState(false);
   const [rates, setRates] = useState<Record<string, ExchangeRate>>({});
   const [ratesLoading, setRatesLoading] = useState(false);
@@ -117,7 +126,9 @@ export default function TripExpensesPanel({
       .then((saved) => {
         if (cancelled || !saved) return;
         setBudgetCurrency(saved.currency);
-        if (!displayCurrencyTouched) setDisplayCurrency(saved.currency);
+        if (!displayCurrencyTouched) {
+          setDisplayCurrency(autoPreferred ?? saved.currency);
+        }
       })
       .catch(() => {
         // A budget is optional; keep the default display currency.
@@ -125,7 +136,7 @@ export default function TripExpensesPanel({
     return () => {
       cancelled = true;
     };
-  }, [tripId, displayCurrencyTouched]);
+  }, [tripId, displayCurrencyTouched, autoPreferred]);
 
   const plannerDays = useMemo(
     () => buildPlannerDayOptions(startDate, endDate),
@@ -530,12 +541,21 @@ export default function TripExpensesPanel({
           >
             {CURRENCY_OPTIONS.map((code) => (
               <option key={code} value={code}>
-                {code}
+                {code} · {currencyLabel(code)}
               </option>
             ))}
           </select>
         </label>
       </div>
+
+      {autoPreferred &&
+        displayCurrency === autoPreferred &&
+        !displayCurrencyTouched && (
+          <p className='text-xs text-gray-500'>
+            Using your profile currency ({autoPreferred}). Change “Show in” to
+            override for this trip.
+          </p>
+        )}
 
       <section className='rounded-xl border border-violet-200 bg-violet-50/60 p-4'>
         <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -603,7 +623,9 @@ export default function TripExpensesPanel({
         onBudgetChange={(budget) => {
           if (!budget?.currency) return;
           setBudgetCurrency(budget.currency);
-          if (!displayCurrencyTouched) setDisplayCurrency(budget.currency);
+          if (!displayCurrencyTouched) {
+            setDisplayCurrency(autoPreferred ?? budget.currency);
+          }
         }}
       />
 
@@ -780,7 +802,7 @@ export default function TripExpensesPanel({
               >
                 {CURRENCY_OPTIONS.map((code) => (
                   <option key={code} value={code}>
-                    {code}
+                    {code} · {currencyLabel(code)}
                   </option>
                 ))}
               </select>

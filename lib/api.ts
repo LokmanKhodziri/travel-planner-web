@@ -151,6 +151,8 @@ export const api = {
     name?: string;
     homeCity?: string | null;
     timezone?: string | null;
+    preferredCurrency?: string | null;
+    autoConvertCurrency?: boolean;
     prayerMethod?: number;
     asrSchool?: number;
     highLatitudeRule?: number | null;

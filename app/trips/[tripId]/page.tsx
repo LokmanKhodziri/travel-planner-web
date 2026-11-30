@@ -47,6 +47,11 @@ export default async function TripDetailPage({
   } as TripWithLocations;
 
   return (
-    <TripDetailClient trip={tripWithDates} currentUserId={session.id} />
+    <TripDetailClient
+      trip={tripWithDates}
+      currentUserId={session.id}
+      preferredCurrency={session.preferredCurrency ?? null}
+      autoConvertCurrency={session.autoConvertCurrency ?? false}
+    />
   );
 }
