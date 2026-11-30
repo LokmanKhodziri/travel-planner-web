@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -66,6 +66,7 @@ import {
 } from "@/lib/planner-drag";
 import {
   CalendarDays,
+  CalendarPlus,
   ChevronDown,
   Compass,
   LayoutList,
@@ -299,6 +300,8 @@ export default function ItineraryActivities({
     null,
   );
   const [addingSavedPlaceId, setAddingSavedPlaceId] = useState<string | null>(null);
+  const [importingCalendar, setImportingCalendar] = useState(false);
+  const importCalendarInputRef = useRef<HTMLInputElement>(null);
 
   const getActivitiesForDate = useCallback(
     (dateKey: string, activityList: ApiActivity[] = activities) =>
@@ -631,6 +634,32 @@ export default function ItineraryActivities({
         return pending;
       }
       throw err;
+    }
+  }
+
+  async function handleCalendarImport(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+
+    setImportingCalendar(true);
+    setError(null);
+    try {
+      const result = await api.importCalendar(tripId, file);
+      loadActivities();
+      setScheduleNotice(
+        `Imported ${result.imported} event${
+          result.imported === 1 ? "" : "s"
+        }${result.skipped ? `, skipped ${result.skipped}` : ""}.`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not import the calendar",
+      );
+    } finally {
+      setImportingCalendar(false);
+      if (importCalendarInputRef.current) {
+        importCalendarInputRef.current.value = "";
+      }
     }
   }
 
@@ -1581,6 +1610,26 @@ export default function ItineraryActivities({
               >
                 <Plus className='h-4 w-4' />
                 Add activity
+              </Button>
+              <input
+                ref={importCalendarInputRef}
+                type='file'
+                accept='.ics,text/calendar'
+                className='hidden'
+                onChange={(event) =>
+                  void handleCalendarImport(event.target.files)
+                }
+              />
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='gap-2'
+                disabled={importingCalendar}
+                onClick={() => importCalendarInputRef.current?.click()}
+              >
+                <CalendarPlus className='h-4 w-4' />
+                {importingCalendar ? "Importing…" : "Import .ics"}
               </Button>
               <span className='rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
                 {selectedActivities.length} activit
