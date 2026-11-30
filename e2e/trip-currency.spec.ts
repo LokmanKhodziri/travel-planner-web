@@ -28,7 +28,7 @@ test("trip currency defaults expenses and the budget", async ({ page }) => {
   const trip = (await response.json()) as { id: string };
 
   await page.goto(`/trips/${trip.id}`);
-  await expect(page.getByLabel("Trip currency")).toHaveValue("JPY");
+  await expect(page.getByLabel("Trip currency", { exact: true })).toHaveValue("JPY");
 
   await page.getByRole("tab", { name: "Expenses" }).click();
   const expenseForm = page
@@ -43,9 +43,9 @@ test("trip currency defaults expenses and the budget", async ({ page }) => {
   await expect(budgetForm.getByLabel("Currency")).toHaveValue("JPY");
   await budgetForm.getByRole("button", { name: "Cancel" }).click();
 
-  await page.getByLabel("Trip currency").selectOption("THB");
+  await page.getByLabel("Trip currency", { exact: true }).selectOption("THB");
   await expect(
-    page.getByLabel("Trip currency"),
+    page.getByLabel("Trip currency", { exact: true }),
   ).toHaveValue("THB");
   await expect(expenseForm.getByLabel("Currency")).toHaveValue("THB");
 
