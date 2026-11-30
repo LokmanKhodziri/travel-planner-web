@@ -49,6 +49,10 @@ export default function PrivacyPage() {
             <li>Preferences: home city, timezone, prayer calculation method and Asr madhab.</li>
             <li>Sharing data: view-only trip links and guest suggestions.</li>
             <li>
+              Follower-shared plans: trips you choose to show, read-only, to
+              people who follow you. Private trips stay private.
+            </li>
+            <li>
               Safety data: accounts you block and private reports you send,
               including the reason and optional details, reviewed by the
               maintainer.

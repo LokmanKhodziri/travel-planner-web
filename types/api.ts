@@ -38,6 +38,7 @@ export interface ApiLocation {
 }
 
 export type TripRole = "OWNER" | "EDITOR" | "VIEWER";
+export type TripVisibility = "PRIVATE" | "FOLLOWERS";
 
 export interface ApiTripMember {
   id: string;
@@ -118,6 +119,7 @@ export interface ApiTrip {
   startDate: string;
   endDate: string;
   isDraft?: boolean;
+  visibility?: TripVisibility;
   userId: string;
   destinationCity?: string | null;
   destinationLat?: number | null;
@@ -329,6 +331,27 @@ export interface SharedTrip {
     endTime: string;
     order: number;
   }[];
+}
+
+export interface ApiFollowerTripSummary {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  startDate: string;
+  endDate: string;
+  isDraft: boolean;
+  destinationCity: string | null;
+  createAt: string;
+  updateAt: string | null;
+  _count: { locations: number; activities: number };
+}
+
+export interface ApiFollowerTripsResponse {
+  canView: boolean;
+  isFollowing: boolean;
+  isSelf: boolean;
+  trips: ApiFollowerTripSummary[];
 }
 
 export type GuestSuggestionStatus = "OPEN" | "RESOLVED";

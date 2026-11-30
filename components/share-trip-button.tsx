@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
-import type { GuestSuggestion } from "@/types/api";
+import type { GuestSuggestion, TripVisibility } from "@/types/api";
 import { Button } from "./ui/button";
 import {
   Check,
@@ -15,12 +15,14 @@ import {
   RotateCcw,
   Share2,
   Trash2,
+  UsersRound,
   X,
 } from "lucide-react";
 
 interface ShareTripButtonProps {
   tripId: string;
   tripTitle: string;
+  visibility?: TripVisibility;
 }
 
 function formatWhen(value: string) {
@@ -44,6 +46,7 @@ function sortSuggestions(list: GuestSuggestion[]) {
 export default function ShareTripButton({
   tripId,
   tripTitle,
+  visibility: initialVisibility = "PRIVATE",
 }: ShareTripButtonProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -51,6 +54,9 @@ export default function ShareTripButton({
   const [shareUrl, setShareUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [visibility, setVisibility] =
+    useState<TripVisibility>(initialVisibility);
+  const [savingVisibility, setSavingVisibility] = useState(false);
 
   const [suggestions, setSuggestions] = useState<GuestSuggestion[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
@@ -140,6 +146,23 @@ export default function ShareTripButton({
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setError("Could not copy automatically. Select the link and copy it.");
+    }
+  }
+
+  async function toggleFollowerSharing() {
+    const next: TripVisibility =
+      visibility === "FOLLOWERS" ? "PRIVATE" : "FOLLOWERS";
+    setSavingVisibility(true);
+    setError(null);
+    try {
+      const result = await api.setTripVisibility(tripId, next);
+      setVisibility(result.visibility);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not update follower sharing",
+      );
+    } finally {
+      setSavingVisibility(false);
     }
   }
 
@@ -332,6 +355,45 @@ export default function ShareTripButton({
                 </p>
               </div>
             )}
+
+            <div className='mt-6 border-t border-gray-200 pt-4'>
+              <div className='flex items-start justify-between gap-3'>
+                <div>
+                  <h3 className='flex items-center gap-2 text-sm font-semibold text-gray-900'>
+                    <UsersRound className='h-4 w-4 text-blue-600' />
+                    Share with followers
+                  </h3>
+                  <p className='mt-1 text-xs leading-5 text-gray-600'>
+                    Followers can open a read-only itinerary from your public
+                    profile. They cannot edit or see expenses and budgets.
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  role='switch'
+                  aria-checked={visibility === "FOLLOWERS"}
+                  aria-label='Share this trip with followers'
+                  disabled={savingVisibility}
+                  onClick={() => void toggleFollowerSharing()}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${
+                    visibility === "FOLLOWERS" ? "bg-primary" : "bg-gray-300"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${
+                      visibility === "FOLLOWERS"
+                        ? "translate-x-6"
+                        : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+              <p className='mt-2 text-[11px] text-gray-500'>
+                {visibility === "FOLLOWERS"
+                  ? "On · followers can see this plan."
+                  : "Off · only trip members and people with the link can see it."}
+              </p>
+            </div>
 
             <div className='mt-6 border-t border-gray-200 pt-4'>
               <div className='flex items-center justify-between gap-2'>

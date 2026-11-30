@@ -14,7 +14,7 @@ import FollowButton from "@/components/follow-button";
 import ProfileSafetyActions from "@/components/profile-safety-actions";
 import { fetchApiServer, getSession } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
-import type { ApiUserProfile } from "@/types/api";
+import type { ApiFollowerTripsResponse, ApiUserProfile } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -68,6 +68,17 @@ export default async function PublicProfilePage({
   ]);
 
   if (!profile) notFound();
+
+  let followerTrips: ApiFollowerTripsResponse | null = null;
+  if (viewer) {
+    try {
+      followerTrips = await fetchApiServer<ApiFollowerTripsResponse>(
+        `/api/users/${encodeURIComponent(profile.username)}/trips`,
+      );
+    } catch {
+      followerTrips = null;
+    }
+  }
 
   const displayName = profile.name ?? `@${profile.username}`;
 
@@ -257,6 +268,91 @@ export default async function PublicProfilePage({
           </div>
         </div>
       </section>
+
+      {viewer && followerTrips && (
+        <section className='space-y-3'>
+          <div className='flex flex-wrap items-end justify-between gap-2'>
+            <div>
+              <h2 className='font-display text-xl font-semibold text-foreground'>
+                Plans shared with followers
+              </h2>
+              <p className='mt-1 text-sm text-muted-foreground'>
+                Read-only itineraries this traveler chose to share with people
+                who follow them.
+              </p>
+            </div>
+            {profile.isSelf && (
+              <Link
+                href='/trips'
+                className='text-xs font-semibold text-primary hover:underline'
+              >
+                Choose what to share →
+              </Link>
+            )}
+          </div>
+
+          {!followerTrips.canView ? (
+            <div className='rounded-2xl border border-dashed border-border bg-card/60 p-5'>
+              <p className='text-sm font-semibold text-foreground'>
+                Follow @{profile.username} to see shared plans
+              </p>
+              <p className='mt-1 text-sm leading-6 text-muted-foreground'>
+                Following is free and does not give edit access. This traveler
+                can still keep any trip private.
+              </p>
+            </div>
+          ) : followerTrips.trips.length === 0 ? (
+            <div className='rounded-2xl border border-dashed border-border bg-card/60 p-5'>
+              <p className='text-sm font-semibold text-foreground'>
+                {profile.isSelf
+                  ? "You have not shared any plans with followers yet"
+                  : "No plans shared with followers yet"}
+              </p>
+              <p className='mt-1 text-sm leading-6 text-muted-foreground'>
+                {profile.isSelf
+                  ? "Open a trip, choose Share, and turn on “Share with followers”."
+                  : "Check back later, or follow this traveler to be ready when a plan is shared."}
+              </p>
+            </div>
+          ) : (
+            <div className='grid gap-4 sm:grid-cols-2'>
+              {followerTrips.trips.map((trip) => (
+                <Link
+                  key={trip.id}
+                  href={`/u/${profile.username}/trips/${trip.id}`}
+                  className='group overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition hover:border-primary/40 hover:shadow-md'
+                >
+                  {trip.imageUrl ? (
+                    <div
+                      className='h-32 w-full bg-cover bg-center'
+                      style={{ backgroundImage: `url("${trip.imageUrl}")` }}
+                      role='presentation'
+                    />
+                  ) : (
+                    <div className='h-20 w-full bg-gradient-to-br from-primary/20 to-saffron/20' />
+                  )}
+                  <div className='p-4'>
+                    <h3 className='font-display text-lg font-semibold text-foreground group-hover:text-primary'>
+                      {trip.title}
+                    </h3>
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      {trip.isDraft
+                        ? "Draft plan · dates not set"
+                        : `${formatDate(new Date(trip.startDate))} – ${formatDate(
+                            new Date(trip.endDate),
+                          )}`}
+                    </p>
+                    <p className='mt-2 text-xs text-muted-foreground'>
+                      {trip._count.locations} places ·{" "}
+                      {trip._count.activities} activities
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

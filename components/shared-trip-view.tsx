@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import SharedSuggestions from "@/components/shared-suggestions";
 import TripCoverCredit from "@/components/trip-cover-credit";
 import {
+  ArrowLeft,
   CalendarDays,
   Clock,
   Lock,
@@ -47,9 +48,15 @@ function formatTime(value: string) {
 export default function SharedTripView({
   trip,
   token,
+  variant = "shared",
+  backHref,
+  backLabel,
 }: {
   trip: SharedTrip;
-  token: string;
+  token?: string | null;
+  variant?: "shared" | "follower";
+  backHref?: string;
+  backLabel?: string;
 }) {
   const [suggestionContext, setSuggestionContext] = useState<{
     id: string;
@@ -90,10 +97,19 @@ export default function SharedTripView({
 
   return (
     <main className='page-shell max-w-4xl space-y-6 py-6 sm:py-10'>
+      {backHref && (
+        <Link
+          href={backHref}
+          className='inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground'
+        >
+          <ArrowLeft className='h-4 w-4' />
+          {backLabel ?? "Back to profile"}
+        </Link>
+      )}
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <span className='inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-100'>
           <Sparkles className='h-3.5 w-3.5' />
-          Shared itinerary
+          {variant === "follower" ? "Shared with followers" : "Shared itinerary"}
         </span>
         <span className='inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
           <Lock className='h-3.5 w-3.5' />
@@ -243,15 +259,17 @@ export default function SharedTripView({
                         {activity.description}
                       </p>
                     )}
-                    <button
-                      type='button'
-                      onClick={() => suggestActivity(activity)}
-                      className='mt-2 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50'
-                      aria-label={`Suggest a change to ${activity.title}`}
-                    >
-                      <MessageSquarePlus className='h-3.5 w-3.5' />
-                      Suggest a change
-                    </button>
+                    {token && (
+                      <button
+                        type='button'
+                        onClick={() => suggestActivity(activity)}
+                        className='mt-2 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50'
+                        aria-label={`Suggest a change to ${activity.title}`}
+                      >
+                        <MessageSquarePlus className='h-3.5 w-3.5' />
+                        Suggest a change
+                      </button>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -260,11 +278,13 @@ export default function SharedTripView({
         )}
       </section>
 
-      <SharedSuggestions
-        token={token}
-        activities={trip.activities}
-        context={suggestionContext}
-      />
+      {token && (
+        <SharedSuggestions
+          token={token}
+          activities={trip.activities}
+          context={suggestionContext}
+        />
+      )}
 
       <section className='rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-600 p-6 text-center text-white shadow-lg sm:p-8'>
         <Moon className='mx-auto h-7 w-7 text-blue-100' />
@@ -290,7 +310,9 @@ export default function SharedTripView({
       </section>
 
       <footer className='pb-4 text-center text-xs text-gray-500'>
-        Shared with Musafir-Go · View only
+        {variant === "follower"
+          ? "Shared by a traveler you follow · View only"
+          : "Shared with Musafir-Go · View only"}
       </footer>
     </main>
   );

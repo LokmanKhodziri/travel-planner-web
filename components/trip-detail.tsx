@@ -579,7 +579,11 @@ export default function TripDetailClient({
               </Link>
             </Button>
             {isOwner && (
-              <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
+              <ShareTripButton
+                tripId={trip.id}
+                tripTitle={trip.title}
+                visibility={trip.visibility ?? "PRIVATE"}
+              />
             )}
             {isOwner && (
               <>

@@ -30,6 +30,9 @@ import type {
   ApiNotificationsResponse,
   ApiBlockedUser,
   ReportReason,
+  TripVisibility,
+  ApiFollowerTripsResponse,
+  SharedTrip,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -467,6 +470,19 @@ export const api = {
     fetchApi<{ enabled: false; token: null }>(`/api/trips/${id}/share`, {
       method: "DELETE",
     }),
+  setTripVisibility: (id: string, visibility: TripVisibility) =>
+    fetchApi<{ id: string; visibility: TripVisibility }>(
+      `/api/trips/${id}/visibility`,
+      { method: "PATCH", body: JSON.stringify({ visibility }) },
+    ),
+  getFollowerTrips: (username: string) =>
+    fetchApi<ApiFollowerTripsResponse>(
+      `/api/users/${encodeURIComponent(username)}/trips`,
+    ),
+  getFollowerTrip: (username: string, tripId: string) =>
+    fetchApi<SharedTrip>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
+    ),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),
   updateTripSuggestion: (
