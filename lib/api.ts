@@ -248,6 +248,7 @@ export const api = {
     imageUrl?: string;
     imageCredit?: string | null;
     imageCreditUrl?: string | null;
+    localCurrency?: string | null;
   }) =>
     fetchApi<ApiTrip>("/api/trips", {
       method: "POST",
@@ -263,6 +264,7 @@ export const api = {
       imageUrl?: string | null;
       imageCredit?: string | null;
       imageCreditUrl?: string | null;
+      localCurrency?: string | null;
     },
   ) =>
     fetchApi<ApiTrip>(`/api/trips/${id}`, {

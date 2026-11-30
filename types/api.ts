@@ -63,6 +63,7 @@ export interface ApiTrip {
   destinationLat?: number | null;
   destinationLng?: number | null;
   travelers?: string[];
+  localCurrency?: string | null;
   role?: TripRole | null;
   createAt: string;
   updateAt: string | null;
