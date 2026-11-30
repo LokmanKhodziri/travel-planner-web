@@ -1486,7 +1486,7 @@ export default function ItineraryActivities({
           </div>
         </div>
 
-        <div className='touch-scroll-x flex gap-2 overflow-x-auto border-b border-gray-100 px-4 py-3 no-scrollbar sm:px-5'>
+        <div className='touch-scroll-x grid grid-cols-2 gap-2 border-b border-border px-4 py-3 no-scrollbar sm:flex sm:overflow-x-auto sm:px-5'>
           {plannerDays.map((day) => {
             const count = activitiesByDate[day.dateKey]?.length ?? 0;
             return (
@@ -1494,10 +1494,11 @@ export default function ItineraryActivities({
                 key={day.dateKey}
                 type='button'
                 onClick={() => handleSelectDate(day.dateKey)}
-                className={`min-w-[7.25rem] shrink-0 rounded-lg border px-3 py-2.5 text-left transition sm:min-w-32 ${
+                aria-pressed={selectedDate === day.dateKey}
+                className={`w-full shrink-0 rounded-xl border px-3 py-2.5 text-left transition sm:w-auto sm:min-w-32 ${
                   selectedDate === day.dateKey
-                    ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                    : "border-gray-200 bg-gray-50 text-gray-700 hover:border-blue-200 hover:bg-blue-50"
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border bg-card text-foreground hover:border-primary/30 hover:bg-secondary"
                 }`}
               >
                 <span className='block text-sm font-semibold'>{day.label}</span>
@@ -1550,7 +1551,7 @@ export default function ItineraryActivities({
         onValueChange={(value) => setPlannerView(value as PlannerView)}
       >
         <div className='touch-scroll-x overflow-x-auto border-b border-gray-100 px-4 py-2 no-scrollbar sm:px-5'>
-          <TabsList className='inline-flex h-auto min-w-max gap-1 p-1'>
+          <TabsList className='inline-flex h-auto flex-wrap gap-1 p-1'>
           <TabsTrigger
             value='timeline'
             className='shrink-0 gap-1.5 px-3 py-2 text-sm font-semibold whitespace-nowrap'
@@ -1565,7 +1566,7 @@ export default function ItineraryActivities({
             <Compass className='h-4 w-4' />
             Discover
             {visibleRecommendationCount > 0 && (
-              <span className='rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700'>
+              <span className='rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary'>
                 {visibleRecommendationCount}
               </span>
             )}
@@ -1577,7 +1578,7 @@ export default function ItineraryActivities({
             <MapPin className='h-4 w-4' />
             Places
             {sortedLocations.length > 0 && (
-              <span className='rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700'>
+              <span className='rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground'>
                 {sortedLocations.length}
               </span>
             )}

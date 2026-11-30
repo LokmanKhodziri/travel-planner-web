@@ -1022,14 +1022,14 @@ export default function TripExpensesPanel({
       </form>
 
       {expenses.length > 0 && (
-      <div className='min-w-0 rounded-xl border border-gray-200 bg-white'>
-        <div className='border-b border-gray-100 px-4 py-3'>
-          <h3 className='font-semibold text-gray-900'>All expenses</h3>
+      <div className='editorial-card min-w-0 overflow-hidden'>
+        <div className='border-b border-border px-4 py-3'>
+          <h3 className='font-display text-lg font-semibold text-foreground'>All expenses</h3>
         </div>
         {loading ? (
           <p className='p-4 text-sm text-gray-500'>Loading expenses...</p>
         ) : (
-          <ul className='divide-y divide-gray-100'>
+          <ul className='divide-y divide-border'>
             {displayExpenses.map((expense) => {
               const Icon = CATEGORY_ICONS[expense.category];
               const activityTitle = linkedActivityTitle(expense.activityId);
@@ -1050,20 +1050,20 @@ export default function TripExpensesPanel({
                 >
                   <div className='min-w-0 flex-1'>
                     <div className='flex items-start gap-2'>
-                      <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600'>
+                      <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
                         <Icon className='h-4 w-4' />
                       </span>
                       <div className='min-w-0'>
-                        <p className='break-words font-medium text-gray-900'>
+                        <p className='break-words font-display text-base font-semibold text-foreground'>
                           {expense.title}
                         </p>
-                        <p className='text-xs text-gray-500'>
+                        <p className='text-xs text-muted-foreground'>
                           {expenseCategoryLabel(expense.category)} ·{" "}
                           {formatExpenseDate(expense.expenseDate)}
                         </p>
                         {(expense.paidBy ||
                           (expense.splitBetween?.length ?? 0) > 0) && (
-                          <p className='mt-1 text-xs text-violet-700'>
+                          <p className='mt-1 text-xs text-muted-foreground'>
                             {expense.paidBy
                               ? `Paid by ${expense.paidBy}`
                               : "Payer not set"}
@@ -1079,20 +1079,20 @@ export default function TripExpensesPanel({
                       </div>
                     </div>
                     {expense.notes && (
-                      <p className='mt-2 break-words pl-10 text-sm text-gray-600'>
+                      <p className='mt-2 break-words pl-11 text-sm text-muted-foreground'>
                         {expense.notes}
                       </p>
                     )}
                     {activityTitle && (
-                      <p className='mt-1 flex items-start gap-1 pl-10 text-xs text-blue-600'>
+                      <p className='mt-1 flex items-start gap-1 pl-11 text-xs font-medium text-primary'>
                         <MapPin className='mt-0.5 h-3 w-3 shrink-0' />
                         <span className='break-words'>Linked: {activityTitle}</span>
                       </p>
                     )}
                   </div>
-                  <div className='flex items-center justify-between gap-3 border-t border-gray-100 pt-3 sm:shrink-0 sm:border-0 sm:pt-0'>
+                  <div className='flex items-center justify-between gap-3 border-t border-border pt-3 sm:shrink-0 sm:border-0 sm:pt-0'>
                     <div className='text-right'>
-                      <p className='text-lg font-semibold text-gray-900'>
+                      <p className='font-display text-xl font-semibold text-foreground'>
                         {formatMoney(shownAmount, shownCurrency)}
                       </p>
                       {isConverted &&
@@ -1122,10 +1122,11 @@ export default function TripExpensesPanel({
                     </div>
                     <Button
                       type='button'
-                      variant='destructive'
+                      variant='ghost'
                       size='sm'
                       onClick={() => handleDelete(expense)}
                       aria-label={`Delete ${expense.title}`}
+                      className='text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
                     >
                       <Trash2 className='h-4 w-4' />
                     </Button>
