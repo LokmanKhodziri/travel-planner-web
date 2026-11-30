@@ -50,8 +50,11 @@ export default function PrivacyPage() {
         <Section title='How we use it'>
           <p>
             We use this data to provide the planner, maps, prayer times, expense
-            tracking, sharing, offline plans and community trust signals. We do
-            not sell personal data or use it for advertising.
+            tracking, sharing, offline plans and community trust signals. Product
+            analytics count page views and a few activation actions, such as
+            creating a trip or opening the sample trip; they do not include trip
+            titles, notes, feedback messages or other free text. We do not sell
+            personal data or use it for advertising.
           </p>
         </Section>
 

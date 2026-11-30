@@ -75,9 +75,10 @@ export default function SharedTripView({
     if (current) {
       current.activities.push(activity);
     } else {
+      const dayNumber = days.size + 1;
       days.set(dateKey, {
         dateKey,
-        label: formatDay(activity.startTime),
+        label: trip.isDraft ? `Day ${dayNumber}` : formatDay(activity.startTime),
         activities: [activity],
       });
     }
@@ -122,8 +123,10 @@ export default function SharedTripView({
           {trip.title}
         </h1>
         <p className='mt-2 flex items-center gap-2 text-sm text-gray-600 sm:text-base'>
-          <CalendarDays className='h-4 w-4 shrink-0 text-blue-600' />
-          {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+          <CalendarDays className='h-4 w-4 shrink-0 text-primary' />
+          {trip.isDraft
+            ? "Draft plan · dates not set"
+            : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
         </p>
         {trip.description && (
           <p className='mt-4 leading-7 text-gray-600'>{trip.description}</p>

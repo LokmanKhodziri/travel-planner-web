@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { api, ApiError } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import {
   enqueueMutation,
   isNetworkError,
@@ -87,6 +88,7 @@ function isConflictError(error: unknown): boolean {
 
 interface ItineraryActivitiesProps {
   tripId: string;
+  isDraft?: boolean;
   startDate: string;
   endDate: string;
   locations: Pick<
@@ -249,6 +251,7 @@ function locationsAreNearby(
 
 export default function ItineraryActivities({
   tripId,
+  isDraft = false,
   startDate,
   endDate,
   locations,
@@ -648,6 +651,10 @@ export default function ItineraryActivities({
     setError(null);
     try {
       const result = await api.importCalendar(tripId, file);
+      trackEvent("calendar_imported", {
+        imported: result.imported,
+        skipped: result.skipped,
+      });
       loadActivities();
       setScheduleNotice(
         `Imported ${result.imported} event${
@@ -1505,7 +1512,9 @@ export default function ItineraryActivities({
                 }`}
               >
                 <span className='block text-sm font-semibold'>{day.label}</span>
-                <span className='block text-xs opacity-80'>{day.shortDate}</span>
+                <span className='block text-xs opacity-80'>
+                  {isDraft ? "Draft" : day.shortDate}
+                </span>
                 <span className='mt-1 block text-xs'>
                   {count} activit{count === 1 ? "y" : "ies"}
                 </span>
@@ -1597,8 +1606,11 @@ export default function ItineraryActivities({
                   {selectedDay?.label ?? "Selected day"} timeline
                 </h3>
               <p className='text-sm text-gray-500'>
-                {selectedDay?.shortDate ?? selectedDate}
-                {prayerTimes ? ` · ${prayerTimes.timezone}` : ""}
+                {isDraft
+                  ? "Draft plan · dates not set"
+                  : `${selectedDay?.shortDate ?? selectedDate}${
+                      prayerTimes ? ` · ${prayerTimes.timezone}` : ""
+                    }`}
               </p>
               <p className='mt-1 text-xs text-gray-500'>
                 Drag activities to reorder. Use ⋯ on each card to edit or move.
@@ -1615,37 +1627,41 @@ export default function ItineraryActivities({
                 <Plus className='h-4 w-4' />
                 Add activity
               </Button>
-              <input
-                ref={importCalendarInputRef}
-                type='file'
-                accept='.ics,text/calendar'
-                className='hidden'
-                onChange={(event) =>
-                  void handleCalendarImport(event.target.files)
-                }
-              />
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                className='gap-2'
-                disabled={importingCalendar}
-                onClick={() => importCalendarInputRef.current?.click()}
-              >
-                <CalendarPlus className='h-4 w-4' />
-                {importingCalendar ? "Importing…" : "Import .ics"}
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                className='gap-2'
-                onClick={() => setShowBookingImport(true)}
-              >
-                <Plane className='h-4 w-4' />
-                Import booking
-              </Button>
-              <span className='rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
+              {!isDraft && (
+                <>
+                  <input
+                    ref={importCalendarInputRef}
+                    type='file'
+                    accept='.ics,text/calendar'
+                    className='hidden'
+                    onChange={(event) =>
+                      void handleCalendarImport(event.target.files)
+                    }
+                  />
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    className='gap-2'
+                    disabled={importingCalendar}
+                    onClick={() => importCalendarInputRef.current?.click()}
+                  >
+                    <CalendarPlus className='h-4 w-4' />
+                    {importingCalendar ? "Importing…" : "Import .ics"}
+                  </Button>
+                  <Button
+                    type='button'
+                    size='sm'
+                    variant='outline'
+                    className='gap-2'
+                    onClick={() => setShowBookingImport(true)}
+                  >
+                    <Plane className='h-4 w-4' />
+                    Import booking
+                  </Button>
+                </>
+              )}
+              <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>
                 {selectedActivities.length} activit
                 {selectedActivities.length === 1 ? "y" : "ies"}
               </span>
@@ -1833,7 +1849,7 @@ export default function ItineraryActivities({
             </h3>
             <p className='text-sm text-gray-600'>
               One-click to add suggestions to {selectedDay?.label ?? "the selected day"}{" "}
-              ({selectedDay?.shortDate ?? selectedDate}). Times are picked
+              ({isDraft ? "draft plan" : (selectedDay?.shortDate ?? selectedDate)}). Times are picked
               automatically — expand a card to adjust.
             </p>
           </div>
@@ -2076,7 +2092,11 @@ export default function ItineraryActivities({
         saving={submitting}
         dateKey={selectedDate}
         dayLabel={selectedDay?.label ?? "Selected day"}
-        shortDate={selectedDay?.shortDate ?? selectedDate}
+        shortDate={
+          isDraft
+            ? "Draft plan"
+            : (selectedDay?.shortDate ?? selectedDate)
+        }
         locations={sortedLocations}
         defaultStartTime={nextAvailableActivityTime.startTime}
         defaultEndTime={nextAvailableActivityTime.endTime}

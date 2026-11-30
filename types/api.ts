@@ -58,6 +58,7 @@ export interface ApiTrip {
   imageCreditUrl?: string | null;
   startDate: string;
   endDate: string;
+  isDraft?: boolean;
   userId: string;
   destinationCity?: string | null;
   destinationLat?: number | null;
@@ -248,6 +249,7 @@ export interface SharedTrip {
   imageCreditUrl?: string | null;
   startDate: string;
   endDate: string;
+  isDraft?: boolean;
   destinationCity: string | null;
   locations: {
     id: string;

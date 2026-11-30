@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { Button } from "./ui/button";
 
 interface SampleTripButtonProps {
@@ -24,6 +25,7 @@ export default function SampleTripButton({
     setError(null);
     try {
       const trip = await api.createDemoTrip();
+      trackEvent("sample_trip_opened");
       router.push(`/trips/${trip.id}`);
     } catch (err) {
       setError(

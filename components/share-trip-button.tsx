@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import type { GuestSuggestion } from "@/types/api";
 import { Button } from "./ui/button";
 import {
@@ -106,6 +107,7 @@ export default function ShareTripButton({
     setError(null);
     try {
       const result = await api.enableTripShare(tripId);
+      trackEvent("share_link_created");
       setToken(result.token);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not create a share link");

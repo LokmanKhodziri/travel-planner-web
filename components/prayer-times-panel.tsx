@@ -14,6 +14,7 @@ import { Compass, MapPin } from "lucide-react";
 
 interface PrayerTimesPanelProps {
   tripId: string;
+  isDraft?: boolean;
   defaultDate: string;
   hasLocations: boolean;
   latitude?: number;
@@ -58,6 +59,7 @@ function displayDate(value: string) {
 
 export default function PrayerTimesPanel({
   tripId,
+  isDraft = false,
   defaultDate,
   hasLocations,
   latitude,
@@ -108,6 +110,12 @@ export default function PrayerTimesPanel({
           <p className="mt-1 text-sm text-gray-500">
             Calculated for your first trip location, using your saved method.
           </p>
+          {isDraft && (
+            <p className="mt-3 rounded-xl border border-saffron/30 bg-saffron-soft/60 p-3 text-xs leading-5 text-amber-900">
+              Dates are not set. Prayer times use the draft day until you set
+              the real dates.
+            </p>
+          )}
         </div>
         <div>
           <label
