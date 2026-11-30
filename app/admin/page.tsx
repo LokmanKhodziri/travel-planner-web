@@ -84,6 +84,18 @@ interface AdminPlacesResponse {
   rows: AdminPlaceRow[];
 }
 
+interface AdminFeedback {
+  id: string;
+  message: string;
+  page: string | null;
+  status: "OPEN" | "RESOLVED";
+  createAt: string;
+  user: {
+    email: string;
+    name: string | null;
+  };
+}
+
 interface AdminSettings {
   sessionTimeoutMinutes: number;
   accessTokenMinutes: number;
@@ -115,6 +127,7 @@ const adminNav = [
   { href: "#locations", label: "Locations" },
   { href: "#prayer-facilities", label: "Prayer facilities" },
   { href: "#halal-restaurants", label: "Halal restaurants" },
+  { href: "#feedback", label: "Feedback" },
   { href: "#settings", label: "System settings" },
 ];
 
@@ -347,7 +360,7 @@ export default async function AdminPage({
   const tripsPage = pageParam(rawParams.tripsPage);
   const locationsPage = pageParam(rawParams.locationsPage);
 
-  const [summary, users, trips, locations, prayerFacilities, halalRestaurants, settings] = await Promise.all([
+  const [summary, users, trips, locations, prayerFacilities, halalRestaurants, feedback, settings] = await Promise.all([
     fetchApiServer<AdminSummary>("/api/admin/summary"),
     fetchApiServer<Paginated<AdminUser>>(
       `/api/admin/users?page=${usersPage}&limit=${ADMIN_PAGE_SIZE}`,
@@ -360,6 +373,9 @@ export default async function AdminPage({
     ),
     fetchApiServer<AdminPlacesResponse>("/api/admin/prayer-facilities"),
     fetchApiServer<AdminPlacesResponse>("/api/admin/halal-restaurants"),
+    fetchApiServer<Paginated<AdminFeedback>>(
+      "/api/admin/feedback?page=1&limit=20",
+    ),
     fetchApiServer<AdminSettings>("/api/admin/settings"),
   ]);
 
@@ -525,6 +541,57 @@ export default async function AdminPage({
             description="Live Google Places Halal restaurant discovery around recent trip locations."
           >
             <PlacesSection data={halalRestaurants} />
+          </Section>
+
+          <Section
+            id="feedback"
+            title="Beta feedback"
+            description="Notes sent from the in-app feedback dialog."
+          >
+            {feedback.items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No feedback yet. Notes will appear here as testers send them.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  {feedback.total} note{feedback.total === 1 ? "" : "s"} · latest
+                  first
+                </p>
+                {feedback.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-border p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-display text-base font-semibold text-foreground">
+                          {item.user.name ?? item.user.email}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.user.email}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-secondary px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {new Date(item.createAt).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground/90">
+                      {item.message}
+                    </p>
+                    {item.page && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Page: {item.page}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           <Section id="settings" title="System settings" description="Read-only runtime and integration settings.">

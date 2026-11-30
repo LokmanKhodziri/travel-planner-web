@@ -64,7 +64,8 @@ export default function PrivacyPage() {
             visited and map tiles you chose to download. Signing out clears
             cached pages; downloaded map tiles stay on the device until you
             remove them from the trip&apos;s Map tab. We do not use advertising
-            cookies.
+            cookies. If you send beta feedback, we store the message, the page
+            you were on and your account so the maintainer can follow up.
           </p>
         </Section>
 
