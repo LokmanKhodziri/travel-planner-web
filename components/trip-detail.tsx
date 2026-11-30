@@ -3,7 +3,7 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, CalendarPlus, Clock, Copy, MapPin, Plus } from "lucide-react";
+import { Calendar, CalendarPlus, Clock, Copy, MapPin, Plus, Printer } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
@@ -500,6 +500,15 @@ export default function TripDetailClient({
             <span className='hidden sm:inline'>
               {duplicating ? "Duplicating…" : "Duplicate"}
             </span>
+          </Button>
+          <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
+            <Link
+              href={`/trips/${trip.id}/print`}
+              aria-label='Print itinerary'
+            >
+              <Printer className='h-4 w-4' />
+              <span className='hidden sm:inline'>Print</span>
+            </Link>
           </Button>
           {isOwner && (
             <ShareTripButton tripId={trip.id} tripTitle={trip.title} />
