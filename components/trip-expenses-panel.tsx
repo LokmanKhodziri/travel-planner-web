@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import {
   enqueueMutation,
   isNetworkError,
@@ -485,6 +486,7 @@ export default function TripExpensesPanel({
         clientId,
       });
       setExpenses((prev) => [created, ...prev]);
+      trackEvent("expense_created", { category, currency });
       resetExpenseForm();
       setOfflineNotice(null);
     } catch (err) {

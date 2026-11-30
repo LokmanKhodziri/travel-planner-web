@@ -82,6 +82,7 @@ export default function PrivacyPage() {
             <li>Neon Object Storage for user-uploaded images.</li>
             <li>Resend for verification and password-reset emails.</li>
             <li>Hosting and analytics providers for operating and improving the service.</li>
+            <li>Vercel Analytics for pageviews and PostHog for product events. PostHog autocapture and session recording are disabled.</li>
           </ul>
           <p>
             These providers have their own privacy policies. Only the data needed
