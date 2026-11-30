@@ -65,6 +65,21 @@ test("a trip shared with followers is read-only and can be turned off", async ({
     await pageA.waitForURL(/\/trips\/(?!new)[^/]+$/);
     const tripUrl = pageA.url();
 
+    // A non-follower sees the prompt, not the plan.
+    await pageB.goto(`/u/${owner.username}`);
+    await expect(
+      pageB.getByText(`Follow @${owner.username} to see shared plans`),
+    ).toBeVisible();
+    await expect(pageB.getByText(tripTitle, { exact: true })).toHaveCount(0);
+
+    // Following first means B will receive the share notification.
+    await pageB
+      .getByRole("button", { name: `Follow @${owner.username}` })
+      .click();
+    await expect(
+      pageB.getByRole("button", { name: `Unfollow @${owner.username}` }),
+    ).toBeVisible();
+
     // Owner enables follower sharing from the share dialog.
     await pageA.getByRole("button", { name: `Share ${tripTitle}` }).click();
     const shareDialog = pageA.getByRole("dialog");
@@ -80,30 +95,13 @@ test("a trip shared with followers is read-only and can be turned off", async ({
       .getByRole("button", { name: "Close share dialog" })
       .click();
 
-    // A non-follower sees the prompt, not the plan.
-    await pageB.goto(`/u/${owner.username}`);
+    // The follower gets a notification with a direct read-only link.
+    await pageB.goto("/notifications");
     await expect(
-      pageB.getByText(`Follow @${owner.username} to see shared plans`),
+      pageB.getByText(/shared a plan with followers/i),
     ).toBeVisible();
-    await expect(pageB.getByText(tripTitle, { exact: true })).toHaveCount(0);
-
-    // Following reveals the shared plan.
-    await pageB
-      .getByRole("button", { name: `Follow @${owner.username}` })
-      .click();
-    await expect(
-      pageB.getByRole("button", { name: `Unfollow @${owner.username}` }),
-    ).toBeVisible();
-    await pageB.reload();
-    await expect(
-      pageB.getByText("Plans shared with followers", { exact: true }),
-    ).toBeVisible();
-    const tripLink = pageB
-      .getByRole("link")
-      .filter({ hasText: tripTitle })
-      .first();
-    await expect(tripLink).toBeVisible();
-    await tripLink.click();
+    await expect(pageB.getByText(tripTitle, { exact: true })).toBeVisible();
+    await pageB.getByRole("link", { name: "View plan" }).click();
 
     await pageB.waitForURL(
       new RegExp(`/u/${owner.username}/trips/[^/]+$`),
@@ -117,6 +115,17 @@ test("a trip shared with followers is read-only and can be turned off", async ({
     await expect(
       pageB.getByRole("button", { name: /Suggest a change/i }),
     ).toHaveCount(0);
+
+    // The plan also appears on the owner's public profile.
+    await pageB.goto(`/u/${owner.username}`);
+    await expect(
+      pageB.getByText("Plans shared with followers", { exact: true }),
+    ).toBeVisible();
+    const tripLink = pageB
+      .getByRole("link")
+      .filter({ hasText: tripTitle })
+      .first();
+    await expect(tripLink).toBeVisible();
 
     // Turning sharing off removes it from the public profile.
     await pageA.goto(tripUrl);
@@ -136,6 +145,8 @@ test("a trip shared with followers is read-only and can be turned off", async ({
     await expect(
       pageB.getByText("No plans shared with followers yet"),
     ).toBeVisible();
+    await pageB.goto("/notifications");
+    await expect(pageB.getByText(tripTitle, { exact: true })).toHaveCount(0);
   } finally {
     await deleteAccount(pageA);
     await deleteAccount(pageB);

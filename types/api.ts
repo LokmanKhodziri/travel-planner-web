@@ -72,12 +72,22 @@ export interface ApiUserProfile extends Omit<ApiPublicUser, "isFollowing" | "fol
   isSelf: boolean;
 }
 
+export interface ApiNotificationTrip {
+  id: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  imageUrl: string | null;
+  isDraft: boolean;
+}
+
 export interface ApiNotification {
   id: string;
-  type: "FOLLOW";
+  type: "FOLLOW" | "TRIP_SHARED";
   readAt: string | null;
   createAt: string;
   actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;
+  trip: ApiNotificationTrip | null;
   isFollowing: boolean;
 }
 

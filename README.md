@@ -175,7 +175,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual follows shown as friends, and user search
 - **Follower notifications** — in-app bell, unread badge and one-tap follow back
 - **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
-- **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; expenses and budgets stay private
+- **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; existing followers get a notification with a direct link, and expenses and budgets stay private
 - **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
 - **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox

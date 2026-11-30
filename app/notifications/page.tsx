@@ -25,8 +25,9 @@ export default async function NotificationsPage() {
             Notifications
           </h1>
           <p className='mt-2 max-w-2xl text-sm leading-6 text-muted-foreground'>
-            New followers, and a quick way to follow them back. Notifications
-            never expose your email or trip details.
+            New followers and plans shared by travelers you follow, with a
+            quick way to follow back or open the read-only plan. Notifications
+            never expose your email or private trip details.
           </p>
         </div>
       </section>
