@@ -95,13 +95,15 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
   }
 
   const days = dateKeysBetween(trip.startDate, trip.endDate);
-  const dateLabel = `${new Date(`${trip.startDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
-    "en-GB",
-    { day: "numeric", month: "long", year: "numeric" },
-  )} – ${new Date(`${trip.endDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
-    "en-GB",
-    { day: "numeric", month: "long", year: "numeric" },
-  )}`;
+  const dateLabel = trip.isDraft
+    ? `Draft plan · ${days.length}-day plan · dates not set`
+    : `${new Date(`${trip.startDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
+        "en-GB",
+        { day: "numeric", month: "long", year: "numeric" },
+      )} – ${new Date(`${trip.endDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
+        "en-GB",
+        { day: "numeric", month: "long", year: "numeric" },
+      )}`;
 
   return (
     <main className="page-shell print-page py-8">
@@ -126,7 +128,7 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
       <article className="rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm sm:p-8">
         <header className="border-b border-gray-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
-            Musafir-Go itinerary
+            {trip.isDraft ? "Musafir-Go draft itinerary" : "Musafir-Go itinerary"}
           </p>
           <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{trip.title}</h1>
           <p className="mt-1 text-sm text-gray-600">{dateLabel}</p>
@@ -150,7 +152,7 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
         </header>
 
         <section className="mt-6 space-y-7">
-          {days.map((dayKey) => {
+          {days.map((dayKey, dayIndex) => {
             const dayActivities = getActivitiesOverlappingDate(
               activities,
               dayKey,
@@ -159,11 +161,13 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
               <div key={dayKey} className="print-day">
                 <div className="flex items-baseline justify-between gap-3 border-b border-gray-100 pb-1">
                   <h2 className="text-lg font-semibold">
-                    {formatDayLabel(dayKey)}
+                    {trip.isDraft ? `Day ${dayIndex + 1}` : formatDayLabel(dayKey)}
                   </h2>
-                  <span className="text-xs text-gray-500">
-                    {plannerDateKey(new Date(`${dayKey}T12:00:00`))}
-                  </span>
+                  {!trip.isDraft && (
+                    <span className="text-xs text-gray-500">
+                      {plannerDateKey(new Date(`${dayKey}T12:00:00`))}
+                    </span>
+                  )}
                 </div>
 
                 {dayActivities.length === 0 ? (

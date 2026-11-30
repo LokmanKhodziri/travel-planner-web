@@ -38,10 +38,15 @@ export default async function TripsPage() {
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
   );
 
-  const activeTrips = sortedTrips.filter((trip) => isTripActiveOnDate(trip, today));
-  const upcomingTrips = sortedTrips.filter((trip) => isTripUpcoming(trip, today));
+  const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
+  const activeTrips = sortedTrips.filter(
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
+  );
+  const upcomingTrips = sortedTrips.filter(
+    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+  );
   const pastTrips = sortedTrips
-    .filter((trip) => isTripPast(trip, today))
+    .filter((trip) => !trip.isDraft && isTripPast(trip, today))
     .sort(
       (a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime(),
     );
@@ -114,6 +119,31 @@ export default async function TripsPage() {
         </div>
       ) : (
         <div className='space-y-10'>
+          {draftTrips.length > 0 && (
+            <section className='space-y-5'>
+              <div className='flex flex-wrap items-end justify-between gap-3'>
+                <div>
+                  <div className='mb-2 flex items-center gap-2'>
+                    <span className='h-px w-6 bg-saffron' />
+                    <span className='eyebrow'>Dates not set</span>
+                  </div>
+                  <h2 className='font-display text-2xl font-semibold tracking-tight text-foreground'>
+                    Draft plans ({draftTrips.length})
+                  </h2>
+                </div>
+                <p className='max-w-sm text-sm leading-6 text-muted-foreground'>
+                  Plan now, set the dates when the deal is right. The whole
+                  itinerary moves with you.
+                </p>
+              </div>
+              <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+                {draftTrips.map((trip) => (
+                  <TripListCard key={trip.id} trip={trip} />
+                ))}
+              </div>
+            </section>
+          )}
+
           {activeTrips.length > 0 && (
             <section className='space-y-5'>
               <div className='flex items-center gap-2'>

@@ -48,6 +48,7 @@ import {
 
 interface TripExpensesPanelProps {
   tripId: string;
+  isDraft?: boolean;
   startDate: string;
   endDate: string;
   travelers?: string[];
@@ -78,6 +79,7 @@ function formatExpenseDate(value: string) {
 
 export default function TripExpensesPanel({
   tripId,
+  isDraft = false,
   startDate,
   endDate,
   travelers = [],
@@ -577,6 +579,12 @@ export default function TripExpensesPanel({
             Set a trip budget, split by category if you like, then log what you
             actually spend.
           </p>
+          {isDraft && (
+            <p className='mt-3 rounded-xl border border-saffron/30 bg-saffron-soft/60 p-3 text-xs leading-5 text-amber-900'>
+              Dates are not set. Expenses use the draft days and move with the
+              plan when you set the dates.
+            </p>
+          )}
         </div>
         <label className='flex items-center gap-2 text-sm text-gray-600'>
           <span className='font-medium'>Show in</span>

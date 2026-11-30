@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "./ui/button";
+import { trackEvent } from "@/lib/analytics";
 import type { ApiLocation } from "@/types/api";
 import {
   downloadMapRegion,
@@ -79,6 +80,11 @@ export default function OfflineMapPanel({
         locations,
         signal: controller.signal,
         onProgress: setProgress,
+      });
+      trackEvent("offline_map_downloaded", {
+        tiles: meta.tileCount,
+        zoom: meta.maxZoom,
+        mb: Math.max(1, Math.round(meta.bytes / (1024 * 1024))),
       });
       setRegion(meta);
       setStorage(await getStorageEstimate());

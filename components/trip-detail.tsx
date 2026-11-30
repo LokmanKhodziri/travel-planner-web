@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
+  CalendarClock,
   CalendarPlus,
   Clock,
   Copy,
@@ -28,11 +29,13 @@ import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
+import SetTripDatesDialog from "./set-trip-dates-dialog";
 import OfflineMapPanel from "./offline-map-panel";
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import {
   saveBudget,
   saveExpenses,
@@ -162,6 +165,7 @@ export default function TripDetailClient({
   const [currencyError, setCurrencyError] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [showSetDates, setShowSetDates] = useState(false);
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -391,6 +395,7 @@ export default function TripDetailClient({
     setDuplicateError(null);
     try {
       const copy = await api.duplicateTrip(trip.id);
+      trackEvent("trip_duplicated");
       router.push(`/trips/${copy.id}`);
     } catch (e) {
       setDuplicateError(
@@ -416,14 +421,19 @@ export default function TripDetailClient({
           <div className='absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent' />
           <div className='absolute inset-x-0 bottom-0 p-5 text-[#f7f1e6] sm:p-8'>
             <p className='text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#f2cd85]'>
-              Your journey
+              {trip.isDraft ? "Draft plan" : "Your journey"}
             </p>
             <h1 className='mt-1.5 break-words font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl'>
               {trip.title}
             </h1>
             <p className='mt-2 flex items-center gap-2 text-sm text-[#e8efe9]'>
               <Calendar className='h-4 w-4 shrink-0' />
-              {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+              {trip.isDraft
+                ? `Dates not set · ${Math.round(
+                    (trip.endDate.getTime() - trip.startDate.getTime()) /
+                      86_400_000,
+                  ) + 1}-day plan`
+                : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
             </p>
           </div>
           <TripCoverCredit
@@ -435,14 +445,19 @@ export default function TripDetailClient({
         <div className='pattern-lattice relative overflow-hidden rounded-[1.75rem] bg-emerald-deep p-6 text-[#f7f1e6] sm:p-8'>
           <div className='pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/10' />
           <p className='text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#f2cd85]'>
-            Your journey
+            {trip.isDraft ? "Draft plan" : "Your journey"}
           </p>
           <h1 className='mt-1.5 break-words font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl'>
             {trip.title}
           </h1>
           <p className='mt-2 flex items-center gap-2 text-sm text-[#e8efe9]'>
             <Calendar className='h-4 w-4 shrink-0' />
-            {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+            {trip.isDraft
+              ? `Dates not set · ${Math.round(
+                  (trip.endDate.getTime() - trip.startDate.getTime()) /
+                    86_400_000,
+                ) + 1}-day plan`
+              : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
           </p>
         </div>
       )}
@@ -459,6 +474,12 @@ export default function TripDetailClient({
                 }`}
               >
                 {role === "EDITOR" ? "Editor access" : "View only"}
+              </span>
+            )}
+            {trip.isDraft && (
+              <span className='inline-flex items-center gap-1 rounded-full border border-saffron/40 bg-saffron-soft px-2.5 py-0.5 text-xs font-semibold text-amber-800'>
+                <CalendarClock className='h-3.5 w-3.5' />
+                Draft plan · dates not set
               </span>
             )}
             <div className='flex items-center gap-2'>
@@ -497,6 +518,16 @@ export default function TripDetailClient({
             )}
           </div>
           <div className='flex flex-wrap items-center gap-2 lg:justify-end'>
+            {trip.isDraft && canEdit && (
+              <Button
+                type='button'
+                onClick={() => setShowSetDates(true)}
+                className='w-full gap-2 sm:w-auto'
+              >
+                <CalendarClock className='h-4 w-4' />
+                Set dates
+              </Button>
+            )}
             {canEdit && (
               <Button asChild className='w-full sm:w-auto'>
                 <Link href={`/trips/${trip.id}/itinerary/new`}>
@@ -511,15 +542,17 @@ export default function TripDetailClient({
               role={role}
               currentUserId={currentUserId}
             />
-            <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
-              <a
-                href={api.getTripCalendarUrl(trip.id)}
-                aria-label='Add trip to calendar'
-              >
-                <CalendarPlus className='h-4 w-4' />
-                <span className='hidden sm:inline'>Calendar</span>
-              </a>
-            </Button>
+            {!trip.isDraft && (
+              <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
+                <a
+                  href={api.getTripCalendarUrl(trip.id)}
+                  aria-label='Add trip to calendar'
+                >
+                  <CalendarPlus className='h-4 w-4' />
+                  <span className='hidden sm:inline'>Calendar</span>
+                </a>
+              </Button>
+            )}
             <Button
               type='button'
               variant='outline'
@@ -537,6 +570,7 @@ export default function TripDetailClient({
               <Link
                 href={`/trips/${trip.id}/print`}
                 aria-label='Print itinerary'
+                onClick={() => trackEvent("print_opened")}
               >
                 <Printer className='h-4 w-4' />
                 <span className='hidden sm:inline'>Print</span>
@@ -667,14 +701,17 @@ export default function TripDetailClient({
                             Dates
                           </p>
                           <p className='mt-1 text-sm font-semibold text-foreground'>
-                            {formatDate(trip.startDate)} –{" "}
-                            {formatDate(trip.endDate)}
+                            {trip.isDraft
+                              ? "Dates not set"
+                              : `${formatDate(trip.startDate)} – ${formatDate(
+                                  trip.endDate,
+                                )}`}
                           </p>
                           <p className='text-xs text-muted-foreground'>
                             {`${Math.round(
                               (trip.endDate.getTime() - trip.startDate.getTime()) /
                                 (1000 * 60 * 60 * 24),
-                            ) + 1} days`}
+                            ) + 1} days${trip.isDraft ? " · draft" : ""}`}
                           </p>
                         </div>
                       </div>
@@ -750,7 +787,7 @@ export default function TripDetailClient({
                                 {day.label}
                               </p>
                               <p className='text-xs text-muted-foreground'>
-                                {day.shortDate}
+                                {trip.isDraft ? "Draft day" : day.shortDate}
                               </p>
                             </div>
                             <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary'>
@@ -868,6 +905,7 @@ export default function TripDetailClient({
               <div className='-mx-3 sm:-mx-4 md:-mx-6'>
               <ItineraryActivities
                 tripId={trip.id}
+                isDraft={trip.isDraft === true}
                 startDate={trip.startDate.toISOString()}
                 endDate={trip.endDate.toISOString()}
                 locations={tripLocations.map((loc) => ({
@@ -887,6 +925,7 @@ export default function TripDetailClient({
             <TabsContent value='expenses'>
               <TripExpensesPanel
                 tripId={trip.id}
+                isDraft={trip.isDraft === true}
                 startDate={trip.startDate.toISOString()}
                 endDate={trip.endDate.toISOString()}
                 travelers={travelers}
@@ -913,6 +952,7 @@ export default function TripDetailClient({
           <TabsContent value='prayer'>
             <PrayerTimesPanel
               tripId={trip.id}
+              isDraft={trip.isDraft === true}
               defaultDate={defaultDate}
               hasLocations={hasLocations}
               latitude={tripLocations[0]?.latitude}
@@ -961,6 +1001,12 @@ export default function TripDetailClient({
           </TabsContent>
         </Tabs>
       </div>
+
+      <SetTripDatesDialog
+        open={showSetDates}
+        tripId={trip.id}
+        onClose={() => setShowSetDates(false)}
+      />
 
       <div className='mt-8 text-center text-sm text-gray-500'>
         <Button asChild variant='outline'>

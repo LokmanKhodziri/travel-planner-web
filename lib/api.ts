@@ -179,6 +179,17 @@ export const api = {
         }),
       },
     ),
+  setTripDates: (
+    tripId: string,
+    body: { startDate: string; endDate: string },
+  ) =>
+    fetchApi<{ trip: ApiTrip; shiftedSeconds: number }>(
+      `/api/trips/${tripId}/set-dates`,
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
   exportAccountData: () =>
     fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {
@@ -287,8 +298,10 @@ export const api = {
   createTrip: (body: {
     title: string;
     description: string;
-    startDate: string;
-    endDate: string;
+    startDate?: string;
+    endDate?: string;
+    isDraft?: boolean;
+    draftDays?: number;
     imageUrl?: string;
     imageCredit?: string | null;
     imageCreditUrl?: string | null;

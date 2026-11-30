@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { Button } from "./ui/button";
 
 type FeedbackButtonVariant = "icon" | "menu" | "default";
@@ -64,6 +65,9 @@ export default function FeedbackButton({
           typeof window !== "undefined"
             ? `${window.location.pathname}${window.location.search}`
             : undefined,
+      });
+      trackEvent("feedback_sent", {
+        length: message.trim().length,
       });
       setSent(true);
     } catch (err) {

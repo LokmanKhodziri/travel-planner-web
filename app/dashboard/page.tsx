@@ -40,8 +40,13 @@ export default async function DashboardPage() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const todayKey = localDateKey(today);
-  const todayTrips = sortedTrips.filter((trip) => isTripActiveOnDate(trip, today));
-  const upcomingTrips = sortedTrips.filter((trip) => isTripUpcoming(trip, today));
+  const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
+  const todayTrips = sortedTrips.filter(
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
+  );
+  const upcomingTrips = sortedTrips.filter(
+    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+  );
   const recentTrips = sortedTrips
     .filter((trip) => !todayTrips.some((todayTrip) => todayTrip.id === trip.id))
     .slice(0, 3);
@@ -113,7 +118,13 @@ export default async function DashboardPage() {
                 ? "You have no trips yet. Create your first one and we will build the days for you."
                 : todayTrips.length > 0
                   ? `You have ${todayTrips.length} trip${todayTrips.length > 1 ? "s" : ""} happening today and ${upcomingTrips.length} more coming up.`
-                  : `You have ${trips.length} trip${trips.length > 1 ? "s" : ""} saved, with ${upcomingTrips.length} coming up.`}
+                  : `You have ${trips.length} trip${trips.length > 1 ? "s" : ""} saved, with ${upcomingTrips.length} coming up${
+                      draftTrips.length > 0
+                        ? ` and ${draftTrips.length} draft plan${
+                            draftTrips.length === 1 ? "" : "s"
+                          }`
+                        : ""
+                    }.`}
             </p>
             <div className='mt-5 flex flex-wrap gap-2.5'>
               <Button

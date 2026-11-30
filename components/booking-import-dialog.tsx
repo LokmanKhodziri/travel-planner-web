@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { Button } from "./ui/button";
 import type { BookingKind, BookingPreviewItem } from "@/types/api";
 
@@ -150,6 +151,10 @@ export default function BookingImportDialog({
         chosen,
         new Date().getTimezoneOffset(),
       );
+      trackEvent("booking_imported", {
+        stops: result.imported,
+        skipped: result.skipped,
+      });
       onImported(result);
       onClose();
     } catch (err) {

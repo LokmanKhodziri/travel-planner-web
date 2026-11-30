@@ -3,7 +3,13 @@ import TripCoverCredit from "@/components/trip-cover-credit";
 import type { ApiTrip } from "@/types/api";
 import { getTotalTripDays, getTripDayNumber } from "@/lib/trip-dates";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
-import { ArrowRight, CalendarIcon, MapPin, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarIcon,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -20,6 +26,7 @@ export default function TripListCard({
   const dayNumber = getTripDayNumber(trip.startDate, today);
   const totalDays = getTotalTripDays(trip.startDate, trip.endDate);
   const isActive = variant === "active";
+  const isDraft = trip.isDraft === true;
 
   return (
     <div className='group relative h-full'>
@@ -51,10 +58,20 @@ export default function TripListCard({
                 Active now
               </span>
             )}
+            {isDraft && !isActive && (
+              <span className='absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow-sm'>
+                <CalendarClock className='h-3 w-3' />
+                Draft plan
+              </span>
+            )}
 
             <div className='absolute inset-x-0 bottom-0 p-4 pr-14 text-white'>
               <p className='text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70'>
-                {isActive ? `Day ${dayNumber} of ${totalDays}` : "Saved journey"}
+                {isActive
+                  ? `Day ${dayNumber} of ${totalDays}`
+                  : isDraft
+                    ? "Draft journey"
+                    : "Saved journey"}
               </p>
               <h3 className='mt-1 line-clamp-2 font-display text-xl font-semibold leading-tight'>
                 {trip.title}
@@ -70,15 +87,21 @@ export default function TripListCard({
             <div className='mt-5 flex items-center justify-between gap-3 border-t border-border pt-4'>
               <span className='flex items-center gap-1.5 text-xs font-medium text-muted-foreground'>
                 <CalendarIcon className='h-3.5 w-3.5 shrink-0 text-primary' />
-                {new Date(trip.startDate).toLocaleDateString(undefined, {
-                  day: "numeric",
-                  month: "short",
-                })}{" "}
-                –{" "}
-                {new Date(trip.endDate).toLocaleDateString(undefined, {
-                  day: "numeric",
-                  month: "short",
-                })}
+                {isDraft ? (
+                  "Dates not set"
+                ) : (
+                  <>
+                    {new Date(trip.startDate).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                    })}{" "}
+                    –{" "}
+                    {new Date(trip.endDate).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </>
+                )}
               </span>
               <span className='inline-flex items-center gap-1 text-xs font-semibold text-primary'>
                 Open trip

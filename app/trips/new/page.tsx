@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { buildTripCoverUrl } from "@/lib/trip-image";
 import {
   CURRENCY_OPTIONS,
@@ -69,6 +70,8 @@ export default function NewTripsPage() {
   const [localCurrency, setLocalCurrency] = useState("MYR");
   const [durationAmount, setDurationAmount] = useState("");
   const [durationUnit, setDurationUnit] = useState<"days" | "months">("days");
+  const [isDraft, setIsDraft] = useState(false);
+  const [draftDays, setDraftDays] = useState("3");
   const [error, setError] = useState<string | null>(null);
 
   const tripLengthLabel =
@@ -227,10 +230,27 @@ export default function NewTripsPage() {
     const title = formData.get("title")?.toString();
     const description = formData.get("description")?.toString();
     const location = formData.get("initialLocation")?.toString().trim();
-    if (!title || !description || !startDate || !endDate) return;
-    if (endDate < startDate) {
-      setError("End date cannot be before the start date.");
-      return;
+    if (!title || !description) return;
+
+    const parsedDraftDays = Number(draftDays);
+    if (isDraft) {
+      if (
+        !Number.isFinite(parsedDraftDays) ||
+        parsedDraftDays < 1 ||
+        parsedDraftDays > 30
+      ) {
+        setError("Choose between 1 and 30 days for the draft plan.");
+        return;
+      }
+    } else {
+      if (!startDate || !endDate) {
+        setError("Choose start and end dates, or plan without dates.");
+        return;
+      }
+      if (endDate < startDate) {
+        setError("End date cannot be before the start date.");
+        return;
+      }
     }
 
     const chosenImage =
@@ -255,8 +275,9 @@ export default function NewTripsPage() {
       const trip = await api.createTrip({
         title,
         description,
-        startDate,
-        endDate,
+        ...(isDraft
+          ? { isDraft: true, draftDays: parsedDraftDays }
+          : { startDate, endDate }),
         localCurrency,
         ...(chosenImage ? { imageUrl: chosenImage } : {}),
         ...(coverMode === "photo" && photo
@@ -297,6 +318,11 @@ export default function NewTripsPage() {
         }
       }
 
+      trackEvent("trip_created", {
+        cover: coverMode,
+        location: Boolean(location),
+        draft: isDraft,
+      });
       router.push(`/trips/${trip.id}`);
     } catch (err) {
       console.error(err);
@@ -371,33 +397,81 @@ export default function NewTripsPage() {
               </p>
             </div>
 
-            <div className='grid gap-4 sm:grid-cols-2'>
-              <div>
-                <label className='field-label'>Start date</label>
+            <div className='rounded-xl border border-border bg-background/50 p-4'>
+              <label className='flex cursor-pointer items-start gap-3'>
                 <input
-                  type='date'
-                  name='startDate'
-                  value={startDate}
-                  onChange={(event) =>
-                    handleStartDateChange(event.target.value)
-                  }
-                  required
-                  className='field mt-1'
+                  type='checkbox'
+                  checked={isDraft}
+                  onChange={(event) => {
+                    setIsDraft(event.target.checked);
+                    setError(null);
+                  }}
+                  className='mt-0.5 h-4 w-4 shrink-0 accent-primary'
                 />
-              </div>
-              <div>
-                <label className='field-label'>End date</label>
-                <input
-                  type='date'
-                  name='endDate'
-                  value={endDate}
-                  min={startDate || undefined}
-                  onChange={(event) => setEndDate(event.target.value)}
-                  required
-                  className='field mt-1'
-                />
-              </div>
+                <span>
+                  <span className='block text-sm font-semibold text-foreground'>
+                    I don&apos;t know my dates yet
+                  </span>
+                  <span className='mt-0.5 block text-xs leading-5 text-muted-foreground'>
+                    Plan the days now. Set the real dates later and the whole
+                    plan moves with you.
+                  </span>
+                </span>
+              </label>
             </div>
+
+            {isDraft ? (
+              <div className='rounded-xl border border-border bg-background/50 p-4'>
+                <label htmlFor='draft-days' className='field-label'>
+                  How many days are you planning?
+                </label>
+                <div className='mt-1 flex items-center gap-3'>
+                  <input
+                    id='draft-days'
+                    type='number'
+                    min='1'
+                    max='30'
+                    value={draftDays}
+                    onChange={(event) => setDraftDays(event.target.value)}
+                    className='field w-28'
+                  />
+                  <span className='text-sm text-muted-foreground'>
+                    days in the draft
+                  </span>
+                </div>
+                <p className='mt-2 text-xs text-muted-foreground'>
+                  You can change the dates later without losing the plan.
+                </p>
+              </div>
+            ) : (
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <div>
+                  <label className='field-label'>Start date</label>
+                  <input
+                    type='date'
+                    name='startDate'
+                    value={startDate}
+                    onChange={(event) =>
+                      handleStartDateChange(event.target.value)
+                    }
+                    required
+                    className='field mt-1'
+                  />
+                </div>
+                <div>
+                  <label className='field-label'>End date</label>
+                  <input
+                    type='date'
+                    name='endDate'
+                    value={endDate}
+                    min={startDate || undefined}
+                    onChange={(event) => setEndDate(event.target.value)}
+                    required
+                    className='field mt-1'
+                  />
+                </div>
+              </div>
+            )}
 
             <div>
               <label className='field-label'>Trip currency</label>
@@ -418,42 +492,44 @@ export default function NewTripsPage() {
               </p>
             </div>
 
-            <div className='rounded-xl border border-blue-100 bg-blue-50/50 p-4'>
-              <label className='field-label'>Trip duration</label>
-              <div className='mt-1 grid grid-cols-[1fr_auto] gap-3'>
-                <input
-                  type='number'
-                  min='1'
-                  value={durationAmount}
-                  onChange={(event) =>
-                    handleDurationAmountChange(event.target.value)
-                  }
-                  placeholder='e.g. 3'
-                  className='field'
-                />
-                <select
-                  value={durationUnit}
-                  onChange={(event) =>
-                    handleDurationUnitChange(
-                      event.target.value as "days" | "months",
-                    )
-                  }
-                  className='field'
-                >
-                  <option value='days'>days</option>
-                  <option value='months'>months</option>
-                </select>
-              </div>
-              <p className='mt-2 text-xs text-gray-500'>
-                Optional. Choose a start date, then type a duration to auto-fill
-                the end date.
-              </p>
-              {tripLengthLabel && (
-                <p className='mt-2 text-xs font-medium text-blue-700'>
-                  {tripLengthLabel}
+            {!isDraft && (
+              <div className='rounded-xl border border-border bg-background/50 p-4'>
+                <label className='field-label'>Trip duration</label>
+                <div className='mt-1 grid grid-cols-[1fr_auto] gap-3'>
+                  <input
+                    type='number'
+                    min='1'
+                    value={durationAmount}
+                    onChange={(event) =>
+                      handleDurationAmountChange(event.target.value)
+                    }
+                    placeholder='e.g. 3'
+                    className='field'
+                  />
+                  <select
+                    value={durationUnit}
+                    onChange={(event) =>
+                      handleDurationUnitChange(
+                        event.target.value as "days" | "months",
+                      )
+                    }
+                    className='field'
+                  >
+                    <option value='days'>days</option>
+                    <option value='months'>months</option>
+                  </select>
+                </div>
+                <p className='mt-2 text-xs text-gray-500'>
+                  Optional. Choose a start date, then type a duration to
+                  auto-fill the end date.
                 </p>
-              )}
-            </div>
+                {tripLengthLabel && (
+                  <p className='mt-2 text-xs font-medium text-primary'>
+                    {tripLengthLabel}
+                  </p>
+                )}
+              </div>
+            )}
 
             <section className='rounded-2xl border border-gray-200 bg-gray-50/60 p-4 sm:p-5'>
               <div className='flex flex-wrap items-start justify-between gap-2'>
