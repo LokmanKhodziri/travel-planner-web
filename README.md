@@ -102,6 +102,7 @@ be same-site (`app.example.com` + `api.example.com`). Local development uses
 | `/u/[username]/following` | Public following list |
 | `/people` | Find travelers, follow people and see mutual friends |
 | `/notifications` | Follow notifications with one-tap follow back |
+| `/settings/blocked` | Blocked travelers with one-tap unblock |
 | `/offline.html` | Saved offline plan viewer (service-worker fallback and quick access) |
 | `/globe` | 3D globe of visited locations |
 | `/profile` | Profile, home city, timezone, prayer settings, password |
@@ -173,6 +174,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual follows shown as friends, and user search
 - **Follower notifications** — in-app bell, unread badge and one-tap follow back
 - **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
+- **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
 - **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
 - **Email verification**, password reset and account deletion

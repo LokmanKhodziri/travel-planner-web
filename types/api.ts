@@ -85,6 +85,17 @@ export interface ApiNotificationsResponse {
   notifications: ApiNotification[];
 }
 
+export interface ApiBlockedUser
+  extends Omit<ApiPublicUser, "isFollowing" | "followsYou"> {
+  blockedAt: string;
+}
+
+export type ReportReason =
+  | "SPAM"
+  | "HARASSMENT"
+  | "IMPERSONATION"
+  | "OTHER";
+
 export interface TripDateOption {
   id: string;
   label: string;

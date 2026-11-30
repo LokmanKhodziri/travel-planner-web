@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import CopyProfileLink from "@/components/copy-profile-link";
 import FollowButton from "@/components/follow-button";
+import ProfileSafetyActions from "@/components/profile-safety-actions";
 import { fetchApiServer, getSession } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import type { ApiUserProfile } from "@/types/api";
@@ -175,6 +176,12 @@ export default async function PublicProfilePage({
               </Link>
             )}
             <CopyProfileLink username={profile.username} />
+            {viewer && !profile.isSelf && (
+              <ProfileSafetyActions
+                username={profile.username}
+                name={displayName}
+              />
+            )}
           </div>
         </div>
 

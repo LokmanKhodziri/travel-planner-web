@@ -329,6 +329,12 @@ export default async function ProfilePage() {
                   username={user.username}
                   className='w-full justify-center'
                 />
+                <Link
+                  href='/settings/blocked'
+                  className='inline-flex text-xs font-semibold text-primary hover:underline'
+                >
+                  Manage blocked travelers →
+                </Link>
                 <p className='text-xs leading-5 text-muted-foreground'>
                   {user.discoverable === false
                     ? "You are hidden from traveler search. Your profile link still works, and you can turn discovery back on in Edit profile."

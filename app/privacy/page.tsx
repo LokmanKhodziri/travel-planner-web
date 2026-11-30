@@ -48,6 +48,11 @@ export default function PrivacyPage() {
             <li>Travel data: trips, dates, locations, activities, budgets and expenses.</li>
             <li>Preferences: home city, timezone, prayer calculation method and Asr madhab.</li>
             <li>Sharing data: view-only trip links and guest suggestions.</li>
+            <li>
+              Safety data: accounts you block and private reports you send,
+              including the reason and optional details, reviewed by the
+              maintainer.
+            </li>
             <li>Community trust votes for mosques and Halal places.</li>
             <li>Security data needed to keep sessions working, such as refresh-session records.</li>
           </ul>

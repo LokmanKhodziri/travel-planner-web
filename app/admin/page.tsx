@@ -1,4 +1,5 @@
 import { fetchApiServer, getSession } from "@/lib/auth";
+import AdminReportActions from "@/components/admin-report-actions";
 import Link from "next/link";
 
 interface AdminSummary {
@@ -7,6 +8,7 @@ interface AdminSummary {
   locations: number;
   activities: number;
   activeSessions: number;
+  openReports: number;
 }
 
 interface AdminUser {
@@ -96,6 +98,27 @@ interface AdminFeedback {
   };
 }
 
+interface AdminReport {
+  id: string;
+  reason: "SPAM" | "HARASSMENT" | "IMPERSONATION" | "OTHER";
+  details: string | null;
+  status: "OPEN" | "RESOLVED";
+  createdAt: string;
+  resolvedAt: string | null;
+  reporter: {
+    id: string;
+    email: string;
+    name: string | null;
+    username: string | null;
+  };
+  reported: {
+    id: string;
+    email: string;
+    name: string | null;
+    username: string | null;
+  };
+}
+
 interface AdminSettings {
   sessionTimeoutMinutes: number;
   accessTokenMinutes: number;
@@ -128,8 +151,16 @@ const adminNav = [
   { href: "#prayer-facilities", label: "Prayer facilities" },
   { href: "#halal-restaurants", label: "Halal restaurants" },
   { href: "#feedback", label: "Feedback" },
+  { href: "#reports", label: "Reports" },
   { href: "#settings", label: "System settings" },
 ];
+
+const reportReasonLabels: Record<AdminReport["reason"], string> = {
+  SPAM: "Spam or fake account",
+  HARASSMENT: "Harassment or abuse",
+  IMPERSONATION: "Impersonation",
+  OTHER: "Something else",
+};
 
 function StatCard({
   label,
@@ -359,8 +390,9 @@ export default async function AdminPage({
   const usersPage = pageParam(rawParams.usersPage);
   const tripsPage = pageParam(rawParams.tripsPage);
   const locationsPage = pageParam(rawParams.locationsPage);
+  const reportsPage = pageParam(rawParams.reportsPage);
 
-  const [summary, users, trips, locations, prayerFacilities, halalRestaurants, feedback, settings] = await Promise.all([
+  const [summary, users, trips, locations, prayerFacilities, halalRestaurants, feedback, reports, settings] = await Promise.all([
     fetchApiServer<AdminSummary>("/api/admin/summary"),
     fetchApiServer<Paginated<AdminUser>>(
       `/api/admin/users?page=${usersPage}&limit=${ADMIN_PAGE_SIZE}`,
@@ -375,6 +407,9 @@ export default async function AdminPage({
     fetchApiServer<AdminPlacesResponse>("/api/admin/halal-restaurants"),
     fetchApiServer<Paginated<AdminFeedback>>(
       "/api/admin/feedback?page=1&limit=20",
+    ),
+    fetchApiServer<Paginated<AdminReport>>(
+      `/api/admin/reports?page=${reportsPage}&limit=${ADMIN_PAGE_SIZE}`,
     ),
     fetchApiServer<AdminSettings>("/api/admin/settings"),
   ]);
@@ -417,12 +452,13 @@ export default async function AdminPage({
 
         <div className="min-w-0 max-w-full space-y-8">
           <Section id="overview" title="Overview" description="High-level platform statistics.">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
               <StatCard label="Users" value={summary.users} />
               <StatCard label="Trips" value={summary.trips} />
               <StatCard label="Locations" value={summary.locations} />
               <StatCard label="Activities" value={summary.activities} />
               <StatCard label="Active Sessions" value={summary.activeSessions} />
+              <StatCard label="Open Reports" value={summary.openReports} />
             </div>
           </Section>
 
@@ -541,6 +577,102 @@ export default async function AdminPage({
             description="Live Google Places Halal restaurant discovery around recent trip locations."
           >
             <PlacesSection data={halalRestaurants} />
+          </Section>
+
+          <Section
+            id="reports"
+            title="Traveler reports"
+            description="Private safety reports submitted from public traveler profiles."
+          >
+            {reports.items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No traveler reports. Reports will appear here for review.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  {reports.total} report{reports.total === 1 ? "" : "s"} · open
+                  reports first
+                </p>
+                {reports.items.map((report) => (
+                  <div
+                    key={report.id}
+                    className={`rounded-xl border p-4 ${
+                      report.status === "OPEN"
+                        ? "border-amber-200 bg-amber-50/40"
+                        : "border-border"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-display text-base font-semibold text-foreground">
+                          {reportReasonLabels[report.reason]}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground/80">
+                            {report.reporter.name ??
+                              report.reporter.username ??
+                              report.reporter.email}
+                          </span>{" "}
+                          reported{" "}
+                          <span className="font-medium text-foreground/80">
+                            {report.reported.name ??
+                              report.reported.username ??
+                              report.reported.email}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
+                            report.status === "OPEN"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-secondary text-muted-foreground"
+                          }`}
+                        >
+                          {report.status}
+                        </span>
+                        <AdminReportActions
+                          reportId={report.id}
+                          status={report.status}
+                        />
+                      </div>
+                    </div>
+
+                    {report.details && (
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground/90">
+                        {report.details}
+                      </p>
+                    )}
+
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Reported{" "}
+                      {new Date(report.createdAt).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      {report.resolvedAt && (
+                        <>
+                          {" "}
+                          · resolved{" "}
+                          {new Date(report.resolvedAt).toLocaleDateString(
+                            "en-GB",
+                          )}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Pager
+              section="reports"
+              page={reports.page}
+              totalPages={reports.totalPages}
+              total={reports.total}
+              params={params}
+            />
           </Section>
 
           <Section

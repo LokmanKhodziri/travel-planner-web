@@ -28,6 +28,8 @@ import type {
   ApiPublicUser,
   ApiUserProfile,
   ApiNotificationsResponse,
+  ApiBlockedUser,
+  ReportReason,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -140,6 +142,31 @@ export const api = {
       method: "POST",
       body: JSON.stringify(ids?.length ? { ids } : {}),
     }),
+  getBlockedUsers: () =>
+    fetchApi<ApiBlockedUser[]>("/api/users/blocks"),
+  blockUser: (username: string) =>
+    fetchApi<{ blocked: boolean }>(
+      `/api/users/${encodeURIComponent(username)}/block`,
+      { method: "POST" },
+    ),
+  unblockUser: (username: string) =>
+    fetchApi<{ blocked: boolean }>(
+      `/api/users/${encodeURIComponent(username)}/block`,
+      { method: "DELETE" },
+    ),
+  reportUser: (
+    username: string,
+    body: { reason: ReportReason; details?: string | null },
+  ) =>
+    fetchApi<{ reported: boolean }>(
+      `/api/users/${encodeURIComponent(username)}/report`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  updateAdminReport: (id: string, status: "OPEN" | "RESOLVED") =>
+    fetchApi<{ id: string; status: "OPEN" | "RESOLVED" }>(
+      `/api/admin/reports/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+    ),
   uploadImage: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
