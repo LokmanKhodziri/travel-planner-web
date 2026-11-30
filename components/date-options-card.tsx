@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { CURRENCY_OPTIONS } from "@/lib/expense-categories";
 import type { TripDateOption } from "@/types/api";
 import { Button } from "./ui/button";
 
@@ -16,6 +17,7 @@ interface DateOptionsCardProps {
   options: TripDateOption[];
   canEdit: boolean;
   isDraft: boolean;
+  defaultCurrency: string;
 }
 
 function formatRange(option: TripDateOption) {
@@ -34,12 +36,17 @@ export default function DateOptionsCard({
   options,
   canEdit,
   isDraft,
+  defaultCurrency,
 }: DateOptionsCardProps) {
   const [items, setItems] = useState(options);
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [fare, setFare] = useState("");
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [airline, setAirline] = useState("");
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [usingId, setUsingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -49,6 +56,10 @@ export default function DateOptionsCard({
     setLabel("");
     setStartDate("");
     setEndDate("");
+    setFare("");
+    setCurrency(defaultCurrency);
+    setAirline("");
+    setNote("");
     setError(null);
     setAdding(false);
   }
@@ -71,6 +82,10 @@ export default function DateOptionsCard({
         label: label.trim(),
         startDate,
         endDate,
+        targetFare: fare.trim() ? Number(fare) : null,
+        currency: fare.trim() ? currency : null,
+        airline: airline.trim() || null,
+        note: note.trim() || null,
       });
       setItems((current) =>
         [...current, option].sort((left, right) =>
@@ -200,6 +215,52 @@ export default function DateOptionsCard({
               />
             </div>
           </div>
+          <div className='rounded-xl border border-saffron/30 bg-saffron-soft/40 p-3'>
+            <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-900'>
+              Price watch (optional)
+            </p>
+            <div className='mt-2 grid grid-cols-[1fr_auto] gap-2'>
+              <input
+                id='date-option-fare'
+                type='number'
+                min='0'
+                step='0.01'
+                value={fare}
+                onChange={(event) => setFare(event.target.value)}
+                placeholder='Target fare'
+                className='field'
+              />
+              <select
+                id='date-option-currency'
+                value={currency}
+                onChange={(event) => setCurrency(event.target.value)}
+                className='field w-24'
+                aria-label='Fare currency'
+              >
+                {CURRENCY_OPTIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <input
+              id='date-option-airline'
+              value={airline}
+              onChange={(event) => setAirline(event.target.value)}
+              placeholder='Airline or route (e.g. AirAsia KUL–KIX)'
+              maxLength={120}
+              className='field mt-2'
+            />
+            <input
+              id='date-option-note'
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder='Note (optional)'
+              maxLength={500}
+              className='field mt-2'
+            />
+          </div>
           <div className='flex justify-end gap-2'>
             <Button
               type='button'
@@ -239,6 +300,25 @@ export default function DateOptionsCard({
                     <CalendarRange className='h-3.5 w-3.5 shrink-0 text-primary' />
                     {formatRange(option)}
                   </p>
+                  {option.targetFare != null && (
+                    <span className='mt-1.5 inline-flex rounded-full bg-saffron-soft px-2 py-0.5 text-[10px] font-semibold text-amber-900'>
+                      {option.currency ?? defaultCurrency}{" "}
+                      {Number(option.targetFare).toLocaleString(undefined, {
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      target
+                    </span>
+                  )}
+                  {option.airline && (
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      {option.airline}
+                    </p>
+                  )}
+                  {option.note && (
+                    <p className='mt-1 text-xs leading-5 text-muted-foreground'>
+                      {option.note}
+                    </p>
+                  )}
                 </div>
                 {canEdit && (
                   <div className='flex shrink-0 items-center gap-1'>
