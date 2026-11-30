@@ -6,12 +6,13 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Musafir-Go",
     description:
       "Plan a Muslim-friendly trip with prayer times, mosques, Halal food, itineraries and a shared budget.",
+    id: "/",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#020617",
-    theme_color: "#2563eb",
+    background_color: "#f7f1e6",
+    theme_color: "#0f5b47",
     categories: ["travel", "lifestyle", "productivity"],
     icons: [
       {

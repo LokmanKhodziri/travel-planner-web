@@ -586,8 +586,8 @@ export default function TripExpensesPanel({
             </p>
           )}
         </div>
-        <label className='flex items-center gap-2 text-sm text-gray-600'>
-          <span className='font-medium'>Show in</span>
+        <label className='flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-600'>
+          <span className='whitespace-nowrap font-medium'>Show in</span>
           <select
             value={displayCurrency}
             onChange={(event) => {
