@@ -501,6 +501,7 @@ function SortableTimelineActivityRow({
               }
             >
               <select
+                aria-label={`Move ${block.activity.title} to another day`}
                 value={activityPrimaryDateKey(block.activity)}
                 onChange={(e) =>
                   onMoveActivity(block.activity, e.target.value)

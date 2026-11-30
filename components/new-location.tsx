@@ -121,7 +121,7 @@ export default function NewLocationClient({ tripId }: { tripId: string }) {
                   {suggestions.map((suggestion) => (
                     <li
                       key={suggestion.id}
-                      className='cursor-pointer px-4 py-3 text-sm text-gray-800 hover:bg-slate-50'
+                      className='cursor-pointer px-4 py-3 text-sm text-gray-800 hover:bg-secondary'
                       onMouseDown={() =>
                         handleSelectSuggestion(suggestion.description)
                       }
