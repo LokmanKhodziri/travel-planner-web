@@ -28,6 +28,7 @@ import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
+import OfflineMapPanel from "./offline-map-panel";
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
@@ -943,6 +944,11 @@ export default function TripDetailClient({
                   Map
                 </h2>
               </div>
+              <OfflineMapPanel
+                tripId={trip.id}
+                tripTitle={trip.title}
+                locations={tripLocations}
+              />
               <div className='h-[26rem] overflow-hidden rounded-2xl border border-border sm:h-[32rem] lg:h-[36rem]'>
                 <Map
                   itineraries={tripLocations.map((loc, idx) => ({
