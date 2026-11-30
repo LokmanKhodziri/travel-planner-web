@@ -17,6 +17,7 @@ export type AnalyticsEvent =
   | "share_link_created"
   | "guest_suggestion_created"
   | "expense_created"
+  | "traveler_followed"
   | "login_completed"
   | "signup_completed"
   | "trip_duplicated"

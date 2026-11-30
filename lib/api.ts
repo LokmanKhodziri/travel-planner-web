@@ -25,6 +25,8 @@ import type {
   ApiTripPhoto,
   BookingPreviewItem,
   TripDateOption,
+  ApiPublicUser,
+  ApiUserProfile,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -104,6 +106,30 @@ export class ApiError extends Error {
 
 export const api = {
   getMe: () => fetchApi<ApiUser>("/api/auth/me"),
+  searchUsers: (query: string) =>
+    fetchApi<ApiPublicUser[]>(
+      `/api/users/search?q=${encodeURIComponent(query)}`,
+    ),
+  getUserProfile: (username: string) =>
+    fetchApi<ApiUserProfile>(`/api/users/${encodeURIComponent(username)}`),
+  getUserFollowers: (username: string) =>
+    fetchApi<ApiPublicUser[]>(
+      `/api/users/${encodeURIComponent(username)}/followers`,
+    ),
+  getUserFollowing: (username: string) =>
+    fetchApi<ApiPublicUser[]>(
+      `/api/users/${encodeURIComponent(username)}/following`,
+    ),
+  followUser: (username: string) =>
+    fetchApi<{ following: boolean; followers: number }>(
+      `/api/users/${encodeURIComponent(username)}/follow`,
+      { method: "POST" },
+    ),
+  unfollowUser: (username: string) =>
+    fetchApi<{ following: boolean; followers: number }>(
+      `/api/users/${encodeURIComponent(username)}/follow`,
+      { method: "DELETE" },
+    ),
   uploadImage: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -216,6 +242,7 @@ export const api = {
     fetchApi<Record<string, unknown>>("/api/auth/me/export"),
   updateProfile: (body: {
     name?: string;
+    username?: string;
     homeCity?: string | null;
     timezone?: string | null;
     preferredCurrency?: string | null;
@@ -370,7 +397,11 @@ export const api = {
     fetchApi<ApiTripMember[]>(`/api/trips/${id}/members`),
   addTripMember: (
     id: string,
-    body: { email: string; role: "EDITOR" | "VIEWER" },
+    body: {
+      role: "EDITOR" | "VIEWER";
+      email?: string;
+      username?: string;
+    },
   ) =>
     fetchApi<ApiTripMember>(`/api/trips/${id}/members`, {
       method: "POST",

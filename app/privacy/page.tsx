@@ -39,6 +39,11 @@ export default function PrivacyPage() {
         <Section title='What we collect'>
           <ul className='list-disc space-y-1.5 pl-5'>
             <li>Account details: name, email address, profile photo and password hash.</li>
+            <li>
+              Public profile: your username, display name, photo and home city.
+              These are visible to other travelers, and your follower list is
+              public. Your email address and trips are never shown.
+            </li>
             <li>Travel data: trips, dates, locations, activities, budgets and expenses.</li>
             <li>Preferences: home city, timezone, prayer calculation method and Asr madhab.</li>
             <li>Sharing data: view-only trip links and guest suggestions.</li>

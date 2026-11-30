@@ -4,6 +4,7 @@ export interface ApiUser {
   id: string;
   email: string;
   name: string | null;
+  username?: string | null;
   image: string | null;
   homeCity?: string | null;
   timezone?: string | null;
@@ -46,7 +47,27 @@ export interface ApiTripMember {
     email: string;
     name: string | null;
     image: string | null;
+    username?: string | null;
   };
+}
+
+export interface ApiPublicUser {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  homeCity: string | null;
+  createAt: string;
+  isFollowing: boolean;
+  followsYou: boolean;
+}
+
+export interface ApiUserProfile extends Omit<ApiPublicUser, "isFollowing" | "followsYou"> {
+  counts: { followers: number; following: number };
+  isFollowing: boolean;
+  followsYou: boolean;
+  isMutual: boolean;
+  isSelf: boolean;
 }
 
 export interface TripDateOption {
