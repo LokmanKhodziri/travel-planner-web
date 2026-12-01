@@ -163,8 +163,8 @@ export default function NotificationsList() {
             Nothing here yet
           </p>
           <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-            New followers and plans shared by travelers you follow show up
-            here. You can follow people back to become friends.
+            New followers, trip invites and plans shared by travelers you
+            follow show up here. You can follow people back to become friends.
           </p>
           <Link
             href='/people'
@@ -178,8 +178,8 @@ export default function NotificationsList() {
           {items.map((item) => {
             const actor = item.actor;
             const isUnread = !item.readAt;
-            const sharedTrip =
-              item.type === "TRIP_SHARED" ? item.trip : null;
+            const tripContext =
+              item.type === "FOLLOW" ? null : item.trip;
             return (
               <li
                 key={item.id}
@@ -225,11 +225,13 @@ export default function NotificationsList() {
                           {actor.name ?? `@${actor.username}`}
                         </Link>{" "}
                         <span className='text-muted-foreground'>
-                          {sharedTrip ? (
+                          {tripContext ? (
                             <>
-                              shared a plan with followers:{" "}
+                              {item.type === "TRIP_ADDED"
+                                ? "added you to "
+                                : "shared a plan with followers: "}
                               <span className='font-medium text-foreground'>
-                                {sharedTrip.title}
+                                {tripContext.title}
                               </span>
                               .
                             </>
@@ -240,18 +242,22 @@ export default function NotificationsList() {
                       </>
                     ) : (
                       <span className='text-muted-foreground'>
-                        {sharedTrip
-                          ? `A traveler shared the plan “${sharedTrip.title}”.`
+                        {tripContext
+                          ? `A traveler ${
+                              item.type === "TRIP_ADDED"
+                                ? "added you to"
+                                : "shared the plan"
+                            } “${tripContext.title}”.`
                           : "A traveler started following you."}
                       </span>
                     )}
                   </p>
-                  {sharedTrip && (
+                  {tripContext && (
                     <p className='mt-0.5 text-xs text-muted-foreground'>
                       {formatTripRange(
-                        sharedTrip.startDate,
-                        sharedTrip.endDate,
-                        sharedTrip.isDraft,
+                        tripContext.startDate,
+                        tripContext.endDate,
+                        tripContext.isDraft,
                       )}
                     </p>
                   )}
@@ -267,12 +273,16 @@ export default function NotificationsList() {
 
                 {actor && (
                   <div className='shrink-0'>
-                    {sharedTrip ? (
+                    {tripContext ? (
                       <Link
-                        href={`/u/${actor.username}/trips/${sharedTrip.id}`}
+                        href={
+                          item.type === "TRIP_ADDED"
+                            ? `/trips/${tripContext.id}`
+                            : `/u/${actor.username}/trips/${tripContext.id}`
+                        }
                         className='inline-flex rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90'
                       >
-                        View plan
+                        {item.type === "TRIP_ADDED" ? "Open trip" : "View plan"}
                       </Link>
                     ) : item.isFollowing ? (
                       <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>

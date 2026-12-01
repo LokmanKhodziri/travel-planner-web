@@ -77,8 +77,16 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText(viewerEmail)).toBeVisible();
 
+  // Viewer gets a trip-invite notification with a direct link.
+  await viewerPage.goto("/notifications");
+  await expect(viewerPage.getByText(/added you to/i)).toBeVisible();
+  await expect(
+    viewerPage.getByText(tripTitle, { exact: true }),
+  ).toBeVisible();
+  await viewerPage.getByRole("link", { name: "Open trip" }).click();
+  await viewerPage.waitForURL(`**/trips/${trip.id}`);
+
   // Viewer sees a read-only trip.
-  await viewerPage.goto(`/trips/${trip.id}`);
   await expect(viewerPage.getByText("View only")).toBeVisible();
   await expect(
     viewerPage.getByRole("button", { name: /^Members/ }),
@@ -134,6 +142,10 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await viewerPage.waitForURL("**/dashboard");
   await viewerPage.goto(`/trips/${trip.id}`);
   await expect(viewerPage.getByText("Trip Not Found.")).toBeVisible();
+
+  // Leaving removes the trip-invite notification.
+  await viewerPage.goto("/notifications");
+  await expect(viewerPage.getByText(tripTitle, { exact: true })).toHaveCount(0);
 
   // Clean up both accounts.
   await viewerContext.request.delete(`${API_URL}/api/auth/me`, {

@@ -83,7 +83,7 @@ export interface ApiNotificationTrip {
 
 export interface ApiNotification {
   id: string;
-  type: "FOLLOW" | "TRIP_SHARED";
+  type: "FOLLOW" | "TRIP_SHARED" | "TRIP_ADDED";
   readAt: string | null;
   createAt: string;
   actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;

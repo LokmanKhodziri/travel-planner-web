@@ -65,7 +65,10 @@ test("signup, trip cover, expenses, sharing, suggestion and account deletion", a
   // Share the trip and leave a guest suggestion.
   await page.getByRole("button", { name: /^Share / }).click();
   await page.getByRole("button", { name: /Create view-only link/i }).click();
-  const shareUrl = await page.locator("#share-url").inputValue();
+  const shareInput = page.locator("#share-url");
+  await expect(shareInput).toBeVisible();
+  await expect(shareInput).not.toHaveValue("");
+  const shareUrl = await shareInput.inputValue();
   expect(shareUrl).toContain("/shared/");
   await page.getByRole("button", { name: /Close share dialog/i }).click();
 
