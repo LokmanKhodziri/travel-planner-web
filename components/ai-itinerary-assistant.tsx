@@ -164,11 +164,12 @@ export default function AiItineraryAssistant({
 
             {status && !status.configured && (
               <div className='mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900'>
-                AI editing is not configured on this environment yet. Add
+                AI editing is not configured on this environment yet. Add an
+                AI provider key (for example
                 <code className='mx-1 rounded bg-white/70 px-1.5 py-0.5 text-xs'>
-                  AI_GATEWAY_API_KEY
+                  GROQ_API_KEY
                 </code>
-                to the API environment and redeploy.
+                ) to the API environment and redeploy.
               </div>
             )}
 
