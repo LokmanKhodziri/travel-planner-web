@@ -320,6 +320,26 @@ export interface ExchangeRate {
   rateDate: string;
 }
 
+export type TripEventType =
+  | "MEMBER_ADDED"
+  | "MEMBER_REMOVED"
+  | "ROLE_CHANGED"
+  | "SHARED_FOLLOWERS"
+  | "SHARING_STOPPED";
+
+export interface ApiTripEvent {
+  id: string;
+  type: TripEventType;
+  metadata: Record<string, unknown> | null;
+  createAt: string;
+  actor: {
+    id: string;
+    username: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
 export interface ApiTripComment {
   id: string;
   body: string;

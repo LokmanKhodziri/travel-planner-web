@@ -31,6 +31,7 @@ import type {
   ApiBlockedUser,
   ApiSuggestedUser,
   ApiTripComment,
+  ApiTripEvent,
   ReportReason,
   TripVisibility,
   ApiFollowerTripsResponse,
@@ -532,6 +533,10 @@ export const api = {
   getTripComments: (tripId: string) =>
     fetchApi<ApiTripComment[]>(
       `/api/trips/${encodeURIComponent(tripId)}/comments`,
+    ),
+  getTripActivity: (tripId: string) =>
+    fetchApi<ApiTripEvent[]>(
+      `/api/trips/${encodeURIComponent(tripId)}/activity`,
     ),
   createTripComment: (tripId: string, body: string) =>
     fetchApi<ApiTripComment>(

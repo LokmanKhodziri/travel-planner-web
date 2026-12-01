@@ -147,6 +147,17 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await viewerPage.goto("/notifications");
   await expect(viewerPage.getByText(tripTitle, { exact: true })).toHaveCount(0);
 
+  // The owner can see the membership history.
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await expect(
+    page.getByText(/added Role Viewer as viewer/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/changed Role Viewer's role from viewer to editor/i),
+  ).toBeVisible();
+  await expect(page.getByText(/left the trip/i)).toBeVisible();
+
   // Clean up both accounts.
   await viewerContext.request.delete(`${API_URL}/api/auth/me`, {
     data: { password, confirm: "DELETE" },
