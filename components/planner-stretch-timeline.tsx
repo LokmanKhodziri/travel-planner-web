@@ -73,6 +73,7 @@ interface StretchTimelineView {
 interface PlannerStretchTimelineProps {
   tripId: string;
   dateKey: string;
+  timeZone?: string | null;
   activities: ApiActivity[];
   prayerTimes: PrayerTimings | null;
   showPrayerTimes: boolean;
@@ -275,6 +276,7 @@ function buildStretchTimelineView(
   prayerTimes: PrayerTimings | null,
   includePrayers: boolean,
   travelTimeByFromActivity: Map<string, ActivityTravelTimeSegment>,
+  timeZone?: string | null,
 ): StretchTimelineView {
   const sortedActivities = [...dayActivities].sort((a, b) =>
     a.startTime.localeCompare(b.startTime),
@@ -294,7 +296,7 @@ function buildStretchTimelineView(
 
   const activityBlocks: ActivityBlock[] = sortedActivities.map(
     (activity, index) => {
-      const clipped = clipActivityToDay(activity, dateKey);
+      const clipped = clipActivityToDay(activity, dateKey, timeZone);
       return {
         activity,
         activityIndex: index + 1,
@@ -375,6 +377,7 @@ interface SortableTimelineActivityRowProps {
   prayerBelowCard: boolean;
   prayers: PrayerMarker[];
   plannerDays: PlannerDay[];
+  timeZone?: string | null;
   tripId: string;
   travelTimesLoading: boolean;
   travelTimesError: string | null;
@@ -395,6 +398,7 @@ function SortableTimelineActivityRow({
   prayerBelowCard,
   prayers,
   plannerDays,
+  timeZone,
   tripId,
   travelTimesLoading,
   travelTimesError,
@@ -502,7 +506,7 @@ function SortableTimelineActivityRow({
             >
               <select
                 aria-label={`Move ${block.activity.title} to another day`}
-                value={activityPrimaryDateKey(block.activity)}
+                value={activityPrimaryDateKey(block.activity, timeZone)}
                 onChange={(e) =>
                   onMoveActivity(block.activity, e.target.value)
                 }
@@ -607,6 +611,7 @@ function SortableTimelineActivityRow({
 export default function PlannerStretchTimeline({
   tripId,
   dateKey,
+  timeZone,
   activities,
   prayerTimes,
   showPrayerTimes,
@@ -644,6 +649,7 @@ export default function PlannerStretchTimeline({
     prayerTimes,
     showPrayerTimes,
     travelTimeByFromActivity,
+    timeZone,
   );
 
   if (view.items.length === 0 && view.prayers.length === 0) return null;
@@ -753,6 +759,7 @@ export default function PlannerStretchTimeline({
                       prayerBelowCard={prayerBelowCard}
                       prayers={prayersByRow.get(index) ?? []}
                       plannerDays={plannerDays}
+                      timeZone={timeZone}
                       tripId={tripId}
                       travelTimesLoading={travelTimesLoading}
                       travelTimesError={travelTimesError}

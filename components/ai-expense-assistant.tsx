@@ -2,38 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Check,
-  Loader2,
-  Sparkles,
-  Wallet,
-  X,
-} from "lucide-react";
+import { Check, Loader2, Sparkles, Wallet, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
-import { expenseCategoryLabel } from "@/lib/expense-categories";
+import BudgetPlanDetails from "./budget-plan-details";
 import type {
-  AiExpenseSuggestion,
+  AiBudgetPlan,
+  AiBudgetTier,
   AiStatus,
-  ExpenseCategory,
+  BudgetTier,
 } from "@/types/api";
 
-function money(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat("en-MY", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: amount < 100 ? 2 : 0,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(0)}`;
-  }
-}
-
-const STYLES = [
-  { value: "budget" as const, label: "Budget" },
-  { value: "comfort" as const, label: "Comfort" },
-  { value: "luxury" as const, label: "Luxury" },
+const STYLES: { value: BudgetTier; label: string }[] = [
+  { value: "budget", label: "Budget" },
+  { value: "comfort", label: "Comfort" },
+  { value: "luxury", label: "Luxury" },
 ];
 
 export default function AiExpenseAssistant({
@@ -48,66 +31,77 @@ export default function AiExpenseAssistant({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<AiStatus | null>(null);
-  const [style, setStyle] = useState<"budget" | "comfort" | "luxury">("comfort");
+  const [style, setStyle] = useState<BudgetTier>("comfort");
+  const [totalBudget, setTotalBudget] = useState("");
+  const [budgetPeriod, setBudgetPeriod] = useState<"trip" | "day">("trip");
   const [travelers, setTravelers] = useState("");
   const [notes, setNotes] = useState("");
-  const [suggestion, setSuggestion] = useState<AiExpenseSuggestion | null>(null);
+  const [tiers, setTiers] = useState<AiBudgetTier[]>([]);
+  const [plan, setPlan] = useState<AiBudgetPlan | null>(null);
   const [generating, setGenerating] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open || status) return;
-    api
-      .getAiStatus()
-      .then(setStatus)
-      .catch(() => setStatus({ configured: false, model: "" }));
-  }, [open, status]);
+    if (!open) return;
+    if (!status) {
+      api
+        .getAiStatus()
+        .then(setStatus)
+        .catch(() => setStatus({ configured: false, model: "" }));
+    }
+    if (tiers.length === 0) {
+      api
+        .getBudgetTiers()
+        .then((result) => setTiers(result.tiers))
+        .catch(() => setTiers([]));
+    }
+  }, [open, status, tiers.length]);
 
   function reset() {
-    setSuggestion(null);
+    setPlan(null);
     setError(null);
   }
 
   async function generate() {
     setGenerating(true);
     setError(null);
-    setSuggestion(null);
+    setPlan(null);
     try {
       const result = await api.suggestAiExpenses(tripId, {
         style,
+        totalBudget: totalBudget ? Number(totalBudget) : undefined,
+        budgetPeriod,
         travelers: travelers ? Number(travelers) : undefined,
+        currency,
         notes: notes.trim() || undefined,
       });
-      setSuggestion(result.suggestion);
+      setPlan(result.suggestion);
       trackEvent("ai_expenses_suggested");
+      requestAnimationFrame(() => {
+        document
+          .getElementById("ai-budget-plan")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not suggest a budget",
-      );
+      setError(e instanceof Error ? e.message : "Could not suggest a budget");
     } finally {
       setGenerating(false);
     }
   }
 
   async function apply() {
-    if (!suggestion) return;
+    if (!plan) return;
     setApplying(true);
     setError(null);
     try {
-      await api.applyAiExpenses(
-        tripId,
-        suggestion.budget,
-        suggestion.expenses,
-      );
+      await api.applyAiExpenses(tripId, plan.budget, plan.expenses);
       setOpen(false);
-      setSuggestion(null);
+      setPlan(null);
       setNotes("");
       router.refresh();
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not apply the budget",
-      );
+      setError(e instanceof Error ? e.message : "Could not apply the budget");
     } finally {
       setApplying(false);
     }
@@ -149,11 +143,11 @@ export default function AiExpenseAssistant({
                   id='ai-expense-title'
                   className='mt-1 font-display text-2xl font-semibold text-foreground'
                 >
-                  Suggest expenses
+                  Plan the budget
                 </h2>
                 <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-                  Estimate a budget and itemized expenses for this trip. Nothing
-                  is saved until you approve.
+                  Set a total cap and the AI will split it across the days.
+                  Nothing is saved until you approve.
                 </p>
               </div>
               <button
@@ -179,18 +173,14 @@ export default function AiExpenseAssistant({
 
             <div className='mt-4 grid gap-3 sm:grid-cols-2'>
               <label className='block space-y-1 text-sm'>
-                <span className='font-medium text-foreground'>Style</span>
+                <span className='font-medium text-foreground'>Tier</span>
                 <select
                   value={style}
                   onChange={(event) =>
-                    setStyle(
-                      event.target.value as
-                        | "budget"
-                        | "comfort"
-                        | "luxury",
-                    )
+                    setStyle(event.target.value as BudgetTier)
                   }
                   className='field'
+                  aria-label='Budget tier'
                 >
                   {STYLES.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -201,7 +191,8 @@ export default function AiExpenseAssistant({
               </label>
               <label className='block space-y-1 text-sm'>
                 <span className='font-medium text-foreground'>
-                  Travelers <span className='text-muted-foreground'>(optional)</span>
+                  Travelers{" "}
+                  <span className='text-muted-foreground'>(optional)</span>
                 </span>
                 <input
                   type='number'
@@ -214,6 +205,74 @@ export default function AiExpenseAssistant({
                 />
               </label>
             </div>
+
+            <div className='mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]'>
+              <label className='block space-y-1 text-sm'>
+                <span className='font-medium text-foreground'>
+                  Total budget{" "}
+                  <span className='text-muted-foreground'>(optional)</span>
+                </span>
+                <input
+                  type='number'
+                  min='1'
+                  value={totalBudget}
+                  onChange={(event) => setTotalBudget(event.target.value)}
+                  className='field'
+                  placeholder={`Amount in ${currency}`}
+                  aria-label='Total budget'
+                />
+              </label>
+              <label className='block space-y-1 text-sm'>
+                <span className='font-medium text-foreground'>Period</span>
+                <select
+                  value={budgetPeriod}
+                  onChange={(event) =>
+                    setBudgetPeriod(event.target.value as "trip" | "day")
+                  }
+                  className='field'
+                  aria-label='Budget period'
+                >
+                  <option value='trip'>Whole trip</option>
+                  <option value='day'>Per day</option>
+                </select>
+              </label>
+            </div>
+            <p className='mt-1 text-xs text-muted-foreground'>
+              {totalBudget
+                ? budgetPeriod === "day"
+                  ? `Per-day cap in ${currency}; the AI multiplies it by the trip days.`
+                  : `Hard cap in ${currency}; the AI will not exceed it.`
+                : `Leave empty to estimate a realistic ${currency} budget.`}
+            </p>
+
+            {tiers.length > 0 && (
+              <details className='mt-3 rounded-xl border border-border bg-background/60 p-3 text-xs leading-5'>
+                <summary className='cursor-pointer font-medium text-primary'>
+                  What do Budget / Comfort / Luxury include?
+                </summary>
+                <div className='mt-2 space-y-2'>
+                  {tiers.map((tier) => (
+                    <div key={tier.id}>
+                      <p className='font-semibold text-foreground'>
+                        {tier.label}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        Transport: {tier.transport}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        Stays: {tier.accommodation}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        Food: {tier.food}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        Activities: {tier.activities}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
 
             <label className='mt-3 block space-y-1 text-sm'>
               <span className='font-medium text-foreground'>
@@ -252,12 +311,12 @@ export default function AiExpenseAssistant({
                   <Sparkles className='h-4 w-4' />
                 )}
                 {generating
-                  ? "Estimating…"
-                  : suggestion
+                  ? "Allocating…"
+                  : plan
                     ? "Regenerate"
                     : "Suggest budget"}
               </button>
-              {suggestion && (
+              {plan && (
                 <button
                   type='button'
                   onClick={() => void apply()}
@@ -274,60 +333,15 @@ export default function AiExpenseAssistant({
               )}
             </div>
 
-            {suggestion && (
-              <section className='mt-5 space-y-3 border-t border-border pt-4'>
+            {plan && (
+              <section
+                id='ai-budget-plan'
+                className='mt-5 space-y-3 border-t border-border pt-4'
+              >
                 <p className='text-sm leading-6 text-foreground/80'>
-                  {suggestion.summary}
+                  {plan.summary}
                 </p>
-                <div className='rounded-xl border border-border bg-background/60 p-3'>
-                  <div className='flex items-center justify-between gap-3'>
-                    <span className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-                      Total budget
-                    </span>
-                    <span className='font-semibold text-foreground'>
-                      {money(suggestion.budget.totalAmount, currency)}
-                    </span>
-                  </div>
-                  {suggestion.budget.categoryBudgets && (
-                    <div className='mt-2 flex flex-wrap gap-1.5'>
-                      {Object.entries(
-                        suggestion.budget.categoryBudgets,
-                      ).map(([category, amount]) => (
-                        <span
-                          key={category}
-                          className='rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground/80'
-                        >
-                          {expenseCategoryLabel(
-                            category as ExpenseCategory,
-                          )}{" "}
-                          · {money(amount, currency)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <ul className='space-y-2'>
-                  {suggestion.expenses.map((expense, index) => (
-                    <li
-                      key={`${expense.title}-${index}`}
-                      className='flex items-start justify-between gap-3 rounded-xl border border-border bg-background/60 p-3 text-sm'
-                    >
-                      <span className='min-w-0'>
-                        <span className='block font-medium text-foreground'>
-                          {expense.title}
-                        </span>
-                        <span className='text-xs text-muted-foreground'>
-                          {expenseCategoryLabel(expense.category)} ·{" "}
-                          {expense.date}
-                          {expense.notes ? ` · ${expense.notes}` : ""}
-                        </span>
-                      </span>
-                      <span className='shrink-0 font-mono text-xs text-foreground/80'>
-                        {money(expense.amount, currency)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <BudgetPlanDetails plan={plan} currency={currency} />
                 <p className='rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900'>
                   Applying replaces the trip budget and adds any expenses that
                   are not already listed.

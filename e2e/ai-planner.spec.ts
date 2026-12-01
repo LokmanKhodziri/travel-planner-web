@@ -191,10 +191,27 @@ test("the AI budget modal previews and applies a suggestion", async ({ page }) =
       body: JSON.stringify({
         suggestion: {
           summary: "A comfortable budget for two travelers.",
+          tier: "comfort",
+          tierNotes: "Comfort: metro and taxi mix, 4-star stays, mid-range halal food.",
+          totalBudget: 1200,
           budget: {
             totalAmount: 1200,
             categoryBudgets: { FOOD: 500, TRANSPORT: 700 },
           },
+          dayAllocations: [
+            {
+              date: "2026-12-10",
+              amount: 700,
+              focus: "Old city",
+              transport: "Metro",
+            },
+            {
+              date: "2026-12-11",
+              amount: 500,
+              focus: "Market",
+              transport: "Taxi",
+            },
+          ],
           expenses: [
             {
               title: "Halal dinner",
@@ -203,6 +220,8 @@ test("the AI budget modal previews and applies a suggestion", async ({ page }) =
               date: "2026-12-10",
             },
           ],
+          warnings: ["This is a sample warning."],
+          suggestions: ["Use the metro."],
         },
       }),
     });
@@ -212,7 +231,9 @@ test("the AI budget modal previews and applies a suggestion", async ({ page }) =
   await page.getByRole("button", { name: /AI budget:/i }).click();
   await page.getByRole("button", { name: /Suggest budget/i }).click();
   await expect(page.getByText("A comfortable budget for two travelers.")).toBeVisible();
-  await expect(page.getByText("Total budget")).toBeVisible();
+  await expect(page.getByText(/Estimated budget/)).toBeVisible();
+  await expect(page.getByText("Day allocation")).toBeVisible();
+  await expect(page.getByText("This is a sample warning.")).toBeVisible();
   await page.getByRole("button", { name: /Apply budget/i }).click();
 
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -301,18 +322,40 @@ test("the AI planner collects prayer, halal and pasted-plan context in one pass"
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        budget: {
-          totalAmount: 3000,
-          categoryBudgets: { FOOD: 1000, TRANSPORT: 2000 },
-        },
-        expenses: [
-          {
-            title: "Halal dinner",
-            category: "FOOD",
-            amount: 150,
-            date: "2026-12-10",
+        plan: {
+          summary: "A comfortable plan for two travelers.",
+          tier: "comfort",
+          tierNotes: "Comfort: metro and taxi mix, 4-star stays, mid-range halal food.",
+          totalBudget: 3000,
+          budget: {
+            totalAmount: 3000,
+            categoryBudgets: { FOOD: 1000, TRANSPORT: 2000 },
           },
-        ],
+          dayAllocations: [
+            {
+              date: "2026-12-10",
+              amount: 2000,
+              focus: "Old city",
+              transport: "Metro",
+            },
+            {
+              date: "2026-12-11",
+              amount: 1000,
+              focus: "Market",
+              transport: "Taxi",
+            },
+          ],
+          expenses: [
+            {
+              title: "Halal dinner",
+              category: "FOOD",
+              amount: 150,
+              date: "2026-12-10",
+            },
+          ],
+          warnings: [],
+          suggestions: ["Use the metro."],
+        },
       }),
     });
   });
