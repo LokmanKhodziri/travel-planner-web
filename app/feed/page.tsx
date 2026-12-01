@@ -10,16 +10,104 @@ export const metadata = {
   description: "Plans shared by travelers you follow.",
 };
 
-export default async function FeedPage() {
+type FeedScope = "all" | "friends";
+type FeedWhen = "all" | "upcoming" | "past";
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function FilterPill({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+        active
+          ? "bg-primary text-primary-foreground"
+          : "border border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function emptyCopy(scope: FeedScope, when: FeedWhen) {
+  if (when === "upcoming") {
+    return {
+      title: "No upcoming shared plans",
+      body: "Check the past plans tab or follow more travelers to see what they are planning next.",
+    };
+  }
+  if (when === "past") {
+    return {
+      title: "No past shared plans",
+      body: "Shared plans appear here after their end date. Try the upcoming tab.",
+    };
+  }
+  if (scope === "friends") {
+    return {
+      title: "No friends' plans yet",
+      body: "Friends are travelers you follow who follow you back. Share your profile and plan together.",
+    };
+  }
+  return {
+    title: "No shared plans yet",
+    body: "Follow travelers to see the plans they choose to share. Following never gives edit access, and private trips stay private.",
+  };
+}
+
+export default async function FeedPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
 
+  const params = await searchParams;
+  const scope: FeedScope =
+    first(params.scope) === "friends" ? "friends" : "all";
+  const whenValue = first(params.when);
+  const when: FeedWhen =
+    whenValue === "upcoming"
+      ? "upcoming"
+      : whenValue === "past"
+        ? "past"
+        : "all";
+
+  const query = new URLSearchParams();
+  if (scope === "friends") query.set("scope", "friends");
+  if (when !== "all") query.set("when", when);
+  const queryString = query.toString();
+
   let trips: ApiFeedTrip[] = [];
   try {
-    trips = await fetchApiServer<ApiFeedTrip[]>("/api/feed/following");
+    trips = await fetchApiServer<ApiFeedTrip[]>(
+      `/api/feed/following${queryString ? `?${queryString}` : ""}`,
+    );
   } catch {
     trips = [];
   }
+
+  function href(nextScope: FeedScope, nextWhen: FeedWhen) {
+    const next = new URLSearchParams();
+    if (nextScope === "friends") next.set("scope", "friends");
+    if (nextWhen !== "all") next.set("when", nextWhen);
+    const value = next.toString();
+    return `/feed${value ? `?${value}` : ""}`;
+  }
+
+  const empty = emptyCopy(scope, when);
 
   return (
     <main className='page-shell min-w-0 space-y-6 py-8 sm:py-10'>
@@ -49,14 +137,36 @@ export default async function FeedPage() {
         </div>
       </section>
 
+      <div className='flex flex-wrap items-center gap-2'>
+        <span className='mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'>
+          Show
+        </span>
+        <FilterPill href={href("all", when)} active={scope === "all"}>
+          All plans
+        </FilterPill>
+        <FilterPill href={href("friends", when)} active={scope === "friends"}>
+          Friends only
+        </FilterPill>
+        <span className='mx-1 hidden h-4 w-px bg-border sm:block' />
+        <span className='mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'>
+          When
+        </span>
+        <FilterPill href={href(scope, "all")} active={when === "all"}>
+          Any time
+        </FilterPill>
+        <FilterPill href={href(scope, "upcoming")} active={when === "upcoming"}>
+          Upcoming
+        </FilterPill>
+        <FilterPill href={href(scope, "past")} active={when === "past"}>
+          Past
+        </FilterPill>
+      </div>
+
       {trips.length === 0 ? (
         <div className='rounded-2xl border border-dashed border-border bg-card/60 p-5'>
-          <p className='text-sm font-semibold text-foreground'>
-            No shared plans yet
-          </p>
+          <p className='text-sm font-semibold text-foreground'>{empty.title}</p>
           <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-            Follow travelers to see the plans they choose to share. Following
-            never gives edit access, and private trips stay private.
+            {empty.body}
           </p>
           <Link
             href='/people'
@@ -68,8 +178,10 @@ export default async function FeedPage() {
       ) : (
         <section className='space-y-3'>
           <p className='text-xs text-muted-foreground'>
-            {trips.length} shared plan{trips.length === 1 ? "" : "s"} · newest
-            first
+            {trips.length} shared plan{trips.length === 1 ? "" : "s"}
+            {scope === "friends" ? " from friends" : ""}
+            {when === "upcoming" ? " · upcoming" : ""}
+            {when === "past" ? " · past" : ""} · newest first
           </p>
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
             {trips.map((trip) => (
