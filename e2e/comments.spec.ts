@@ -14,6 +14,7 @@ const follower = {
 };
 const tripTitle = `Comment plan ${stamp}`;
 const commentBody = `Can we add a rest day? ${stamp}`;
+const editedBody = `Updated question about pacing ${stamp}`;
 
 async function signUp(page: Page, user: { email: string; name: string }) {
   await page.goto("/login");
@@ -84,13 +85,28 @@ test("followers can comment on a shared plan and the owner is notified", async (
     await pageB.getByRole("button", { name: "Post comment" }).click();
     await expect(pageB.getByText(commentBody)).toBeVisible();
 
+    // The follower can edit their own comment.
+    await pageB.getByRole("button", { name: "Edit", exact: true }).click();
+    await pageB.getByLabel("Edit comment").fill(editedBody);
+    await pageB.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(pageB.getByText(editedBody)).toBeVisible();
+    await expect(pageB.getByText(commentBody)).toHaveCount(0);
+
     // The owner sees the comment on the normal trip page.
     await pageA.goto(`/trips/${trip.id}`);
     await pageA.getByRole("tab", { name: "Comments" }).click();
-    await expect(pageA.getByText(commentBody)).toBeVisible();
+    await expect(pageA.getByText(editedBody)).toBeVisible();
     await expect(
       pageA.getByText(follower.name, { exact: true }),
     ).toBeVisible();
+
+    // The owner can delete a follower comment.
+    pageA.once("dialog", (dialog) => void dialog.accept());
+    await pageA.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(pageA.getByText(editedBody)).toHaveCount(0);
+
+    await pageB.reload();
+    await expect(pageB.getByText(editedBody)).toHaveCount(0);
 
     // The owner receives a comment notification.
     await pageA.goto("/notifications");

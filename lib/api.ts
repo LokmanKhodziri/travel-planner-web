@@ -510,6 +510,25 @@ export const api = {
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
       { method: "POST", body: JSON.stringify({ body }) },
     ),
+  updateFollowerTripComment: (
+    username: string,
+    tripId: string,
+    commentId: string,
+    body: string,
+  ) =>
+    fetchApi<ApiTripComment>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PATCH", body: JSON.stringify({ body }) },
+    ),
+  deleteFollowerTripComment: (
+    username: string,
+    tripId: string,
+    commentId: string,
+  ) =>
+    fetchApi<{ success: boolean }>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" },
+    ),
   getTripComments: (tripId: string) =>
     fetchApi<ApiTripComment[]>(
       `/api/trips/${encodeURIComponent(tripId)}/comments`,
@@ -518,6 +537,16 @@ export const api = {
     fetchApi<ApiTripComment>(
       `/api/trips/${encodeURIComponent(tripId)}/comments`,
       { method: "POST", body: JSON.stringify({ body }) },
+    ),
+  updateTripComment: (tripId: string, commentId: string, body: string) =>
+    fetchApi<ApiTripComment>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PATCH", body: JSON.stringify({ body }) },
+    ),
+  deleteTripComment: (tripId: string, commentId: string) =>
+    fetchApi<{ success: boolean }>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" },
     ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getTripSuggestions: (id: string) =>

@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, MessageSquare, Send } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import type { ApiTripComment } from "@/types/api";
 
@@ -44,6 +52,9 @@ export default function TripComments({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,6 +75,67 @@ export default function TripComments({
   useEffect(() => {
     void load();
   }, [load]);
+
+  function startEdit(comment: ApiTripComment) {
+    setEditingId(comment.id);
+    setEditBody(comment.body);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditBody("");
+  }
+
+  async function saveEdit(comment: ApiTripComment) {
+    const trimmed = editBody.trim();
+    if (!trimmed || busyId) return;
+    setBusyId(comment.id);
+    setError(null);
+    try {
+      const updated =
+        mode === "trip"
+          ? await api.updateTripComment(tripId, comment.id, trimmed)
+          : await api.updateFollowerTripComment(
+              username ?? "",
+              tripId,
+              comment.id,
+              trimmed,
+            );
+      setComments((previous) =>
+        previous.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      cancelEdit();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update comment");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeComment(comment: ApiTripComment) {
+    if (!window.confirm("Delete this comment?")) return;
+    setBusyId(comment.id);
+    setError(null);
+    try {
+      if (mode === "trip") {
+        await api.deleteTripComment(tripId, comment.id);
+      } else {
+        await api.deleteFollowerTripComment(
+          username ?? "",
+          tripId,
+          comment.id,
+        );
+      }
+      setComments((previous) =>
+        previous.filter((item) => item.id !== comment.id),
+      );
+      if (editingId === comment.id) cancelEdit();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete comment");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -154,9 +226,68 @@ export default function TripComments({
                     @{comment.author.username} · {timeAgo(comment.createAt)}
                   </span>
                 </div>
-                <p className='mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90'>
-                  {comment.body}
-                </p>
+                {editingId === comment.id ? (
+                  <div className='mt-1 space-y-2'>
+                    <textarea
+                      value={editBody}
+                      onChange={(event) => setEditBody(event.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                      aria-label='Edit comment'
+                      className='field min-h-20 resize-y'
+                    />
+                    <div className='flex gap-2'>
+                      <button
+                        type='button'
+                        onClick={() => void saveEdit(comment)}
+                        disabled={busyId === comment.id || !editBody.trim()}
+                        className='inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60'
+                      >
+                        <Check className='h-3.5 w-3.5' />
+                        {busyId === comment.id ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        type='button'
+                        onClick={cancelEdit}
+                        className='inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground'
+                      >
+                        <X className='h-3.5 w-3.5' />
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className='mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90'>
+                      {comment.body}
+                    </p>
+                    {(comment.canEdit || comment.canDelete) && (
+                      <div className='mt-1 flex gap-2'>
+                        {comment.canEdit && (
+                          <button
+                            type='button'
+                            onClick={() => startEdit(comment)}
+                            className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
+                          >
+                            <Pencil className='h-3 w-3' />
+                            Edit
+                          </button>
+                        )}
+                        {comment.canDelete && (
+                          <button
+                            type='button'
+                            onClick={() => void removeComment(comment)}
+                            disabled={busyId === comment.id}
+                            className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-60'
+                          >
+                            <Trash2 className='h-3 w-3' />
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </li>
           ))}

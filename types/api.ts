@@ -324,6 +324,8 @@ export interface ApiTripComment {
   id: string;
   body: string;
   createAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
   author: {
     id: string;
     username: string;
