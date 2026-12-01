@@ -15,7 +15,13 @@ import {
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { expenseCategoryLabel } from "@/lib/expense-categories";
-import type { AiStatus, AiTripDraft, ExpenseCategory } from "@/types/api";
+import BudgetPlanDetails from "./budget-plan-details";
+import type {
+  AiBudgetPlan,
+  AiStatus,
+  AiTripDraft,
+  ExpenseCategory,
+} from "@/types/api";
 
 function money(amount: number, currency: string) {
   try {
@@ -53,6 +59,9 @@ export default function AiTripPlanner() {
   const [travelers, setTravelers] = useState("");
   const [notes, setNotes] = useState("");
   const [draft, setDraft] = useState<AiTripDraft | null>(null);
+  const [budgetPlan, setBudgetPlan] = useState<AiBudgetPlan | null>(null);
+  const [budgetTotal, setBudgetTotal] = useState("");
+  const [budgetPeriod, setBudgetPeriod] = useState<"trip" | "day">("trip");
   const [variant, setVariant] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [estimatingBudget, setEstimatingBudget] = useState(false);
@@ -77,6 +86,7 @@ export default function AiTripPlanner() {
   function reset() {
     setStep("brief");
     setDraft(null);
+    setBudgetPlan(null);
     setVariant(0);
     setError(null);
   }
@@ -163,6 +173,7 @@ export default function AiTripPlanner() {
     setGenerating(true);
     setError(null);
     setDraft(null);
+    setBudgetPlan(null);
     try {
       const result = await api.generateAiTripDraft({
         prompt: prompt.trim(),
@@ -192,12 +203,20 @@ export default function AiTripPlanner() {
     setError(null);
     try {
       const result = await api.estimateAiDraftBudget(draft, {
+        totalBudget: budgetTotal ? Number(budgetTotal) : undefined,
+        budgetPeriod,
+        style: budgetStyle || "comfort",
         travelers: travelers ? Number(travelers) : undefined,
         notes: notes.trim() || undefined,
       });
+      setBudgetPlan(result.plan);
       setDraft((current) =>
         current
-          ? { ...current, budget: result.budget, expenses: result.expenses }
+          ? {
+              ...current,
+              budget: result.plan.budget,
+              expenses: result.plan.expenses,
+            }
           : current,
       );
       trackEvent("ai_trip_budget_estimated");
@@ -608,7 +627,7 @@ export default function AiTripPlanner() {
                     </div>
                   )}
 
-                  {draft.budget && (
+                  {draft.budget && !budgetPlan && (
                     <div className='rounded-xl border border-border bg-background/60 p-3'>
                       <div className='flex items-center justify-between gap-3'>
                         <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
@@ -679,8 +698,35 @@ export default function AiTripPlanner() {
                         Budget &amp; expenses
                       </p>
                       <p className='mt-1 text-sm text-foreground/80'>
-                        Not estimated yet. Add one only if you need it.
+                        Not estimated yet. Add a cap and the AI will split it
+                        across the days.
                       </p>
+                      <div className='mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem]'>
+                        <input
+                          type='number'
+                          min='1'
+                          value={budgetTotal}
+                          onChange={(event) =>
+                            setBudgetTotal(event.target.value)
+                          }
+                          className='field'
+                          placeholder={`Total budget in ${draft.currency} (optional)`}
+                          aria-label='Budget total'
+                        />
+                        <select
+                          value={budgetPeriod}
+                          onChange={(event) =>
+                            setBudgetPeriod(
+                              event.target.value as "trip" | "day",
+                            )
+                          }
+                          className='field'
+                          aria-label='Budget period'
+                        >
+                          <option value='trip'>Whole trip</option>
+                          <option value='day'>Per day</option>
+                        </select>
+                      </div>
                       <button
                         type='button'
                         onClick={() => void estimateBudget()}
@@ -695,6 +741,13 @@ export default function AiTripPlanner() {
                         {estimatingBudget ? "Estimating…" : "Estimate budget"}
                       </button>
                     </div>
+                  )}
+
+                  {budgetPlan && (
+                    <BudgetPlanDetails
+                      plan={budgetPlan}
+                      currency={draft.currency}
+                    />
                   )}
 
                   <div className='space-y-3'>

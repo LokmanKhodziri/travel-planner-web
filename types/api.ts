@@ -526,11 +526,38 @@ export interface AiItineraryRevision {
   memoryNotes?: string[];
 }
 
-export interface AiExpenseSuggestion {
-  summary: string;
-  budget: AiDraftBudget;
-  expenses: AiDraftExpense[];
+export type BudgetTier = "budget" | "comfort" | "luxury";
+
+export interface AiBudgetDayAllocation {
+  date: string;
+  amount: number;
+  focus: string;
+  transport: string;
+  notes?: string | null;
 }
+
+export interface AiBudgetPlan {
+  summary: string;
+  tier: BudgetTier;
+  tierNotes: string;
+  totalBudget: number;
+  budget: AiDraftBudget;
+  dayAllocations: AiBudgetDayAllocation[];
+  expenses: AiDraftExpense[];
+  warnings: string[];
+  suggestions: string[];
+}
+
+export interface AiBudgetTier {
+  id: BudgetTier;
+  label: string;
+  transport: string;
+  accommodation: string;
+  food: string;
+  activities: string;
+}
+
+export type AiExpenseSuggestion = AiBudgetPlan;
 
 export interface AiBillScanResult {
   isReceipt: boolean;

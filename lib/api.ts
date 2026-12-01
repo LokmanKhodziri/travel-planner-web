@@ -43,7 +43,9 @@ import type {
   AiTripDraft,
   AiDraftBudget,
   AiDraftExpense,
-  AiExpenseSuggestion,
+  AiBudgetPlan,
+  AiBudgetTier,
+  BudgetTier,
   AiBillScanResult,
   AiItineraryRevision,
   AiRevisionOperation,
@@ -602,14 +604,22 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  getBudgetTiers: () =>
+    fetchApi<{ tiers: AiBudgetTier[] }>("/api/ai/budget-tiers"),
   estimateAiDraftBudget: (
     draft: AiTripDraft,
-    body?: { travelers?: number; notes?: string },
+    body?: {
+      totalBudget?: number;
+      budgetPeriod?: "trip" | "day";
+      style?: BudgetTier;
+      travelers?: number;
+      notes?: string;
+    },
   ) =>
-    fetchApi<{ budget: AiDraftBudget; expenses: AiDraftExpense[] }>(
-      "/api/ai/trip-draft/budget",
-      { method: "POST", body: JSON.stringify({ draft, ...body }) },
-    ),
+    fetchApi<{ plan: AiBudgetPlan }>("/api/ai/trip-draft/budget", {
+      method: "POST",
+      body: JSON.stringify({ draft, ...body }),
+    }),
   applyAiTripDraft: (
     draft: AiTripDraft,
     prompt?: string,
@@ -641,12 +651,14 @@ export const api = {
   suggestAiExpenses: (
     tripId: string,
     body: {
+      totalBudget?: number;
+      budgetPeriod?: "trip" | "day";
       travelers?: number;
-      style?: "budget" | "comfort" | "luxury";
+      style?: BudgetTier;
       notes?: string;
     },
   ) =>
-    fetchApi<{ suggestion: AiExpenseSuggestion }>(
+    fetchApi<{ suggestion: AiBudgetPlan }>(
       `/api/ai/trips/${encodeURIComponent(tripId)}/expenses`,
       { method: "POST", body: JSON.stringify(body) },
     ),
