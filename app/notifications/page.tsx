@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell } from "lucide-react";
+import { Bell, Settings2 } from "lucide-react";
 import NotificationsList from "@/components/notifications-list";
 import { getSession } from "@/lib/auth";
 
@@ -29,6 +30,13 @@ export default async function NotificationsPage() {
             follow, with a quick way to follow back or open the trip.
             Notifications never expose your email or private trip details.
           </p>
+          <Link
+            href='/profile#notifications'
+            className='mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline'
+          >
+            <Settings2 className='h-3.5 w-3.5' />
+            Notification settings
+          </Link>
         </div>
       </section>
 

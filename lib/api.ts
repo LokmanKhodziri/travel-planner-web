@@ -288,6 +288,9 @@ export const api = {
     timezone?: string | null;
     preferredCurrency?: string | null;
     autoConvertCurrency?: boolean;
+    notifyFollows?: boolean;
+    notifyTripShares?: boolean;
+    notifyTripInvites?: boolean;
     discoverable?: boolean;
     prayerMethod?: number;
     asrSchool?: number;
