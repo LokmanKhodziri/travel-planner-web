@@ -16,10 +16,12 @@ export default function TravelerCard({
   user,
   viewerUsername,
   onFollowChange,
+  hint,
 }: {
   user: ApiPublicUser;
   viewerUsername?: string | null;
   onFollowChange?: (user: ApiPublicUser, following: boolean) => void;
+  hint?: string;
 }) {
   const isSelf = viewerUsername === user.username;
   const mutual = user.isFollowing && user.followsYou;
@@ -64,6 +66,11 @@ export default function TravelerCard({
               </span>
             ) : null}
           </span>
+          {hint && (
+            <span className='mt-0.5 block text-[11px] font-medium text-primary/80'>
+              {hint}
+            </span>
+          )}
         </span>
       </Link>
 

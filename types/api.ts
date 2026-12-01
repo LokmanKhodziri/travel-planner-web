@@ -67,6 +67,10 @@ export interface ApiPublicUser {
   followsYou: boolean;
 }
 
+export interface ApiSuggestedUser extends ApiPublicUser {
+  mutualCount: number;
+}
+
 export interface ApiUserProfile extends Omit<ApiPublicUser, "isFollowing" | "followsYou"> {
   counts: { followers: number; following: number };
   isFollowing: boolean;

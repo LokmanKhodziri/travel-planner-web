@@ -29,6 +29,7 @@ import type {
   ApiUserProfile,
   ApiNotificationsResponse,
   ApiBlockedUser,
+  ApiSuggestedUser,
   ReportReason,
   TripVisibility,
   ApiFollowerTripsResponse,
@@ -148,6 +149,8 @@ export const api = {
     }),
   getBlockedUsers: () =>
     fetchApi<ApiBlockedUser[]>("/api/users/blocks"),
+  getUserSuggestions: () =>
+    fetchApi<ApiSuggestedUser[]>("/api/users/suggestions"),
   blockUser: (username: string) =>
     fetchApi<{ blocked: boolean }>(
       `/api/users/${encodeURIComponent(username)}/block`,
