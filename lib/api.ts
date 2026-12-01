@@ -41,6 +41,7 @@ import type {
   AiStatus,
   AiTripClarify,
   AiTripDraft,
+  AiItineraryValidation,
   AiDraftBudget,
   AiDraftExpense,
   AiBudgetPlan,
@@ -600,10 +601,13 @@ export const api = {
     travelers?: number;
     interests?: string[];
   }) =>
-    fetchApi<{ draft: AiTripDraft }>("/api/ai/trip-draft", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
+    fetchApi<{ draft: AiTripDraft; validation: AiItineraryValidation }>(
+      "/api/ai/trip-draft",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+    ),
   getBudgetTiers: () =>
     fetchApi<{ tiers: AiBudgetTier[] }>("/api/ai/budget-tiers"),
   estimateAiDraftBudget: (
@@ -626,10 +630,13 @@ export const api = {
     context?: string,
     answers?: { id: string; answer: string }[],
   ) =>
-    fetchApi<{ id: string; title: string }>("/api/ai/trip-draft/apply", {
-      method: "POST",
-      body: JSON.stringify({ draft, prompt, context, answers }),
-    }),
+    fetchApi<{ id: string; title: string; validation?: AiItineraryValidation }>(
+      "/api/ai/trip-draft/apply",
+      {
+        method: "POST",
+        body: JSON.stringify({ draft, prompt, context, answers }),
+      },
+    ),
   generateAiItineraryRevision: (
     tripId: string,
     instruction: string,
