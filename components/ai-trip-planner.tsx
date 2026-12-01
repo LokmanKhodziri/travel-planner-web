@@ -184,6 +184,12 @@ export default function AiTripPlanner() {
         endDate: endDate || null,
       });
       setClarify(result.clarify);
+      if (!startDate && result.clarify.detected.startDate) {
+        setStartDate(result.clarify.detected.startDate);
+      }
+      if (!endDate && result.clarify.detected.endDate) {
+        setEndDate(result.clarify.detected.endDate);
+      }
       prefillAnswers(result.clarify);
       setStep("clarify");
       trackEvent("ai_trip_clarified");
@@ -206,6 +212,7 @@ export default function AiTripPlanner() {
       const result = await api.generateAiTripDraft({
         prompt: prompt.trim(),
         context: context.trim() || undefined,
+        destination: clarify?.detected.destination ?? undefined,
         answers: answerList(),
         startDate: startDate || null,
         endDate: endDate || null,

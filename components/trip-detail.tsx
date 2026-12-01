@@ -978,6 +978,7 @@ export default function TripDetailClient({
                   order: loc.order,
                 }))}
                 hasLocations={hasLocations}
+                timeZone={trip.timeZone}
                 onLocationAdded={handleLocationAdded}
               />
               </div>
