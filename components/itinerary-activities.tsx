@@ -97,6 +97,7 @@ interface ItineraryActivitiesProps {
     "id" | "locationTitle" | "latitude" | "longitude" | "order"
   >[];
   hasLocations: boolean;
+  timeZone?: string | null;
   onLocationAdded?: (location: ApiLocation) => void;
 }
 
@@ -257,6 +258,7 @@ export default function ItineraryActivities({
   endDate,
   locations,
   hasLocations,
+  timeZone,
   onLocationAdded,
 }: ItineraryActivitiesProps) {
   const isDesktopPlanner = useMediaQuery("(min-width: 1024px)");
@@ -2181,6 +2183,7 @@ export default function ItineraryActivities({
           date={selectedDate}
           activities={selectedActivities}
           mode={travelMode}
+          timeZone={timeZone}
           onClose={() => setShowOptimize(false)}
           onApplied={loadActivities}
         />

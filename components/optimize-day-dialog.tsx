@@ -10,10 +10,11 @@ import type {
   TravelMode,
 } from "@/types/api";
 
-function timeOnly(value: string) {
+function timeOnly(value: string, timeZone?: string | null) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: timeZone || undefined,
   });
 }
 
@@ -27,6 +28,7 @@ export default function OptimizeDayDialog({
   date,
   activities,
   mode,
+  timeZone,
   onClose,
   onApplied,
 }: {
@@ -34,6 +36,7 @@ export default function OptimizeDayDialog({
   date: string;
   activities: ApiActivity[];
   mode: TravelMode;
+  timeZone?: string | null;
   onClose: () => void;
   onApplied: () => void;
 }) {
@@ -231,8 +234,8 @@ export default function OptimizeDayDialog({
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0'>
                         <p className='font-mono text-xs text-muted-foreground'>
-                          {timeOnly(activity.startTime)}–
-                          {timeOnly(activity.endTime)}
+                          {timeOnly(activity.startTime, timeZone)}–
+                          {timeOnly(activity.endTime, timeZone)}
                         </p>
                         <p className='mt-0.5 font-medium text-foreground'>
                           {activity.title}
