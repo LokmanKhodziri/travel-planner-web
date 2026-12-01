@@ -9,20 +9,13 @@ import {
   Loader2,
   MapPin,
   Sparkles,
-  Users,
   Wand2,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { expenseCategoryLabel } from "@/lib/expense-categories";
-import type {
-  AiClarifyQuestion,
-  AiStatus,
-  AiTripClarify,
-  AiTripDraft,
-  ExpenseCategory,
-} from "@/types/api";
+import type { AiStatus, AiTripDraft, ExpenseCategory } from "@/types/api";
 
 function money(amount: number, currency: string) {
   try {
@@ -36,61 +29,33 @@ function money(amount: number, currency: string) {
   }
 }
 
-function detectedChips(clarify: AiTripClarify) {
-  const detected = clarify.detected;
-  const chips: { icon: typeof MapPin; label: string }[] = [];
-  if (detected.destination) {
-    chips.push({ icon: MapPin, label: detected.destination });
-  }
-  if (detected.startDate && detected.endDate) {
-    chips.push({
-      icon: CalendarDays,
-      label: `${detected.startDate} – ${detected.endDate}`,
-    });
-  }
-  if (detected.travelers) {
-    chips.push({ icon: Users, label: `${detected.travelers} travellers` });
-  }
-  if (detected.prayerStyle) {
-    chips.push({
-      icon: Sparkles,
-      label:
-        detected.prayerStyle === "on_time"
-          ? "Pray on time"
-          : detected.prayerStyle === "jamak"
-            ? "Jamak/qasar"
-            : "Prayer mix",
-    });
-  }
-  if (detected.halalFood) {
-    chips.push({
-      icon: Sparkles,
-      label:
-        detected.halalFood === "strict"
-          ? "Strict halal"
-          : detected.halalFood === "none"
-            ? "No food restriction"
-            : "Halal preferred",
-    });
-  }
-  return chips;
-}
+type PrayerStyle = "" | "on_time" | "jamak" | "mixed";
+type HalalFood = "" | "strict" | "prefer" | "none";
+type TripPace = "" | "relaxed" | "balanced" | "packed";
+type BudgetStyle = "" | "budget" | "comfort" | "luxury";
 
 export default function AiTripPlanner() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<AiStatus | null>(null);
-  const [step, setStep] = useState<"prompt" | "clarify" | "draft">("prompt");
+  const [step, setStep] = useState<"brief" | "draft">("brief");
   const [prompt, setPrompt] = useState("");
   const [context, setContext] = useState("");
   const [showContext, setShowContext] = useState(false);
+  const [destination, setDestination] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [clarify, setClarify] = useState<AiTripClarify | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [prayer, setPrayer] = useState<PrayerStyle>("");
+  const [halal, setHalal] = useState<HalalFood>("");
+  const [purpose, setPurpose] = useState("");
+  const [pace, setPace] = useState<TripPace>("");
+  const [budgetStyle, setBudgetStyle] = useState<BudgetStyle>("");
+  const [travelers, setTravelers] = useState("");
+  const [notes, setNotes] = useState("");
   const [draft, setDraft] = useState<AiTripDraft | null>(null);
-  const [clarifying, setClarifying] = useState(false);
+  const [variant, setVariant] = useState(0);
   const [generating, setGenerating] = useState(false);
+  const [estimatingBudget, setEstimatingBudget] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,107 +67,97 @@ export default function AiTripPlanner() {
       .catch(() => setStatus({ configured: false, model: "" }));
   }, [open, status]);
 
+  useEffect(() => {
+    if (!open) return;
+    inferBrief();
+    // Only fill empty fields as the prompt changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompt, context, open]);
+
   function reset() {
-    setStep("prompt");
-    setClarify(null);
-    setAnswers({});
+    setStep("brief");
     setDraft(null);
+    setVariant(0);
     setError(null);
   }
 
-  function answerList() {
-    return Object.entries(answers)
-      .filter(([, value]) => value.trim())
-      .map(([id, answer]) => ({ id, answer }));
-  }
-
-  function toggleMulti(id: string, option: string) {
-    setAnswers((previous) => {
-      const current = previous[id] ? previous[id].split(" | ") : [];
-      const next = current.includes(option)
-        ? current.filter((value) => value !== option)
-        : [...current, option];
-      return { ...previous, [id]: next.join(" | ") };
-    });
-  }
-
-  function prefillAnswers(result: AiTripClarify) {
-    const next: Record<string, string> = {};
-    const detected = result.detected;
-    for (const question of result.questions) {
-      const id = question.id.toLowerCase();
-      let value = "";
-      if (/prayer|solat/.test(id) && detected.prayerStyle) {
-        value =
-          detected.prayerStyle === "on_time"
-            ? "Pray on time"
-            : detected.prayerStyle === "jamak"
-              ? "Jamak/qasar when travelling"
-              : "Mix as needed";
-      } else if (/halal/.test(id) && detected.halalFood) {
-        value =
-          detected.halalFood === "strict"
-            ? "Strict halal"
-            : detected.halalFood === "none"
-              ? "No restriction"
-              : "Halal preferred";
-      } else if (/purpose/.test(id) && detected.tripPurpose) {
-        value = detected.tripPurpose;
-      } else if (/traveler/.test(id) && detected.travelers) {
-        value = String(detected.travelers);
-      } else if (/pace/.test(id) && detected.pace) {
-        value =
-          detected.pace.charAt(0).toUpperCase() + detected.pace.slice(1);
-      } else if (/budget/.test(id) && detected.budgetStyle) {
-        value =
-          detected.budgetStyle.charAt(0).toUpperCase() +
-          detected.budgetStyle.slice(1);
-      }
-      if (value && (question.type === "text" || question.options.includes(value))) {
-        next[question.id] = value;
-      }
+  function inferBrief() {
+    const text = `${prompt} ${context}`.toLowerCase();
+    if (!prayer) {
+      if (/jamak|qasar/.test(text)) setPrayer("jamak");
+      else if (/pray|solat|salah|on time/.test(text)) setPrayer("on_time");
     }
-    setAnswers(next);
+    if (!halal) {
+      if (/strict|halal only|no pork|no alcohol/.test(text)) setHalal("strict");
+      else if (/halal/.test(text)) setHalal("prefer");
+    }
+    if (!pace) {
+      if (/relax|slow|not too rushed/.test(text)) setPace("relaxed");
+      else if (/packed|busy|fast/.test(text)) setPace("packed");
+    }
+    if (!budgetStyle) {
+      if (/luxury|premium/.test(text)) setBudgetStyle("luxury");
+      else if (/budget|cheap|backpack/.test(text)) setBudgetStyle("budget");
+    }
+    if (!travelers) {
+      const match = text.match(
+        /\b(\d+)\s*(?:people|persons|travellers|travelers|pax)\b/,
+      );
+      if (match) setTravelers(match[1]);
+    }
+    if (!destination) {
+      const match = prompt.match(
+        /\b(?:in|to|around|visit|explore)\s+([A-Z][A-Za-z'-]+(?:\s+[A-Z][A-Za-z'-]+){0,2})/,
+      );
+      if (match) setDestination(match[1].trim());
+    }
   }
 
-  async function clarifyTrip() {
+  function briefAnswers() {
+    const answers: { id: string; answer: string }[] = [];
+    if (prayer === "on_time") {
+      answers.push({ id: "prayer", answer: "Pray on time" });
+    } else if (prayer === "jamak") {
+      answers.push({ id: "prayer", answer: "Jamak/qasar when travelling" });
+    } else if (prayer === "mixed") {
+      answers.push({ id: "prayer", answer: "Mix as needed" });
+    }
+    if (halal === "strict") {
+      answers.push({ id: "halal", answer: "Strict halal" });
+    } else if (halal === "prefer") {
+      answers.push({ id: "halal", answer: "Halal preferred" });
+    } else if (halal === "none") {
+      answers.push({ id: "halal", answer: "No restriction" });
+    }
+    if (purpose.trim()) {
+      answers.push({ id: "purpose", answer: purpose.trim() });
+    }
+    if (pace === "relaxed") answers.push({ id: "pace", answer: "Relaxed" });
+    else if (pace === "balanced") answers.push({ id: "pace", answer: "Balanced" });
+    else if (pace === "packed") answers.push({ id: "pace", answer: "Packed" });
+    if (budgetStyle === "budget") {
+      answers.push({ id: "budget", answer: "Budget" });
+    } else if (budgetStyle === "comfort") {
+      answers.push({ id: "budget", answer: "Comfort" });
+    } else if (budgetStyle === "luxury") {
+      answers.push({ id: "budget", answer: "Luxury" });
+    }
+    if (travelers.trim()) {
+      answers.push({ id: "travelers", answer: travelers.trim() });
+    }
+    if (notes.trim()) {
+      answers.push({ id: "notes", answer: notes.trim() });
+    }
+    return answers;
+  }
+
+  async function generate(variantOverride = variant) {
     if (prompt.trim().length < 10) {
       setError("Describe the trip in a little more detail.");
       return;
     }
     if (Boolean(startDate) !== Boolean(endDate)) {
       setError("Choose both dates, or leave both empty.");
-      return;
-    }
-    setClarifying(true);
-    setError(null);
-    try {
-      const result = await api.clarifyAiTrip({
-        prompt: prompt.trim(),
-        context: context.trim() || undefined,
-        startDate: startDate || null,
-        endDate: endDate || null,
-      });
-      setClarify(result.clarify);
-      if (!startDate && result.clarify.detected.startDate) {
-        setStartDate(result.clarify.detected.startDate);
-      }
-      if (!endDate && result.clarify.detected.endDate) {
-        setEndDate(result.clarify.detected.endDate);
-      }
-      prefillAnswers(result.clarify);
-      setStep("clarify");
-      trackEvent("ai_trip_clarified");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read that request");
-    } finally {
-      setClarifying(false);
-    }
-  }
-
-  async function generate() {
-    if (prompt.trim().length < 10) {
-      setError("Describe the trip in a little more detail.");
       return;
     }
     setGenerating(true);
@@ -212,10 +167,12 @@ export default function AiTripPlanner() {
       const result = await api.generateAiTripDraft({
         prompt: prompt.trim(),
         context: context.trim() || undefined,
-        destination: clarify?.detected.destination ?? undefined,
-        answers: answerList(),
+        destination: destination.trim() || undefined,
+        variant: variantOverride,
+        answers: briefAnswers(),
         startDate: startDate || null,
         endDate: endDate || null,
+        travelers: travelers ? Number(travelers) : undefined,
       });
       setDraft(result.draft);
       setStep("draft");
@@ -229,6 +186,30 @@ export default function AiTripPlanner() {
     }
   }
 
+  async function estimateBudget() {
+    if (!draft) return;
+    setEstimatingBudget(true);
+    setError(null);
+    try {
+      const result = await api.estimateAiDraftBudget(draft, {
+        travelers: travelers ? Number(travelers) : undefined,
+        notes: notes.trim() || undefined,
+      });
+      setDraft((current) =>
+        current
+          ? { ...current, budget: result.budget, expenses: result.expenses }
+          : current,
+      );
+      trackEvent("ai_trip_budget_estimated");
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not estimate a budget",
+      );
+    } finally {
+      setEstimatingBudget(false);
+    }
+  }
+
   async function apply() {
     if (!draft) return;
     setApplying(true);
@@ -238,7 +219,7 @@ export default function AiTripPlanner() {
         draft,
         prompt.trim(),
         context.trim() || undefined,
-        answerList(),
+        briefAnswers(),
       );
       setOpen(false);
       router.push(`/trips/${trip.id}`);
@@ -247,88 +228,6 @@ export default function AiTripPlanner() {
     } finally {
       setApplying(false);
     }
-  }
-
-  function renderQuestion(question: AiClarifyQuestion) {
-    const value = answers[question.id] ?? "";
-    return (
-      <div
-        key={question.id}
-        className='rounded-xl border border-border bg-background/60 p-3'
-      >
-        <p className='text-sm font-medium text-foreground'>
-          {question.question}
-          {question.required && (
-            <span className='ml-1 text-primary' aria-hidden='true'>
-              *
-            </span>
-          )}
-        </p>
-        {question.why && (
-          <p className='mt-0.5 text-xs leading-5 text-muted-foreground'>
-            {question.why}
-          </p>
-        )}
-        {question.type === "single" && question.options.length > 0 && (
-          <select
-            value={value}
-            onChange={(event) =>
-              setAnswers((previous) => ({
-                ...previous,
-                [question.id]: event.target.value,
-              }))
-            }
-            className='field mt-2'
-            aria-label={question.question}
-          >
-            <option value=''>Choose an option…</option>
-            {question.options.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        )}
-        {question.type === "multi" && question.options.length > 0 && (
-          <div className='mt-2 flex flex-wrap gap-2'>
-            {question.options.map((option) => {
-              const selected = value.split(" | ").includes(option);
-              return (
-                <button
-                  key={option}
-                  type='button'
-                  onClick={() => toggleMulti(question.id, option)}
-                  aria-pressed={selected}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                    selected
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-card text-foreground/80 hover:bg-secondary"
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {question.type === "text" && (
-          <textarea
-            value={value}
-            onChange={(event) =>
-              setAnswers((previous) => ({
-                ...previous,
-                [question.id]: event.target.value,
-              }))
-            }
-            rows={2}
-            maxLength={600}
-            className='field mt-2 min-h-16 resize-y'
-            placeholder='Type anything helpful…'
-            aria-label={question.question}
-          />
-        )}
-      </div>
-    );
   }
 
   return (
@@ -366,18 +265,14 @@ export default function AiTripPlanner() {
                   id='ai-trip-planner-title'
                   className='mt-1 font-display text-2xl font-semibold text-foreground'
                 >
-                  {step === "prompt"
+                  {step === "brief"
                     ? "Plan a trip with AI"
-                    : step === "clarify"
-                      ? "A few details first"
-                      : "Your draft itinerary"}
+                    : "Your draft itinerary"}
                 </h2>
                 <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-                  {step === "prompt"
-                    ? "Describe the vibe, pace, food and places you want. We will ask about prayer and halal food before planning."
-                    : step === "clarify"
-                      ? "Answer what you can, or generate now and edit later. Nothing is saved until you approve the draft."
-                      : "Review the plan, budget and prayer notes. Nothing is saved until you create the trip."}
+                  {step === "brief"
+                    ? "Describe the trip and answer a few quick questions. One AI pass builds the plan; a budget is optional."
+                    : "Review the plan, budget and prayer notes. Nothing is saved until you create the trip."}
                 </p>
               </div>
               <button
@@ -401,7 +296,7 @@ export default function AiTripPlanner() {
               </div>
             )}
 
-            {step === "prompt" && (
+            {step === "brief" && (
               <>
                 <div className='mt-4 space-y-3'>
                   <label className='block space-y-1 text-sm'>
@@ -411,6 +306,7 @@ export default function AiTripPlanner() {
                     <textarea
                       value={prompt}
                       onChange={(event) => setPrompt(event.target.value)}
+                      onBlur={inferBrief}
                       rows={4}
                       maxLength={4000}
                       className='field min-h-28 resize-y'
@@ -420,28 +316,41 @@ export default function AiTripPlanner() {
                   <div className='grid gap-3 sm:grid-cols-2'>
                     <label className='block space-y-1 text-sm'>
                       <span className='font-medium text-foreground'>
-                        Start date{" "}
+                        Destination{" "}
                         <span className='text-muted-foreground'>(optional)</span>
                       </span>
                       <input
-                        type='date'
-                        value={startDate}
-                        onChange={(event) => setStartDate(event.target.value)}
+                        type='text'
+                        value={destination}
+                        onChange={(event) => setDestination(event.target.value)}
                         className='field'
+                        placeholder='e.g. Istanbul, Turkey'
                       />
                     </label>
-                    <label className='block space-y-1 text-sm'>
-                      <span className='font-medium text-foreground'>
-                        End date{" "}
-                        <span className='text-muted-foreground'>(optional)</span>
-                      </span>
-                      <input
-                        type='date'
-                        value={endDate}
-                        onChange={(event) => setEndDate(event.target.value)}
-                        className='field'
-                      />
-                    </label>
+                    <div className='grid grid-cols-2 gap-3'>
+                      <label className='block space-y-1 text-sm'>
+                        <span className='font-medium text-foreground'>
+                          Start date
+                        </span>
+                        <input
+                          type='date'
+                          value={startDate}
+                          onChange={(event) => setStartDate(event.target.value)}
+                          className='field'
+                        />
+                      </label>
+                      <label className='block space-y-1 text-sm'>
+                        <span className='font-medium text-foreground'>
+                          End date
+                        </span>
+                        <input
+                          type='date'
+                          value={endDate}
+                          onChange={(event) => setEndDate(event.target.value)}
+                          className='field'
+                        />
+                      </label>
+                    </div>
                   </div>
                   <button
                     type='button'
@@ -460,6 +369,7 @@ export default function AiTripPlanner() {
                       <textarea
                         value={context}
                         onChange={(event) => setContext(event.target.value)}
+                        onBlur={inferBrief}
                         rows={5}
                         maxLength={6000}
                         className='field min-h-28 resize-y'
@@ -469,6 +379,128 @@ export default function AiTripPlanner() {
                   )}
                 </div>
 
+                <div className='mt-4 rounded-xl border border-border bg-background/60 p-3'>
+                  <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                    Trip brief
+                  </p>
+                  <p className='mt-0.5 text-xs text-muted-foreground'>
+                    Asked once, then used for prayer stops and halal meals. No
+                    extra AI call.
+                  </p>
+                  <div className='mt-3 grid gap-3 sm:grid-cols-2'>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>
+                        Prayer style
+                      </span>
+                      <select
+                        value={prayer}
+                        onChange={(event) =>
+                          setPrayer(event.target.value as PrayerStyle)
+                        }
+                        className='field'
+                        aria-label='Prayer style'
+                      >
+                        <option value=''>Not sure</option>
+                        <option value='on_time'>Pray on time</option>
+                        <option value='jamak'>Jamak/qasar when travelling</option>
+                        <option value='mixed'>Mix as needed</option>
+                      </select>
+                    </label>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>
+                        Halal food
+                      </span>
+                      <select
+                        value={halal}
+                        onChange={(event) =>
+                          setHalal(event.target.value as HalalFood)
+                        }
+                        className='field'
+                        aria-label='Halal food'
+                      >
+                        <option value=''>Not sure</option>
+                        <option value='strict'>Strict halal</option>
+                        <option value='prefer'>Halal preferred</option>
+                        <option value='none'>No restriction</option>
+                      </select>
+                    </label>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>
+                        Trip purpose
+                      </span>
+                      <input
+                        type='text'
+                        value={purpose}
+                        onChange={(event) => setPurpose(event.target.value)}
+                        className='field'
+                        placeholder='Family holiday, Umrah, business…'
+                      />
+                    </label>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>Pace</span>
+                      <select
+                        value={pace}
+                        onChange={(event) =>
+                          setPace(event.target.value as TripPace)
+                        }
+                        className='field'
+                        aria-label='Pace'
+                      >
+                        <option value=''>Not sure</option>
+                        <option value='relaxed'>Relaxed</option>
+                        <option value='balanced'>Balanced</option>
+                        <option value='packed'>Packed</option>
+                      </select>
+                    </label>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>
+                        Budget style
+                      </span>
+                      <select
+                        value={budgetStyle}
+                        onChange={(event) =>
+                          setBudgetStyle(event.target.value as BudgetStyle)
+                        }
+                        className='field'
+                        aria-label='Budget style'
+                      >
+                        <option value=''>Not sure</option>
+                        <option value='budget'>Budget</option>
+                        <option value='comfort'>Comfort</option>
+                        <option value='luxury'>Luxury</option>
+                      </select>
+                    </label>
+                    <label className='block space-y-1 text-sm'>
+                      <span className='font-medium text-foreground'>
+                        Travelers
+                      </span>
+                      <input
+                        type='number'
+                        min='1'
+                        max='50'
+                        value={travelers}
+                        onChange={(event) => setTravelers(event.target.value)}
+                        className='field'
+                        placeholder='2'
+                      />
+                    </label>
+                  </div>
+                  <label className='mt-3 block space-y-1 text-sm'>
+                    <span className='font-medium text-foreground'>
+                      Anything else?{" "}
+                      <span className='text-muted-foreground'>(optional)</span>
+                    </span>
+                    <textarea
+                      value={notes}
+                      onChange={(event) => setNotes(event.target.value)}
+                      rows={2}
+                      maxLength={500}
+                      className='field min-h-16 resize-y'
+                      placeholder='Mobility, children, allergies, a must-see place…'
+                    />
+                  </label>
+                </div>
+
                 {error && (
                   <p
                     className='mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700'
@@ -478,109 +510,26 @@ export default function AiTripPlanner() {
                   </p>
                 )}
 
-                <div className='mt-4 flex flex-wrap gap-2'>
-                  <button
-                    type='button'
-                    onClick={() => void clarifyTrip()}
-                    disabled={clarifying || status?.configured === false}
-                    className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
-                  >
-                    {clarifying ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                    ) : (
-                      <Sparkles className='h-4 w-4' />
-                    )}
-                    {clarifying ? "Reading…" : "Continue"}
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => void generate()}
-                    disabled={generating || status?.configured === false}
-                    className='inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-secondary disabled:opacity-60'
-                  >
-                    {generating ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                    ) : (
-                      <Wand2 className='h-4 w-4' />
-                    )}
-                    {generating ? "Planning…" : "Skip and generate"}
-                  </button>
-                </div>
-                <p className='mt-2 text-xs text-muted-foreground'>
-                  We will ask about prayer style, halal food, pace and anything
-                  missing before building the plan.
-                </p>
-              </>
-            )}
-
-            {step === "clarify" && clarify && (
-              <>
-                <div className='mt-4 space-y-3'>
-                  <p className='rounded-xl border border-border bg-background/60 p-3 text-sm leading-6 text-foreground/80'>
-                    {clarify.summary}
-                  </p>
-                  {(detectedChips(clarify).length > 0 ||
-                    clarify.detected.hasExistingPlan) && (
-                    <div className='flex flex-wrap gap-1.5'>
-                      {detectedChips(clarify).map((chip) => {
-                        const Icon = chip.icon;
-                        return (
-                          <span
-                            key={chip.label}
-                            className='inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-foreground/80'
-                          >
-                            <Icon className='h-3 w-3' />
-                            {chip.label}
-                          </span>
-                        );
-                      })}
-                      {clarify.detected.hasExistingPlan && (
-                        <span className='inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary'>
-                          Using your pasted plan
-                        </span>
+                <div className='sticky bottom-0 -mx-5 -mb-5 mt-4 border-t border-border bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6'>
+                  <div className='flex flex-wrap gap-2'>
+                    <button
+                      type='button'
+                      onClick={() => void generate()}
+                      disabled={generating || status?.configured === false}
+                      className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
+                    >
+                      {generating ? (
+                        <Loader2 className='h-4 w-4 animate-spin' />
+                      ) : (
+                        <Sparkles className='h-4 w-4' />
                       )}
-                    </div>
-                  )}
-                  {clarify.questions.map(renderQuestion)}
-                  {clarify.questions.length === 0 && (
-                    <p className='rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800'>
-                      We have enough context to plan. Add anything else below if
-                      you like.
-                    </p>
-                  )}
-                </div>
-
-                {error && (
-                  <p
-                    className='mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700'
-                    role='alert'
-                  >
-                    {error}
+                      {generating ? "Planning…" : "Generate plan"}
+                    </button>
+                  </div>
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    One AI pass builds the itinerary. You can add a budget
+                    estimate afterwards only if you need it.
                   </p>
-                )}
-
-                <div className='mt-4 flex flex-wrap gap-2'>
-                  <button
-                    type='button'
-                    onClick={() => setStep("prompt")}
-                    className='inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-secondary'
-                  >
-                    <ArrowLeft className='h-4 w-4' />
-                    Back
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => void generate()}
-                    disabled={generating || status?.configured === false}
-                    className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
-                  >
-                    {generating ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                    ) : (
-                      <Sparkles className='h-4 w-4' />
-                    )}
-                    {generating ? "Planning…" : "Generate plan"}
-                  </button>
                 </div>
               </>
             )}
@@ -724,6 +673,30 @@ export default function AiTripPlanner() {
                     </div>
                   )}
 
+                  {!draft.budget && (
+                    <div className='rounded-xl border border-dashed border-border bg-background/40 p-3'>
+                      <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+                        Budget &amp; expenses
+                      </p>
+                      <p className='mt-1 text-sm text-foreground/80'>
+                        Not estimated yet. Add one only if you need it.
+                      </p>
+                      <button
+                        type='button'
+                        onClick={() => void estimateBudget()}
+                        disabled={estimatingBudget}
+                        className='mt-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60'
+                      >
+                        {estimatingBudget ? (
+                          <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                        ) : (
+                          <Sparkles className='h-3.5 w-3.5' />
+                        )}
+                        {estimatingBudget ? "Estimating…" : "Estimate budget"}
+                      </button>
+                    </div>
+                  )}
+
                   <div className='space-y-3'>
                     {draft.days.map((day) => (
                       <article
@@ -770,15 +743,19 @@ export default function AiTripPlanner() {
                 <div className='mt-5 flex flex-wrap gap-2 border-t border-border pt-4'>
                   <button
                     type='button'
-                    onClick={() => setStep("clarify")}
+                    onClick={() => setStep("brief")}
                     className='inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-secondary'
                   >
                     <ArrowLeft className='h-4 w-4' />
-                    Questions
+                    Trip brief
                   </button>
                   <button
                     type='button'
-                    onClick={() => void generate()}
+                    onClick={() => {
+                      const next = variant + 1;
+                      setVariant(next);
+                      void generate(next);
+                    }}
                     disabled={generating}
                     className='inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground/80 transition hover:bg-secondary disabled:opacity-60'
                   >

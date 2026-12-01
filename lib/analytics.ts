@@ -20,6 +20,7 @@ export type AnalyticsEvent =
   | "traveler_followed"
   | "ai_trip_clarified"
   | "ai_trip_drafted"
+  | "ai_trip_budget_estimated"
   | "ai_itinerary_revised"
   | "ai_expenses_suggested"
   | "expense_bill_scanned"
