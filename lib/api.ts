@@ -653,6 +653,11 @@ export const api = {
         body: file,
       },
     ),
+  parseAiBillText: (tripId: string, text: string) =>
+    fetchApi<{ expense: AiBillScanResult }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/expenses/parse-text`,
+      { method: "POST", body: JSON.stringify({ text }) },
+    ),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),
   updateTripSuggestion: (
