@@ -38,7 +38,12 @@ import type {
   ApiFeedTrip,
   SharedTrip,
   AiStatus,
+  AiTripClarify,
   AiTripDraft,
+  AiDraftBudget,
+  AiDraftExpense,
+  AiExpenseSuggestion,
+  AiBillScanResult,
   AiItineraryRevision,
   AiRevisionOperation,
 } from "@/types/api";
@@ -571,8 +576,20 @@ export const api = {
     ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getAiStatus: () => fetchApi<AiStatus>("/api/ai/status"),
+  clarifyAiTrip: (body: {
+    prompt: string;
+    context?: string;
+    startDate?: string | null;
+    endDate?: string | null;
+  }) =>
+    fetchApi<{ clarify: AiTripClarify }>("/api/ai/trip-clarify", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   generateAiTripDraft: (body: {
     prompt: string;
+    context?: string;
+    answers?: { id: string; answer: string }[];
     startDate?: string | null;
     endDate?: string | null;
     travelers?: number;
@@ -582,10 +599,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  applyAiTripDraft: (draft: AiTripDraft) =>
+  applyAiTripDraft: (
+    draft: AiTripDraft,
+    prompt?: string,
+    context?: string,
+    answers?: { id: string; answer: string }[],
+  ) =>
     fetchApi<{ id: string; title: string }>("/api/ai/trip-draft/apply", {
       method: "POST",
-      body: JSON.stringify({ draft }),
+      body: JSON.stringify({ draft, prompt, context, answers }),
     }),
   generateAiItineraryRevision: (tripId: string, instruction: string) =>
     fetchApi<{ revision: AiItineraryRevision }>(
@@ -595,10 +617,41 @@ export const api = {
   applyAiItineraryRevision: (
     tripId: string,
     operations: AiRevisionOperation[],
+    extra?: { instruction?: string; summary?: string; memoryNotes?: string[] },
   ) =>
     fetchApi<{ applied: number }>(
       `/api/ai/trips/${encodeURIComponent(tripId)}/revise/apply`,
-      { method: "POST", body: JSON.stringify({ operations }) },
+      { method: "POST", body: JSON.stringify({ operations, ...extra }) },
+    ),
+  suggestAiExpenses: (
+    tripId: string,
+    body: {
+      travelers?: number;
+      style?: "budget" | "comfort" | "luxury";
+      notes?: string;
+    },
+  ) =>
+    fetchApi<{ suggestion: AiExpenseSuggestion }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/expenses`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  applyAiExpenses: (
+    tripId: string,
+    budget: AiDraftBudget,
+    expenses: AiDraftExpense[],
+  ) =>
+    fetchApi<{ created: number; skipped: number; updatedBudget: boolean }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/expenses/apply`,
+      { method: "POST", body: JSON.stringify({ budget, expenses }) },
+    ),
+  scanAiBill: (tripId: string, file: Blob) =>
+    fetchApi<{ expense: AiBillScanResult }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/expenses/scan`,
+      {
+        method: "POST",
+        headers: { "Content-Type": file.type || "image/jpeg" },
+        body: file,
+      },
     ),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),

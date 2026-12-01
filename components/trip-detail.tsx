@@ -30,6 +30,7 @@ import ShareTripButton from "./share-trip-button";
 import TripComments from "./trip-comments";
 import TripActivity from "./trip-activity";
 import AiItineraryAssistant from "./ai-itinerary-assistant";
+import AiExpenseAssistant from "./ai-expense-assistant";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
@@ -115,10 +116,11 @@ function buildOverviewDays(startDate: Date, endDate: Date): OverviewDay[] {
   return days;
 }
 
-function timeOnly(value: string) {
+function timeOnly(value: string, timeZone?: string | null) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: timeZone || undefined,
   });
 }
 
@@ -568,6 +570,13 @@ export default function TripDetailClient({
                 }))}
               />
             )}
+            {canEdit && (
+              <AiExpenseAssistant
+                tripId={trip.id}
+                tripTitle={trip.title}
+                currency={localCurrency}
+              />
+            )}
             {!trip.isDraft && (
               <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
                 <a
@@ -864,8 +873,8 @@ export default function TripDetailClient({
                                 suppressHydrationWarning
                               >
                                 <Clock className='h-3.5 w-3.5 text-primary' />
-                                {timeOnly(firstActivity.startTime)} –{" "}
-                                {timeOnly(lastActivity.endTime)}
+                                {timeOnly(firstActivity.startTime, trip.timeZone)} –{" "}
+                                {timeOnly(lastActivity.endTime, trip.timeZone)}
                               </p>
                               <ul className='space-y-1 text-xs text-foreground/80'>
                                 {dayActivities.slice(0, 3).map((activity) => (
