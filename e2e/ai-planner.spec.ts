@@ -422,3 +422,61 @@ test("the AI planner asks about prayer, halal food and pasted plans", async ({
 
   await deleteAccount(page);
 });
+
+test("pasted bill text pre-fills the expense form", async ({ page }) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  const trip = await createTrip(page, "AI bill text trip");
+
+  await page.route(
+    `**/api/ai/trips/${trip.id}/expenses/parse-text`,
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          expense: {
+            isReceipt: true,
+            title: "Nasi Kandar Pelita",
+            amount: 46.5,
+            currency: "MYR",
+            date: "2026-12-10",
+            category: "FOOD",
+            notes: "Dinner in Kuala Lumpur",
+            confidence: "high",
+          },
+        }),
+      });
+    },
+  );
+
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("tab", { name: "Expenses" }).click();
+  await page.getByRole("button", { name: /Paste bill text/i }).click();
+  await page
+    .getByPlaceholder(/Paste the receipt text/i)
+    .fill("NASI KANDAR PELITA\nTOTAL MYR 46.50");
+  await page.getByRole("button", { name: /Read text/i }).click();
+
+  await expect(page.getByPlaceholder("e.g. Grab to KLCC")).toHaveValue(
+    "Nasi Kandar Pelita",
+  );
+  await expect(page.getByText("Scanned Nasi Kandar Pelita")).toBeVisible();
+
+  const createResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes(`/api/trips/${trip.id}/expenses`) &&
+      response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: /Add expense/i }).click();
+  expect((await createResponse).ok()).toBeTruthy();
+
+  const expenses = (await (
+    await page.request.get(`${apiUrl}/api/trips/${trip.id}/expenses`)
+  ).json()) as { title: string }[];
+  expect(expenses.some((expense) => expense.title === "Nasi Kandar Pelita")).toBe(
+    true,
+  );
+
+  await deleteAccount(page);
+});

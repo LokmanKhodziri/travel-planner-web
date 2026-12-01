@@ -13,6 +13,7 @@ import { saveExpenses } from "@/lib/offline-pack";
 import { compressImage } from "@/lib/image-compress";
 import { computeSettlement } from "@/lib/expense-settlement";
 import type {
+  AiBillScanResult,
   ApiExpense,
   ExchangeRate,
   ExpenseCategory,
@@ -118,6 +119,9 @@ export default function TripExpensesPanel({
   const billInputRef = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
+  const [showBillText, setShowBillText] = useState(false);
+  const [billText, setBillText] = useState("");
+  const [parsingBill, setParsingBill] = useState(false);
   const [paidBy, setPaidBy] = useState("");
   const [splitBetween, setSplitBetween] = useState<string[]>([]);
   const [splitTouched, setSplitTouched] = useState(false);
@@ -454,6 +458,21 @@ export default function TripExpensesPanel({
     setDateTouched(false);
   }
 
+  function applyScannedExpense(expense: AiBillScanResult) {
+    setTitle(expense.title);
+    setAmount(String(expense.amount));
+    setCurrency(expense.currency);
+    setCurrencyTouched(true);
+    setCategory(expense.category);
+    setExpenseDate(expense.date);
+    setDateTouched(true);
+    setNotes(expense.notes);
+    setScanNotice(
+      `Scanned ${expense.title}. Check the details and save the expense.`,
+    );
+    trackEvent("expense_bill_scanned");
+  }
+
   async function handleBillScan(file: File) {
     setScanning(true);
     setError(null);
@@ -461,18 +480,7 @@ export default function TripExpensesPanel({
     try {
       const image = await compressImage(file);
       const { expense } = await api.scanAiBill(tripId, image);
-      setTitle(expense.title);
-      setAmount(String(expense.amount));
-      setCurrency(expense.currency);
-      setCurrencyTouched(true);
-      setCategory(expense.category);
-      setExpenseDate(expense.date);
-      setDateTouched(true);
-      setNotes(expense.notes);
-      setScanNotice(
-        `Scanned ${expense.title}. Check the details and save the expense.`,
-      );
-      trackEvent("expense_bill_scanned");
+      applyScannedExpense(expense);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not read that bill",
@@ -480,6 +488,27 @@ export default function TripExpensesPanel({
     } finally {
       setScanning(false);
       if (billInputRef.current) billInputRef.current.value = "";
+    }
+  }
+
+  async function handleBillText() {
+    if (billText.trim().length < 5) {
+      setError("Paste the bill text first.");
+      return;
+    }
+    setParsingBill(true);
+    setError(null);
+    setScanNotice(null);
+    try {
+      const { expense } = await api.parseAiBillText(tripId, billText.trim());
+      applyScannedExpense(expense);
+      setShowBillText(false);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not read that bill",
+      );
+    } finally {
+      setParsingBill(false);
     }
   }
 
@@ -886,10 +915,48 @@ export default function TripExpensesPanel({
             }}
           />
         </div>
-        <p className='text-xs text-gray-500'>
-          Take a photo of a receipt or bill. The image is sent to the AI provider
-          to read it and is not stored.
-        </p>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <p className='text-xs text-gray-500'>
+            Take a photo of a receipt or bill. The image is sent to the AI
+            provider to read it and is not stored.
+          </p>
+          <button
+            type='button'
+            onClick={() => setShowBillText((value) => !value)}
+            className='text-xs font-medium text-primary underline-offset-2 hover:underline'
+          >
+            {showBillText ? "Hide bill text" : "Paste bill text"}
+          </button>
+        </div>
+        {showBillText && (
+          <div className='space-y-2 rounded-lg border border-gray-200 bg-white p-3'>
+            <textarea
+              value={billText}
+              onChange={(event) => setBillText(event.target.value)}
+              rows={4}
+              maxLength={4000}
+              placeholder='Paste the receipt text, for example: TOTAL MYR 46.50'
+              className='field min-h-24 resize-y'
+            />
+            <button
+              type='button'
+              onClick={() => void handleBillText()}
+              disabled={parsingBill || billText.trim().length < 5}
+              className='inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
+            >
+              {parsingBill ? (
+                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+              ) : (
+                <Receipt className='h-3.5 w-3.5' />
+              )}
+              {parsingBill ? "Reading…" : "Read text"}
+            </button>
+            <p className='text-xs text-gray-500'>
+              Use this when the photo scanner is busy. Only the text is sent to
+              the AI; the photo is not uploaded.
+            </p>
+          </div>
+        )}
         {scanNotice && (
           <p className='rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800'>
             {scanNotice}
