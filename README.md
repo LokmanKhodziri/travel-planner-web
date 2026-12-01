@@ -173,7 +173,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Group expenses** with travelers, “paid by”, equal splits and a “who owes whom” settle-up
 - **Multi-currency expenses** converted with historical rates from each expense date
 - **View-only trip sharing** via unguessable link, no guest account required
-- **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual follows shown as friends, user search and friends-of-friends suggestions
+- **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual friends, user search, suggestions and follower removal without blocking
 - **Follower notifications** — in-app bell, unread badge, trip invites, one-tap follow back and per-type notification preferences
 - **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
 - **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; existing followers get a notification with a direct link, and expenses and budgets stay private

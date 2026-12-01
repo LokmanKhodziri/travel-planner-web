@@ -17,11 +17,13 @@ export default function TravelerCard({
   viewerUsername,
   onFollowChange,
   hint,
+  onRemoveFollower,
 }: {
   user: ApiPublicUser;
   viewerUsername?: string | null;
   onFollowChange?: (user: ApiPublicUser, following: boolean) => void;
   hint?: string;
+  onRemoveFollower?: (user: ApiPublicUser) => void;
 }) {
   const isSelf = viewerUsername === user.username;
   const mutual = user.isFollowing && user.followsYou;
@@ -75,11 +77,22 @@ export default function TravelerCard({
       </Link>
 
       {!isSelf && viewerUsername && (
-        <FollowButton
-          username={user.username}
-          initialFollowing={user.isFollowing}
-          onChange={(following) => onFollowChange?.(user, following)}
-        />
+        <div className='flex shrink-0 flex-col items-end gap-1'>
+          <FollowButton
+            username={user.username}
+            initialFollowing={user.isFollowing}
+            onChange={(following) => onFollowChange?.(user, following)}
+          />
+          {onRemoveFollower && (
+            <button
+              type='button'
+              onClick={() => onRemoveFollower(user)}
+              className='rounded-lg px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-secondary hover:text-red-600'
+            >
+              Remove
+            </button>
+          )}
+        </div>
       )}
       {isSelf && (
         <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>

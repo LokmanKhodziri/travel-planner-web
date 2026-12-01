@@ -28,6 +28,7 @@ export default function PeopleDirectory({
   const [loadingLists, setLoadingLists] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadLists = useCallback(async () => {
     if (!viewerUsername) {
@@ -106,6 +107,25 @@ export default function PeopleDirectory({
     [following],
   );
 
+  async function handleRemoveFollower(person: ApiPublicUser) {
+    if (
+      !window.confirm(
+        `Remove @${person.username} from your followers? They can follow you again later.`,
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    try {
+      await api.removeFollower(person.username);
+      setFollowers((list) => list.filter((item) => item.id !== person.id));
+      setNotice(`@${person.username} is no longer following you.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove follower");
+    }
+  }
+
   function handleFollowChange(user: ApiPublicUser, isFollowing: boolean) {
     const update = (list: ApiPublicUser[]) =>
       list.map((item) =>
@@ -167,6 +187,11 @@ export default function PeopleDirectory({
           className='rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700'
         >
           {error}
+        </p>
+      )}
+      {notice && (
+        <p className='rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800'>
+          {notice}
         </p>
       )}
 
@@ -300,6 +325,7 @@ export default function PeopleDirectory({
                   user={person}
                   viewerUsername={viewerUsername}
                   onFollowChange={handleFollowChange}
+                  onRemoveFollower={handleRemoveFollower}
                 />
               ))}
             </div>

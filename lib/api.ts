@@ -135,6 +135,11 @@ export const api = {
       `/api/users/${encodeURIComponent(username)}/follow`,
       { method: "POST" },
     ),
+  removeFollower: (username: string) =>
+    fetchApi<{ removed: boolean; followers: number }>(
+      `/api/users/followers/${encodeURIComponent(username)}`,
+      { method: "DELETE" },
+    ),
   unfollowUser: (username: string) =>
     fetchApi<{ following: boolean; followers: number }>(
       `/api/users/${encodeURIComponent(username)}/follow`,
