@@ -10,6 +10,10 @@ export interface ApiUser {
   timezone?: string | null;
   preferredCurrency?: string | null;
   autoConvertCurrency?: boolean;
+  notifyFollows?: boolean;
+  notifyTripShares?: boolean;
+  notifyTripInvites?: boolean;
+  notifyTripComments?: boolean;
   discoverable?: boolean;
   prayerMethod?: number;
   asrSchool?: number;
@@ -64,6 +68,10 @@ export interface ApiPublicUser {
   followsYou: boolean;
 }
 
+export interface ApiSuggestedUser extends ApiPublicUser {
+  mutualCount: number;
+}
+
 export interface ApiUserProfile extends Omit<ApiPublicUser, "isFollowing" | "followsYou"> {
   counts: { followers: number; following: number };
   isFollowing: boolean;
@@ -83,7 +91,13 @@ export interface ApiNotificationTrip {
 
 export interface ApiNotification {
   id: string;
-  type: "FOLLOW" | "TRIP_SHARED";
+  type:
+    | "FOLLOW"
+    | "TRIP_SHARED"
+    | "TRIP_ADDED"
+    | "TRIP_COMMENT"
+    | "TRIP_ROLE_CHANGED"
+    | "TRIP_REMOVED";
   readAt: string | null;
   createAt: string;
   actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;
@@ -310,6 +324,45 @@ export interface ExchangeRate {
   to: string;
   rate: number;
   rateDate: string;
+}
+
+export type TripEventType =
+  | "MEMBER_ADDED"
+  | "MEMBER_REMOVED"
+  | "ROLE_CHANGED"
+  | "SHARED_FOLLOWERS"
+  | "SHARING_STOPPED"
+  | "EXPENSE_ADDED"
+  | "EXPENSE_DELETED"
+  | "ACTIVITY_ADDED"
+  | "ACTIVITY_DELETED";
+
+export interface ApiTripEvent {
+  id: string;
+  type: TripEventType;
+  metadata: Record<string, unknown> | null;
+  createAt: string;
+  actor: {
+    id: string;
+    username: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
+export interface ApiTripComment {
+  id: string;
+  body: string;
+  parentId: string | null;
+  createAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  author: {
+    id: string;
+    username: string;
+    name: string | null;
+    image: string | null;
+  };
 }
 
 export interface SharedTrip {

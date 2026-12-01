@@ -27,6 +27,8 @@ import TripExpensesPanel from "./trip-expenses-panel";
 import TripPhotosPanel from "./trip-photos-panel";
 import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
+import TripComments from "./trip-comments";
+import TripActivity from "./trip-activity";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
@@ -180,8 +182,19 @@ export default function TripDetailClient({
           "prayer",
           "nearby",
           "map",
+          "comments",
+          "activity",
         ]
-      : ["overview", "itinerary", "photos", "prayer", "nearby", "map"];
+      : [
+          "overview",
+          "itinerary",
+          "photos",
+          "prayer",
+          "nearby",
+          "map",
+          "comments",
+          "activity",
+        ];
     if (tab && validTabs.includes(tab)) {
       setActiveTab(tab);
     }
@@ -666,6 +679,18 @@ export default function TripDetailClient({
             >
               Map
             </TabsTrigger>
+            <TabsTrigger
+              value='comments'
+              className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
+            >
+              Comments
+            </TabsTrigger>
+            <TabsTrigger
+              value='activity'
+              className='shrink-0 px-3 py-2 text-sm font-semibold whitespace-nowrap'
+            >
+              Activity
+            </TabsTrigger>
             </TabsList>
           </div>
 
@@ -1015,6 +1040,12 @@ export default function TripDetailClient({
                 />
               </div>
             </div>
+          </TabsContent>
+          <TabsContent value='comments'>
+            <TripComments mode='trip' tripId={trip.id} />
+          </TabsContent>
+          <TabsContent value='activity'>
+            <TripActivity tripId={trip.id} />
           </TabsContent>
         </Tabs>
       </div>

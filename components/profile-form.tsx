@@ -37,6 +37,18 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [autoConvertCurrency, setAutoConvertCurrency] = useState(
     user.autoConvertCurrency ?? false,
   );
+  const [notifyFollows, setNotifyFollows] = useState(
+    user.notifyFollows ?? true,
+  );
+  const [notifyTripShares, setNotifyTripShares] = useState(
+    user.notifyTripShares ?? true,
+  );
+  const [notifyTripInvites, setNotifyTripInvites] = useState(
+    user.notifyTripInvites ?? true,
+  );
+  const [notifyTripComments, setNotifyTripComments] = useState(
+    user.notifyTripComments ?? true,
+  );
   const [discoverable, setDiscoverable] = useState(
     user.discoverable ?? true,
   );
@@ -77,6 +89,10 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         timezone: timezone || null,
         preferredCurrency,
         autoConvertCurrency,
+        notifyFollows,
+        notifyTripShares,
+        notifyTripInvites,
+        notifyTripComments,
         discoverable,
         prayerMethod,
         asrSchool,
@@ -196,6 +212,55 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         Home city and timezone help personalize prayer times and recommendations
         when you are planning from home.
       </p>
+
+      <div
+        id='notifications'
+        className='space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-3'
+      >
+        <div>
+          <p className='text-sm font-semibold text-gray-900'>Notifications</p>
+          <p className='text-xs text-gray-600'>
+            Choose which in-app alerts appear in the bell. This does not hide
+            anything from the app.
+          </p>
+        </div>
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            checked={notifyFollows}
+            onChange={(event) => setNotifyFollows(event.target.checked)}
+            className='h-4 w-4 rounded border-gray-300'
+          />
+          New followers
+        </label>
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            checked={notifyTripShares}
+            onChange={(event) => setNotifyTripShares(event.target.checked)}
+            className='h-4 w-4 rounded border-gray-300'
+          />
+          Plans shared by travelers I follow
+        </label>
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            checked={notifyTripInvites}
+            onChange={(event) => setNotifyTripInvites(event.target.checked)}
+            className='h-4 w-4 rounded border-gray-300'
+          />
+          Trip invites when I am added to a trip
+        </label>
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            checked={notifyTripComments}
+            onChange={(event) => setNotifyTripComments(event.target.checked)}
+            className='h-4 w-4 rounded border-gray-300'
+          />
+          Comments on my trips
+        </label>
+      </div>
 
       <div className='space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3'>
         <div>

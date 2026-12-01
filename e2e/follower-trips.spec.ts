@@ -116,6 +116,24 @@ test("a trip shared with followers is read-only and can be turned off", async ({
       pageB.getByRole("button", { name: /Suggest a change/i }),
     ).toHaveCount(0);
 
+    // The follower can copy the plan into their own account.
+    await pageB.getByRole("button", { name: "Copy this plan" }).click();
+    await pageB.waitForURL(/\/trips\/(?!new)[^/]+$/);
+    await expect(
+      pageB.getByRole("heading", { name: `Copy of ${tripTitle}` }),
+    ).toBeVisible();
+    const copiedId = pageB.url().split("/").pop();
+    const copiedResponse = await pageB.request.get(
+      `${apiUrl}/api/trips/${copiedId}`,
+    );
+    expect(copiedResponse.ok()).toBeTruthy();
+    const copied = (await copiedResponse.json()) as {
+      role: string;
+      visibility: string;
+    };
+    expect(copied.role).toBe("OWNER");
+    expect(copied.visibility).toBe("PRIVATE");
+
     // The plan appears in B's following feed.
     await pageB.goto("/feed");
     await expect(

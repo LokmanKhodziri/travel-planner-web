@@ -77,8 +77,16 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText(viewerEmail)).toBeVisible();
 
+  // Viewer gets a trip-invite notification with a direct link.
+  await viewerPage.goto("/notifications");
+  await expect(viewerPage.getByText(/added you to/i)).toBeVisible();
+  await expect(
+    viewerPage.getByText(tripTitle, { exact: true }),
+  ).toBeVisible();
+  await viewerPage.getByRole("link", { name: "Open trip" }).click();
+  await viewerPage.waitForURL(`**/trips/${trip.id}`);
+
   // Viewer sees a read-only trip.
-  await viewerPage.goto(`/trips/${trip.id}`);
   await expect(viewerPage.getByText("View only")).toBeVisible();
   await expect(
     viewerPage.getByRole("button", { name: /^Members/ }),
@@ -134,6 +142,53 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await viewerPage.waitForURL("**/dashboard");
   await viewerPage.goto(`/trips/${trip.id}`);
   await expect(viewerPage.getByText("Trip Not Found.")).toBeVisible();
+
+  // Leaving removes the trip-invite notification.
+  await viewerPage.goto("/notifications");
+  await expect(viewerPage.getByText(tripTitle, { exact: true })).toHaveCount(0);
+
+  // Add a plan change so the activity log covers expenses and activities.
+  const expenseResponse = await page.request.post(
+    `${API_URL}/api/trips/${trip.id}/expenses`,
+    {
+      data: {
+        title: "Activity dinner",
+        amount: 20,
+        currency: "MYR",
+        category: "FOOD",
+        expenseDate: "2026-12-10",
+      },
+    },
+  );
+  expect(expenseResponse.ok()).toBeTruthy();
+  const activityResponse = await page.request.post(
+    `${API_URL}/api/trips/${trip.id}/activities`,
+    {
+      data: {
+        title: "Activity walk",
+        startTime: "2026-12-10T10:00:00.000Z",
+        endTime: "2026-12-10T11:00:00.000Z",
+      },
+    },
+  );
+  expect(activityResponse.ok()).toBeTruthy();
+
+  // The owner can see the membership and plan history.
+  await page.goto(`/trips/${trip.id}`);
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await expect(
+    page.getByText(/added Role Viewer as viewer/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/changed Role Viewer's role from viewer to editor/i),
+  ).toBeVisible();
+  await expect(page.getByText(/left the trip/i)).toBeVisible();
+  await expect(
+    page.getByText(/added an expense: Activity dinner/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/added an activity: Activity walk/i),
+  ).toBeVisible();
 
   // Clean up both accounts.
   await viewerContext.request.delete(`${API_URL}/api/auth/me`, {

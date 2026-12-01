@@ -29,6 +29,9 @@ import type {
   ApiUserProfile,
   ApiNotificationsResponse,
   ApiBlockedUser,
+  ApiSuggestedUser,
+  ApiTripComment,
+  ApiTripEvent,
   ReportReason,
   TripVisibility,
   ApiFollowerTripsResponse,
@@ -132,6 +135,11 @@ export const api = {
       `/api/users/${encodeURIComponent(username)}/follow`,
       { method: "POST" },
     ),
+  removeFollower: (username: string) =>
+    fetchApi<{ removed: boolean; followers: number }>(
+      `/api/users/followers/${encodeURIComponent(username)}`,
+      { method: "DELETE" },
+    ),
   unfollowUser: (username: string) =>
     fetchApi<{ following: boolean; followers: number }>(
       `/api/users/${encodeURIComponent(username)}/follow`,
@@ -148,6 +156,8 @@ export const api = {
     }),
   getBlockedUsers: () =>
     fetchApi<ApiBlockedUser[]>("/api/users/blocks"),
+  getUserSuggestions: () =>
+    fetchApi<ApiSuggestedUser[]>("/api/users/suggestions"),
   blockUser: (username: string) =>
     fetchApi<{ blocked: boolean }>(
       `/api/users/${encodeURIComponent(username)}/block`,
@@ -288,6 +298,10 @@ export const api = {
     timezone?: string | null;
     preferredCurrency?: string | null;
     autoConvertCurrency?: boolean;
+    notifyFollows?: boolean;
+    notifyTripShares?: boolean;
+    notifyTripInvites?: boolean;
+    notifyTripComments?: boolean;
     discoverable?: boolean;
     prayerMethod?: number;
     asrSchool?: number;
@@ -483,6 +497,73 @@ export const api = {
   getFollowerTrip: (username: string, tripId: string) =>
     fetchApi<SharedTrip>(
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
+    ),
+  copyFollowerTrip: (username: string, tripId: string) =>
+    fetchApi<ApiTrip>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/copy`,
+      { method: "POST" },
+    ),
+  getFollowerTripComments: (username: string, tripId: string) =>
+    fetchApi<ApiTripComment[]>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
+    ),
+  createFollowerTripComment: (
+    username: string,
+    tripId: string,
+    body: string,
+    parentId?: string,
+  ) =>
+    fetchApi<ApiTripComment>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
+      {
+        method: "POST",
+        body: JSON.stringify({ body, ...(parentId ? { parentId } : {}) }),
+      },
+    ),
+  updateFollowerTripComment: (
+    username: string,
+    tripId: string,
+    commentId: string,
+    body: string,
+  ) =>
+    fetchApi<ApiTripComment>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PATCH", body: JSON.stringify({ body }) },
+    ),
+  deleteFollowerTripComment: (
+    username: string,
+    tripId: string,
+    commentId: string,
+  ) =>
+    fetchApi<{ success: boolean }>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" },
+    ),
+  getTripComments: (tripId: string) =>
+    fetchApi<ApiTripComment[]>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments`,
+    ),
+  getTripActivity: (tripId: string) =>
+    fetchApi<ApiTripEvent[]>(
+      `/api/trips/${encodeURIComponent(tripId)}/activity`,
+    ),
+  createTripComment: (tripId: string, body: string, parentId?: string) =>
+    fetchApi<ApiTripComment>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments`,
+      {
+        method: "POST",
+        body: JSON.stringify({ body, ...(parentId ? { parentId } : {}) }),
+      },
+    ),
+  updateTripComment: (tripId: string, commentId: string, body: string) =>
+    fetchApi<ApiTripComment>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PATCH", body: JSON.stringify({ body }) },
+    ),
+  deleteTripComment: (tripId: string, commentId: string) =>
+    fetchApi<{ success: boolean }>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" },
     ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getTripSuggestions: (id: string) =>

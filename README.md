@@ -173,13 +173,16 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Group expenses** with travelers, “paid by”, equal splits and a “who owes whom” settle-up
 - **Multi-currency expenses** converted with historical rates from each expense date
 - **View-only trip sharing** via unguessable link, no guest account required
-- **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual follows shown as friends, and user search
-- **Follower notifications** — in-app bell, unread badge and one-tap follow back
+- **Traveler usernames and follows** — public profiles at `/u/[username]`, one-way follows, mutual friends, user search, suggestions and follower removal without blocking
+- **Follower notifications** — in-app bell, unread badge, trip invites, one-tap follow back and per-type notification preferences
 - **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
 - **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; existing followers get a notification with a direct link, and expenses and budgets stay private
 - **Following feed** — a newest-first feed of plans shared by travelers you follow, with blocks respected
+- **Copy a shared plan** — followers can copy a read-only plan into their own private trip
+- **Plan comments** — followers and trip members can ask questions, reply, edit or delete their own notes, and owners can moderate; owner and parent-author notifications included
+- **Trip activity** — an audit trail of member, role, follower-sharing, expense and activity changes
 - **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
-- **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
+- **Trip invites by email or @username** using the existing viewer/editor roles, with access-change notifications; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
 - **Email verification**, password reset and account deletion
 - **Privacy policy, terms and full JSON data export**

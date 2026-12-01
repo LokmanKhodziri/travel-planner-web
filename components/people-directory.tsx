@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import TravelerCard from "@/components/traveler-card";
-import type { ApiPublicUser } from "@/types/api";
+import type { ApiPublicUser, ApiSuggestedUser } from "@/types/api";
 
 type Tab = "find" | "following" | "followers";
 
@@ -24,9 +24,11 @@ export default function PeopleDirectory({
   const [results, setResults] = useState<ApiPublicUser[]>([]);
   const [following, setFollowing] = useState<ApiPublicUser[]>([]);
   const [followers, setFollowers] = useState<ApiPublicUser[]>([]);
+  const [suggestions, setSuggestions] = useState<ApiSuggestedUser[]>([]);
   const [loadingLists, setLoadingLists] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadLists = useCallback(async () => {
     if (!viewerUsername) {
@@ -53,6 +55,20 @@ export default function PeopleDirectory({
   useEffect(() => {
     void loadLists();
   }, [loadLists]);
+
+  useEffect(() => {
+    if (!viewerUsername) return;
+    let cancelled = false;
+    api
+      .getUserSuggestions()
+      .then((people) => {
+        if (!cancelled) setSuggestions(people);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerUsername]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -91,6 +107,25 @@ export default function PeopleDirectory({
     [following],
   );
 
+  async function handleRemoveFollower(person: ApiPublicUser) {
+    if (
+      !window.confirm(
+        `Remove @${person.username} from your followers? They can follow you again later.`,
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    try {
+      await api.removeFollower(person.username);
+      setFollowers((list) => list.filter((item) => item.id !== person.id));
+      setNotice(`@${person.username} is no longer following you.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove follower");
+    }
+  }
+
   function handleFollowChange(user: ApiPublicUser, isFollowing: boolean) {
     const update = (list: ApiPublicUser[]) =>
       list.map((item) =>
@@ -103,6 +138,9 @@ export default function PeopleDirectory({
         : list.filter((item) => item.id !== user.id),
     );
     setFollowers(update);
+    if (isFollowing) {
+      setSuggestions((list) => list.filter((item) => item.id !== user.id));
+    }
   }
 
   const tabClass = (value: Tab) =>
@@ -151,6 +189,11 @@ export default function PeopleDirectory({
           {error}
         </p>
       )}
+      {notice && (
+        <p className='rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800'>
+          {notice}
+        </p>
+      )}
 
       {tab === "find" && (
         <section className='space-y-4'>
@@ -168,6 +211,32 @@ export default function PeopleDirectory({
               <Loader2 className='absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground' />
             )}
           </div>
+
+          {query.trim().length < 2 && suggestions.length > 0 && (
+            <section className='space-y-3'>
+              <div>
+                <h2 className='font-display text-lg font-semibold text-foreground'>
+                  Suggested for you
+                </h2>
+                <p className='mt-0.5 text-xs text-muted-foreground'>
+                  People followed by travelers you already follow.
+                </p>
+              </div>
+              <div className='grid gap-3'>
+                {suggestions.map((person) => (
+                  <TravelerCard
+                    key={person.id}
+                    user={person}
+                    viewerUsername={viewerUsername}
+                    onFollowChange={handleFollowChange}
+                    hint={`${person.mutualCount} mutual connection${
+                      person.mutualCount === 1 ? "" : "s"
+                    }`}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           {query.trim().length < 2 ? (
             <div className='rounded-2xl border border-dashed border-border bg-card/60 p-5 text-sm leading-6 text-muted-foreground'>
@@ -256,6 +325,7 @@ export default function PeopleDirectory({
                   user={person}
                   viewerUsername={viewerUsername}
                   onFollowChange={handleFollowChange}
+                  onRemoveFollower={handleRemoveFollower}
                 />
               ))}
             </div>
