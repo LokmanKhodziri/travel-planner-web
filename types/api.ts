@@ -657,6 +657,40 @@ export interface ActivityTravelTimeSegment {
   error: string | null;
 }
 
+export interface OptimizedDayActivity {
+  id: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  order: number;
+}
+
+export interface OptimizedDaySegment {
+  fromActivityId: string;
+  fromTitle: string;
+  toActivityId: string;
+  toTitle: string;
+  distanceText: string;
+  distanceMeters: number;
+  durationText: string;
+  durationSeconds: number;
+  mode: string;
+  modeLabel: string;
+  autoWalk: boolean;
+}
+
+export interface OptimizedDayResponse {
+  date: string;
+  mode: TravelMode;
+  startActivityId: string;
+  endActivityId: string;
+  activities: OptimizedDayActivity[];
+  segments: OptimizedDaySegment[];
+  currentTravelSeconds: number;
+  optimizedTravelSeconds: number;
+  savedSeconds: number;
+}
+
 export interface ActivityTravelTimesResponse {
   date: string | null;
   mode?: TravelMode;

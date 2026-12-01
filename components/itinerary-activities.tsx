@@ -56,6 +56,7 @@ import PlannerStretchTimeline from "./planner-stretch-timeline";
 import ActivityEditDialog from "./activity-edit-dialog";
 import ActivityAddDialog from "./activity-add-dialog";
 import BookingImportDialog from "./booking-import-dialog";
+import OptimizeDayDialog from "./optimize-day-dialog";
 import PlannerGettingStarted from "./planner-getting-started";
 import PlannerRecommendationCard from "./planner-recommendation-card";
 import SavedPlaceDraggable from "./saved-place-draggable";
@@ -288,6 +289,7 @@ export default function ItineraryActivities({
   const [submitting, setSubmitting] = useState(false);
   const [showAddActivityDialog, setShowAddActivityDialog] = useState(false);
   const [showBookingImport, setShowBookingImport] = useState(false);
+  const [showOptimize, setShowOptimize] = useState(false);
   const [plannerView, setPlannerView] = useState<PlannerView>("timeline");
   const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
   const [movingActivityId, setMovingActivityId] = useState<string | null>(null);
@@ -1627,6 +1629,18 @@ export default function ItineraryActivities({
                 <Plus className='h-4 w-4' />
                 Add activity
               </Button>
+              {selectedActivities.length >= 3 && (
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  className='gap-2'
+                  onClick={() => setShowOptimize(true)}
+                >
+                  <Route className='h-4 w-4' />
+                  Optimize route
+                </Button>
+              )}
               {!isDraft && (
                 <>
                   <input
@@ -2159,6 +2173,17 @@ export default function ItineraryActivities({
             ))}
           </ul>
         </section>
+      )}
+
+      {showOptimize && (
+        <OptimizeDayDialog
+          tripId={tripId}
+          date={selectedDate}
+          activities={selectedActivities}
+          mode={travelMode}
+          onClose={() => setShowOptimize(false)}
+          onApplied={loadActivities}
+        />
       )}
     </div>
   );

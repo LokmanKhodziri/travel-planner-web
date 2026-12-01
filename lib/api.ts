@@ -10,6 +10,7 @@ import type {
   PlacePhotoResult,
   ActivityRecommendationsResponse,
   ActivityTravelTimesResponse,
+  OptimizedDayResponse,
   NearbyRouteResponse,
   ExchangeRate,
   ApiExpense,
@@ -589,6 +590,7 @@ export const api = {
   generateAiTripDraft: (body: {
     prompt: string;
     context?: string;
+    destination?: string;
     answers?: { id: string; answer: string }[];
     startDate?: string | null;
     endDate?: string | null;
@@ -879,6 +881,35 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
+  optimizeActivityDay: (
+    tripId: string,
+    body: {
+      date: string;
+      mode?: TravelMode;
+      startActivityId?: string;
+      endActivityId?: string;
+    },
+  ) =>
+    fetchApi<OptimizedDayResponse>(
+      `/api/trips/${encodeURIComponent(tripId)}/activities/optimize-day`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  applyOptimizedDay: (
+    tripId: string,
+    body: {
+      date: string;
+      activities: {
+        id: string;
+        startTime: string;
+        endTime: string;
+        order: number;
+      }[];
+    },
+  ) =>
+    fetchApi<{ updated: number }>(
+      `/api/trips/${encodeURIComponent(tripId)}/activities/optimize-day/apply`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
   getActivityTravelTimes: (
     tripId: string,
     date: string,
