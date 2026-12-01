@@ -174,7 +174,7 @@ function buildPlannerDays(
         weekday: "short",
         day: "numeric",
         month: "short",
-        timeZone: "UTC",
+        timeZone: timeZone || "UTC",
       }),
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
