@@ -290,12 +290,14 @@ test("the AI planner asks about prayer, halal food and pasted plans", async ({
   const email = uniqueEmail();
   await signUp(page, email);
 
-  let clarifyBody: { context?: string; prompt?: string } | null = null;
+  const clarifyRequests: { context?: string; prompt?: string }[] = [];
   await page.route("**/api/ai/trip-clarify", async (route) => {
-    clarifyBody = route.request().postDataJSON() as {
-      context?: string;
-      prompt?: string;
-    };
+    clarifyRequests.push(
+      route.request().postDataJSON() as {
+        context?: string;
+        prompt?: string;
+      },
+    );
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -408,7 +410,7 @@ test("the AI planner asks about prayer, halal food and pasted plans", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByText("A relaxed Istanbul trip for two.")).toBeVisible();
-  expect(clarifyBody?.context).toContain("Blue Mosque");
+  expect(clarifyRequests[0]?.context).toContain("Blue Mosque");
   await page
     .getByLabel("How would you like to handle prayers?")
     .selectOption("Pray on time");
