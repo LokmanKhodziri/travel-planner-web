@@ -343,6 +343,7 @@ export interface ApiTripEvent {
 export interface ApiTripComment {
   id: string;
   body: string;
+  parentId: string | null;
   createAt: string;
   canEdit: boolean;
   canDelete: boolean;

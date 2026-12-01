@@ -15,6 +15,7 @@ const follower = {
 const tripTitle = `Comment plan ${stamp}`;
 const commentBody = `Can we add a rest day? ${stamp}`;
 const editedBody = `Updated question about pacing ${stamp}`;
+const replyBody = `Good idea, adding a rest day ${stamp}`;
 
 async function signUp(page: Page, user: { email: string; name: string }) {
   await page.goto("/login");
@@ -100,13 +101,33 @@ test("followers can comment on a shared plan and the owner is notified", async (
       pageA.getByText(follower.name, { exact: true }),
     ).toBeVisible();
 
-    // The owner can delete a follower comment.
-    pageA.once("dialog", (dialog) => void dialog.accept());
-    await pageA.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(pageA.getByText(editedBody)).toHaveCount(0);
+    // The owner replies to the follower.
+    await pageA.getByRole("button", { name: "Reply", exact: true }).click();
+    await pageA.getByLabel("Write a reply").fill(replyBody);
+    await pageA.getByRole("button", { name: "Post reply" }).click();
+    await expect(pageA.getByText(replyBody)).toBeVisible();
 
+    // The follower sees the reply and is notified.
     await pageB.reload();
+    await expect(pageB.getByText(replyBody)).toBeVisible();
+    await pageB.goto("/notifications");
+    await expect(pageB.getByText(/commented on/i)).toBeVisible();
+    await expect(
+      pageB.getByText(tripTitle, { exact: true }),
+    ).toBeVisible();
+
+    // Deleting the parent removes the reply too.
+    await pageA.once("dialog", (dialog) => void dialog.accept());
+    await pageA
+      .getByRole("button", { name: "Delete", exact: true })
+      .first()
+      .click();
+    await expect(pageA.getByText(editedBody)).toHaveCount(0);
+    await expect(pageA.getByText(replyBody)).toHaveCount(0);
+
+    await pageB.goto(`/u/${owner.username}/trips/${trip.id}`);
     await expect(pageB.getByText(editedBody)).toHaveCount(0);
+    await expect(pageB.getByText(replyBody)).toHaveCount(0);
 
     // The owner receives a comment notification.
     await pageA.goto("/notifications");

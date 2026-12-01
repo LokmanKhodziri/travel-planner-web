@@ -506,10 +506,14 @@ export const api = {
     username: string,
     tripId: string,
     body: string,
+    parentId?: string,
   ) =>
     fetchApi<ApiTripComment>(
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
-      { method: "POST", body: JSON.stringify({ body }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ body, ...(parentId ? { parentId } : {}) }),
+      },
     ),
   updateFollowerTripComment: (
     username: string,
@@ -538,10 +542,13 @@ export const api = {
     fetchApi<ApiTripEvent[]>(
       `/api/trips/${encodeURIComponent(tripId)}/activity`,
     ),
-  createTripComment: (tripId: string, body: string) =>
+  createTripComment: (tripId: string, body: string, parentId?: string) =>
     fetchApi<ApiTripComment>(
       `/api/trips/${encodeURIComponent(tripId)}/comments`,
-      { method: "POST", body: JSON.stringify({ body }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ body, ...(parentId ? { parentId } : {}) }),
+      },
     ),
   updateTripComment: (tripId: string, commentId: string, body: string) =>
     fetchApi<ApiTripComment>(

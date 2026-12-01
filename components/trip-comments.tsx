@@ -55,6 +55,9 @@ export default function TripComments({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState("");
+  const [replySubmitting, setReplySubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -137,6 +140,45 @@ export default function TripComments({
     }
   }
 
+  function startReply(comment: ApiTripComment) {
+    setReplyingTo(comment.id);
+    setReplyBody("");
+  }
+
+  function cancelReply() {
+    setReplyingTo(null);
+    setReplyBody("");
+  }
+
+  async function submitReply(
+    event: React.FormEvent,
+    parentId: string,
+  ) {
+    event.preventDefault();
+    const trimmed = replyBody.trim();
+    if (!trimmed || replySubmitting) return;
+    setReplySubmitting(true);
+    setError(null);
+    try {
+      const created =
+        mode === "trip"
+          ? await api.createTripComment(tripId, trimmed, parentId)
+          : await api.createFollowerTripComment(
+              username ?? "",
+              tripId,
+              trimmed,
+              parentId,
+            );
+      setComments((previous) => [...previous, created]);
+      setReplyBody("");
+      setReplyingTo(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not post reply");
+    } finally {
+      setReplySubmitting(false);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = body.trim();
@@ -160,6 +202,10 @@ export default function TripComments({
       setSubmitting(false);
     }
   }
+
+  const topLevel = comments.filter((comment) => !comment.parentId);
+  const repliesFor = (parentId: string) =>
+    comments.filter((comment) => comment.parentId === parentId);
 
   return (
     <section
@@ -191,13 +237,13 @@ export default function TripComments({
           <Loader2 className='h-4 w-4 animate-spin' />
           Loading comments…
         </p>
-      ) : comments.length === 0 ? (
+      ) : topLevel.length === 0 ? (
         <p className='mt-4 rounded-xl border border-dashed border-border bg-background/60 p-3 text-sm text-muted-foreground'>
           No comments yet. Start the conversation.
         </p>
       ) : (
         <ul className='mt-4 space-y-3'>
-          {comments.map((comment) => (
+          {topLevel.map((comment) => (
             <li
               key={comment.id}
               className='flex items-start gap-3 rounded-xl border border-border bg-background/60 p-3'
@@ -261,32 +307,187 @@ export default function TripComments({
                     <p className='mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90'>
                       {comment.body}
                     </p>
-                    {(comment.canEdit || comment.canDelete) && (
-                      <div className='mt-1 flex gap-2'>
-                        {comment.canEdit && (
-                          <button
-                            type='button'
-                            onClick={() => startEdit(comment)}
-                            className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
-                          >
-                            <Pencil className='h-3 w-3' />
-                            Edit
-                          </button>
-                        )}
-                        {comment.canDelete && (
-                          <button
-                            type='button'
-                            onClick={() => void removeComment(comment)}
-                            disabled={busyId === comment.id}
-                            className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-60'
-                          >
-                            <Trash2 className='h-3 w-3' />
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    )}
+                    <div className='mt-1 flex flex-wrap gap-2'>
+                      {comment.canEdit && (
+                        <button
+                          type='button'
+                          onClick={() => startEdit(comment)}
+                          className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
+                        >
+                          <Pencil className='h-3 w-3' />
+                          Edit
+                        </button>
+                      )}
+                      {comment.canDelete && (
+                        <button
+                          type='button'
+                          onClick={() => void removeComment(comment)}
+                          disabled={busyId === comment.id}
+                          className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-60'
+                        >
+                          <Trash2 className='h-3 w-3' />
+                          Delete
+                        </button>
+                      )}
+                      <button
+                        type='button'
+                        onClick={() => startReply(comment)}
+                        className='inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
+                      >
+                        <MessageSquare className='h-3 w-3' />
+                        Reply
+                      </button>
+                    </div>
                   </>
+                )}
+
+                {replyingTo === comment.id && (
+                  <form
+                    onSubmit={(event) => void submitReply(event, comment.id)}
+                    className='mt-2 space-y-2 rounded-lg border border-border bg-card p-2.5'
+                  >
+                    <label
+                      className='sr-only'
+                      htmlFor={`reply-${comment.id}`}
+                    >
+                      Write a reply
+                    </label>
+                    <textarea
+                      id={`reply-${comment.id}`}
+                      value={replyBody}
+                      onChange={(event) => setReplyBody(event.target.value)}
+                      maxLength={1000}
+                      rows={2}
+                      aria-label='Write a reply'
+                      className='field min-h-16 resize-y'
+                      placeholder='Write a reply…'
+                    />
+                    <div className='flex justify-end gap-2'>
+                      <button
+                        type='button'
+                        onClick={cancelReply}
+                        className='rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground'
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type='submit'
+                        disabled={replySubmitting || !replyBody.trim()}
+                        className='inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60'
+                      >
+                        {replySubmitting ? "Posting…" : "Post reply"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {repliesFor(comment.id).length > 0 && (
+                  <ul className='mt-2 space-y-2 border-l-2 border-border pl-3'>
+                    {repliesFor(comment.id).map((reply) => (
+                      <li
+                        key={reply.id}
+                        className='rounded-lg border border-border bg-card p-2.5'
+                      >
+                        <div className='flex items-start gap-2'>
+                          {reply.author.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={reply.author.image}
+                              alt=''
+                              className='h-7 w-7 shrink-0 rounded-full object-cover'
+                            />
+                          ) : (
+                            <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-emerald-500 text-[10px] font-bold text-white'>
+                              {initials(
+                                reply.author.name,
+                                reply.author.username,
+                              )}
+                            </span>
+                          )}
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+                              <Link
+                                href={`/u/${reply.author.username}`}
+                                className='text-xs font-semibold text-foreground hover:text-primary hover:underline'
+                              >
+                                {reply.author.name ??
+                                  `@${reply.author.username}`}
+                              </Link>
+                              <span className='text-[10px] text-muted-foreground'>
+                                {timeAgo(reply.createAt)}
+                              </span>
+                            </div>
+                            {editingId === reply.id ? (
+                              <div className='mt-1 space-y-2'>
+                                <textarea
+                                  value={editBody}
+                                  onChange={(event) =>
+                                    setEditBody(event.target.value)
+                                  }
+                                  maxLength={1000}
+                                  rows={2}
+                                  aria-label='Edit comment'
+                                  className='field min-h-16 resize-y'
+                                />
+                                <div className='flex gap-2'>
+                                  <button
+                                    type='button'
+                                    onClick={() => void saveEdit(reply)}
+                                    disabled={
+                                      busyId === reply.id ||
+                                      !editBody.trim()
+                                    }
+                                    className='inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-foreground disabled:opacity-60'
+                                  >
+                                    <Check className='h-3 w-3' />
+                                    Save
+                                  </button>
+                                  <button
+                                    type='button'
+                                    onClick={cancelEdit}
+                                    className='rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold text-foreground'
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <p className='mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 text-foreground/90'>
+                                  {reply.body}
+                                </p>
+                                {(reply.canEdit || reply.canDelete) && (
+                                  <div className='mt-1 flex gap-2'>
+                                    {reply.canEdit && (
+                                      <button
+                                        type='button'
+                                        onClick={() => startEdit(reply)}
+                                        className='inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
+                                      >
+                                        <Pencil className='h-3 w-3' />
+                                        Edit
+                                      </button>
+                                    )}
+                                    {reply.canDelete && (
+                                      <button
+                                        type='button'
+                                        onClick={() => void removeComment(reply)}
+                                        disabled={busyId === reply.id}
+                                        className='inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-[10px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-60'
+                                      >
+                                        <Trash2 className='h-3 w-3' />
+                                        Delete
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             </li>

@@ -179,7 +179,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; existing followers get a notification with a direct link, and expenses and budgets stay private
 - **Following feed** — a newest-first feed of plans shared by travelers you follow, with blocks respected
 - **Copy a shared plan** — followers can copy a read-only plan into their own private trip
-- **Plan comments** — followers and trip members can ask questions, edit or delete their own notes, and owners can moderate; owner notifications included
+- **Plan comments** — followers and trip members can ask questions, reply, edit or delete their own notes, and owners can moderate; owner and parent-author notifications included
 - **Trip activity** — an audit trail of member, role and follower-sharing changes
 - **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
 - **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
