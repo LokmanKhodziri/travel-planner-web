@@ -96,7 +96,11 @@ export default function AiItineraryAssistant({
     setApplying(true);
     setError(null);
     try {
-      await api.applyAiItineraryRevision(tripId, revision.operations);
+      await api.applyAiItineraryRevision(tripId, revision.operations, {
+        instruction: instruction.trim(),
+        summary: revision.summary,
+        memoryNotes: revision.memoryNotes,
+      });
       setOpen(false);
       setInstruction("");
       setRevision(null);
@@ -229,6 +233,18 @@ export default function AiItineraryAssistant({
                 <p className='text-sm leading-6 text-foreground/80'>
                   {revision.summary}
                 </p>
+                {revision.memoryNotes && revision.memoryNotes.length > 0 && (
+                  <div className='rounded-xl border border-primary/20 bg-primary/5 p-3'>
+                    <p className='text-xs font-semibold uppercase tracking-wide text-primary'>
+                      Remembered for next time
+                    </p>
+                    <ul className='mt-1 list-disc space-y-0.5 pl-4 text-xs text-foreground/80'>
+                      {revision.memoryNotes.map((note) => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <ul className='space-y-2'>
                   {revision.operations.map((operation, index) => (
                     <li

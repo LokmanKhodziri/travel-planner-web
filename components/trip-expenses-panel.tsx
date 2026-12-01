@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -10,6 +10,7 @@ import {
   OFFLINE_ID_PREFIX,
 } from "@/lib/offline-mutations";
 import { saveExpenses } from "@/lib/offline-pack";
+import { compressImage } from "@/lib/image-compress";
 import { computeSettlement } from "@/lib/expense-settlement";
 import type {
   ApiExpense,
@@ -36,7 +37,9 @@ import TripBudgetCard from "./trip-budget-card";
 import {
   BedDouble,
   Bus,
+  Camera,
   Coins,
+  Loader2,
   MapPin,
   Receipt,
   ShoppingBag,
@@ -112,6 +115,9 @@ export default function TripExpensesPanel({
   const [expenseDate, setExpenseDate] = useState(defaultDate);
   const [notes, setNotes] = useState("");
   const [activityId, setActivityId] = useState("");
+  const billInputRef = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [paidBy, setPaidBy] = useState("");
   const [splitBetween, setSplitBetween] = useState<string[]>([]);
   const [splitTouched, setSplitTouched] = useState(false);
@@ -446,6 +452,35 @@ export default function TripExpensesPanel({
     setSplitBetween([]);
     setSplitTouched(false);
     setDateTouched(false);
+  }
+
+  async function handleBillScan(file: File) {
+    setScanning(true);
+    setError(null);
+    setScanNotice(null);
+    try {
+      const image = await compressImage(file);
+      const { expense } = await api.scanAiBill(tripId, image);
+      setTitle(expense.title);
+      setAmount(String(expense.amount));
+      setCurrency(expense.currency);
+      setCurrencyTouched(true);
+      setCategory(expense.category);
+      setExpenseDate(expense.date);
+      setDateTouched(true);
+      setNotes(expense.notes);
+      setScanNotice(
+        `Scanned ${expense.title}. Check the details and save the expense.`,
+      );
+      trackEvent("expense_bill_scanned");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not read that bill",
+      );
+    } finally {
+      setScanning(false);
+      if (billInputRef.current) billInputRef.current.value = "";
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -824,7 +859,42 @@ export default function TripExpensesPanel({
         onSubmit={handleSubmit}
         className='min-w-0 space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:p-4 xl:sticky xl:top-4'
       >
-        <h3 className='font-semibold text-gray-900'>Add expense</h3>
+        <div className='flex items-center justify-between gap-2'>
+          <h3 className='font-semibold text-gray-900'>Add expense</h3>
+          <button
+            type='button'
+            onClick={() => billInputRef.current?.click()}
+            disabled={scanning}
+            className='inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60'
+          >
+            {scanning ? (
+              <Loader2 className='h-3.5 w-3.5 animate-spin' />
+            ) : (
+              <Camera className='h-3.5 w-3.5' />
+            )}
+            {scanning ? "Reading…" : "Scan bill"}
+          </button>
+          <input
+            ref={billInputRef}
+            type='file'
+            accept='image/*'
+            capture='environment'
+            className='hidden'
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void handleBillScan(file);
+            }}
+          />
+        </div>
+        <p className='text-xs text-gray-500'>
+          Take a photo of a receipt or bill. The image is sent to the AI provider
+          to read it and is not stored.
+        </p>
+        {scanNotice && (
+          <p className='rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800'>
+            {scanNotice}
+          </p>
+        )}
         <div className='grid min-w-0 gap-3 sm:gap-4'>
           <label className='block min-w-0 space-y-1 text-sm'>
             <span className='font-medium text-gray-700'>Description</span>

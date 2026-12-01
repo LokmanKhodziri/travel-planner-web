@@ -150,6 +150,7 @@ export interface ApiTrip {
   destinationLng?: number | null;
   travelers?: string[];
   localCurrency?: string | null;
+  timeZone?: string | null;
   role?: TripRole | null;
   createAt: string;
   updateAt: string | null;
@@ -436,15 +437,63 @@ export interface AiDateSuggestion {
   reason: string;
 }
 
+export interface AiDraftBudget {
+  totalAmount: number;
+  categoryBudgets?: Partial<Record<ExpenseCategory, number>>;
+}
+
+export interface AiDraftExpense {
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  date: string;
+  notes?: string | null;
+}
+
+export interface AiClarifyDetected {
+  destination: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  travelers: number | null;
+  tripPurpose: string | null;
+  halalFood: "strict" | "prefer" | "none" | null;
+  prayerStyle: "on_time" | "jamak" | "mixed" | null;
+  pace: "relaxed" | "balanced" | "packed" | null;
+  interests: string[];
+  budgetStyle: "budget" | "comfort" | "luxury" | null;
+  hasExistingPlan: boolean;
+}
+
+export interface AiClarifyQuestion {
+  id: string;
+  question: string;
+  why: string;
+  type: "single" | "multi" | "text";
+  options: string[];
+  required: boolean;
+}
+
+export interface AiTripClarify {
+  summary: string;
+  detected: AiClarifyDetected;
+  questions: AiClarifyQuestion[];
+  readyToPlan: boolean;
+}
+
 export interface AiTripDraft {
   title: string;
   description: string;
   destinationCity?: string | null;
   currency: string;
+  timeZone?: string | null;
   startDate: string;
   endDate: string;
   dateSuggestions: AiDateSuggestion[];
   days: AiDraftDay[];
+  prayerNotes?: string | null;
+  halalNotes?: string | null;
+  budget?: AiDraftBudget;
+  expenses?: AiDraftExpense[];
 }
 
 export type AiRevisionOperation =
@@ -474,6 +523,24 @@ export type AiRevisionOperation =
 export interface AiItineraryRevision {
   summary: string;
   operations: AiRevisionOperation[];
+  memoryNotes?: string[];
+}
+
+export interface AiExpenseSuggestion {
+  summary: string;
+  budget: AiDraftBudget;
+  expenses: AiDraftExpense[];
+}
+
+export interface AiBillScanResult {
+  isReceipt: boolean;
+  title: string;
+  amount: number;
+  currency: string;
+  date: string;
+  category: ExpenseCategory;
+  notes: string;
+  confidence: "high" | "medium" | "low";
 }
 
 export interface AiStatus {
