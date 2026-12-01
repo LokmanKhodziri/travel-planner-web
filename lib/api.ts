@@ -487,6 +487,11 @@ export const api = {
     fetchApi<SharedTrip>(
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
     ),
+  copyFollowerTrip: (username: string, tripId: string) =>
+    fetchApi<ApiTrip>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/copy`,
+      { method: "POST" },
+    ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),

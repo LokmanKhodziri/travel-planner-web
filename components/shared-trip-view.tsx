@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import type { SharedTrip } from "@/types/api";
+import { api } from "@/lib/api";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { Button } from "@/components/ui/button";
 import SharedSuggestions from "@/components/shared-suggestions";
@@ -12,6 +14,8 @@ import {
   ArrowLeft,
   CalendarDays,
   Clock,
+  Copy,
+  Loader2,
   Lock,
   MapPin,
   MessageSquarePlus,
@@ -51,13 +55,18 @@ export default function SharedTripView({
   variant = "shared",
   backHref,
   backLabel,
+  copySource,
 }: {
   trip: SharedTrip;
   token?: string | null;
   variant?: "shared" | "follower";
   backHref?: string;
   backLabel?: string;
+  copySource?: { username: string; tripId: string };
 }) {
+  const router = useRouter();
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [suggestionContext, setSuggestionContext] = useState<{
     id: string;
     title: string;
@@ -91,6 +100,22 @@ export default function SharedTripView({
     }
   }
 
+  async function copyPlan() {
+    if (!copySource || copying) return;
+    setCopying(true);
+    setCopyError(null);
+    try {
+      const copy = await api.copyFollowerTrip(
+        copySource.username,
+        copySource.tripId,
+      );
+      router.push(`/trips/${copy.id}`);
+    } catch (e) {
+      setCopyError(e instanceof Error ? e.message : "Could not copy this plan");
+      setCopying(false);
+    }
+  }
+
   const dayList = Array.from(days.values()).sort((left, right) =>
     left.dateKey.localeCompare(right.dateKey),
   );
@@ -111,11 +136,34 @@ export default function SharedTripView({
           <Sparkles className='h-3.5 w-3.5' />
           {variant === "follower" ? "Shared with followers" : "Shared itinerary"}
         </span>
-        <span className='inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
-          <Lock className='h-3.5 w-3.5' />
-          View only
-        </span>
+        <div className='flex flex-wrap items-center gap-2'>
+          {copySource && (
+            <button
+              type='button'
+              onClick={() => void copyPlan()}
+              disabled={copying}
+              className='inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
+            >
+              {copying ? (
+                <Loader2 className='h-3.5 w-3.5 animate-spin' />
+              ) : (
+                <Copy className='h-3.5 w-3.5' />
+              )}
+              {copying ? "Copying…" : "Copy this plan"}
+            </button>
+          )}
+          <span className='inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600'>
+            <Lock className='h-3.5 w-3.5' />
+            View only
+          </span>
+        </div>
       </div>
+
+      {copyError && (
+        <p className='rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700' role='alert'>
+          {copyError}
+        </p>
+      )}
 
       {trip.imageUrl && (
         <div className='relative h-56 w-full overflow-hidden rounded-2xl shadow-lg sm:h-72'>

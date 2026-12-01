@@ -35,6 +35,7 @@ export default async function FollowerTripPage({
       variant='follower'
       backHref={`/u/${username}`}
       backLabel={`Back to @${username}`}
+      copySource={{ username, tripId }}
     />
   );
 }

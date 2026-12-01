@@ -178,6 +178,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Profile discovery controls** — hide from traveler search while keeping a shared profile link working
 - **Follower-shared plans** — owners can share selected trips read-only with followers from the share dialog; existing followers get a notification with a direct link, and expenses and budgets stay private
 - **Following feed** — a newest-first feed of plans shared by travelers you follow, with blocks respected
+- **Copy a shared plan** — followers can copy a read-only plan into their own private trip
 - **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
 - **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
