@@ -84,7 +84,7 @@ interface OverviewDay {
 }
 
 function toDateKey(date: Date) {
-  return plannerDateKey(date);
+  return date.toISOString().slice(0, 10);
 }
 
 function buildOverviewDays(startDate: Date, endDate: Date): OverviewDay[] {
@@ -101,13 +101,15 @@ function buildOverviewDays(startDate: Date, endDate: Date): OverviewDay[] {
   const days: OverviewDay[] = [];
 
   while (cursor <= finalDay && days.length < 31) {
+    const dateKey = toDateKey(cursor);
     days.push({
-      dateKey: toDateKey(cursor),
+      dateKey,
       label: `Day ${days.length + 1}`,
-      shortDate: cursor.toLocaleDateString("en-GB", {
+      shortDate: new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-GB", {
         weekday: "short",
         day: "numeric",
         month: "short",
+        timeZone: "UTC",
       }),
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -379,7 +381,11 @@ export default function TripDetailClient({
 
   const activitiesByDate = overviewDays.reduce<Record<string, TripActivity[]>>(
     (groups, day) => {
-      groups[day.dateKey] = getActivitiesOverlappingDate(tripActivities, day.dateKey);
+      groups[day.dateKey] = getActivitiesOverlappingDate(
+        tripActivities,
+        day.dateKey,
+        trip.timeZone,
+      );
       return groups;
     },
     {},

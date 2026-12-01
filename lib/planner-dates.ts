@@ -1,7 +1,75 @@
 import { localDateKey } from "./trip-dates";
 
-export function plannerDateKey(date: Date) {
-  return localDateKey(date);
+type ZonedParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+const zonedFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(timeZone: string) {
+  const existing = zonedFormatters.get(timeZone);
+  if (existing) return existing;
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  zonedFormatters.set(timeZone, formatter);
+  return formatter;
+}
+
+/** The wall-clock parts of an instant in a specific IANA timezone. */
+export function zonedParts(date: Date, timeZone: string): ZonedParts {
+  const values: Record<string, string> = {};
+  for (const part of formatterFor(timeZone).formatToParts(date)) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+  return {
+    year: Number(values.year),
+    month: Number(values.month),
+    day: Number(values.day),
+    hour: Number(values.hour) % 24,
+    minute: Number(values.minute),
+    second: Number(values.second),
+  };
+}
+
+/**
+ * A local Date whose components match the wall clock in `timeZone`.
+ *
+ * Timeline layout compares hours and minutes, so mapping the zoned wall time
+ * to a local Date keeps the existing grid maths unchanged while making the
+ * labels reflect the destination instead of the viewer's device.
+ */
+export function wallClockDate(date: Date, timeZone?: string | null) {
+  if (!timeZone) return new Date(date);
+  const parts = zonedParts(date, timeZone);
+  return new Date(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second,
+  );
+}
+
+export function plannerDateKey(date: Date, timeZone?: string | null) {
+  if (!timeZone) return localDateKey(date);
+  const parts = zonedParts(date, timeZone);
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(
+    parts.day,
+  ).padStart(2, "0")}`;
 }
 
 export function dayStart(dateKey: string) {
@@ -14,32 +82,37 @@ export function dayEndExclusive(dateKey: string) {
   return new Date(year, month - 1, day + 1, 0, 0, 0, 0);
 }
 
-export function activityPrimaryDateKey(activity: { startTime: string }) {
-  return plannerDateKey(new Date(activity.startTime));
+export function activityPrimaryDateKey(
+  activity: { startTime: string },
+  timeZone?: string | null,
+) {
+  return plannerDateKey(new Date(activity.startTime), timeZone);
 }
 
 export function activityOverlapsDate(
   activity: { startTime: string; endTime: string },
   dateKey: string,
+  timeZone?: string | null,
 ) {
   const rangeStart = dayStart(dateKey);
   const rangeEnd = dayEndExclusive(dateKey);
-  const activityStart = new Date(activity.startTime);
-  const activityEnd = new Date(activity.endTime);
+  const activityStart = wallClockDate(new Date(activity.startTime), timeZone);
+  const activityEnd = wallClockDate(new Date(activity.endTime), timeZone);
   return activityStart < rangeEnd && activityEnd > rangeStart;
 }
 
 export function clipActivityToDay(
   activity: { startTime: string; endTime: string },
   dateKey: string,
+  timeZone?: string | null,
 ) {
   const rangeStart = dayStart(dateKey);
   const rangeEnd = dayEndExclusive(dateKey);
-  const fullStartAt = new Date(activity.startTime);
-  const fullEndAt = new Date(activity.endTime);
-  const startAt =
-    fullStartAt < rangeStart ? rangeStart : fullStartAt;
-  const endAt = fullEndAt > rangeEnd ? new Date(rangeEnd.getTime() - 1) : fullEndAt;
+  const fullStartAt = wallClockDate(new Date(activity.startTime), timeZone);
+  const fullEndAt = wallClockDate(new Date(activity.endTime), timeZone);
+  const startAt = fullStartAt < rangeStart ? rangeStart : fullStartAt;
+  const endAt =
+    fullEndAt > rangeEnd ? new Date(rangeEnd.getTime() - 1) : fullEndAt;
 
   return {
     startAt,
@@ -53,12 +126,20 @@ export function clipActivityToDay(
 
 export function getActivitiesOverlappingDate<
   T extends { startTime: string; endTime: string },
->(activities: T[], dateKey: string): T[] {
+>(activities: T[], dateKey: string, timeZone?: string | null): T[] {
   return activities
-    .filter((activity) => activityOverlapsDate(activity, dateKey))
+    .filter((activity) => activityOverlapsDate(activity, dateKey, timeZone))
     .sort((left, right) => {
-      const leftStart = clipActivityToDay(left, dateKey).startAt.getTime();
-      const rightStart = clipActivityToDay(right, dateKey).startAt.getTime();
+      const leftStart = clipActivityToDay(
+        left,
+        dateKey,
+        timeZone,
+      ).startAt.getTime();
+      const rightStart = clipActivityToDay(
+        right,
+        dateKey,
+        timeZone,
+      ).startAt.getTime();
       return leftStart - rightStart;
     });
 }

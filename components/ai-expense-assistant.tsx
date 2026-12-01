@@ -77,6 +77,11 @@ export default function AiExpenseAssistant({
       });
       setPlan(result.suggestion);
       trackEvent("ai_expenses_suggested");
+      requestAnimationFrame(() => {
+        document
+          .getElementById("ai-budget-plan")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not suggest a budget");
     } finally {
@@ -328,7 +333,10 @@ export default function AiExpenseAssistant({
             </div>
 
             {plan && (
-              <section className='mt-5 space-y-3 border-t border-border pt-4'>
+              <section
+                id='ai-budget-plan'
+                className='mt-5 space-y-3 border-t border-border pt-4'
+              >
                 <p className='text-sm leading-6 text-foreground/80'>
                   {plan.summary}
                 </p>

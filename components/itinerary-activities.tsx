@@ -29,7 +29,6 @@ import type {
   PrayerTimings,
   TravelMode,
 } from "@/types/api";
-import { formatDateTime } from "@/lib/utils";
 import { computeTravelAdjustedSchedule, computeScheduleForOrderedActivities, getTravelBufferAfterActivity } from "@/lib/planner-schedule";
 import {
   activityPrimaryDateKey,
@@ -144,11 +143,15 @@ function toDateKey(date: Date) {
   return plannerDateKey(date);
 }
 
-function activityDateKey(activity: ApiActivity) {
-  return activityPrimaryDateKey(activity);
+function activityDateKey(activity: ApiActivity, timeZone?: string | null) {
+  return activityPrimaryDateKey(activity, timeZone);
 }
 
-function buildPlannerDays(startDate: string, endDate: string): PlannerDay[] {
+function buildPlannerDays(
+  startDate: string,
+  endDate: string,
+  timeZone?: string | null,
+): PlannerDay[] {
   const start = new Date(startDate);
   const end = new Date(endDate);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
@@ -167,10 +170,11 @@ function buildPlannerDays(startDate: string, endDate: string): PlannerDay[] {
       dateKey,
       dayNumber: days.length + 1,
       label: `Day ${days.length + 1}`,
-      shortDate: cursor.toLocaleDateString("en-GB", {
+      shortDate: new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-GB", {
         weekday: "short",
         day: "numeric",
         month: "short",
+        timeZone: "UTC",
       }),
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -197,6 +201,12 @@ function toDateTimeLocalValue(date: Date) {
   return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
+function formatDateTimeInZone(value: string, timeZone?: string | null) {
+  return new Date(value).toLocaleString("en-GB", {
+    timeZone: timeZone || undefined,
+  });
+}
+
 function timeRangesOverlap(
   start: Date,
   end: Date,
@@ -209,15 +219,16 @@ function timeRangesOverlap(
 function findSuggestedDay(
   plannerDays: PlannerDay[],
   activities: ApiActivity[],
+  timeZone?: string | null,
 ): string {
   if (plannerDays.length === 0) return "";
 
   return plannerDays.reduce((best, day) => {
     const bestCount = activities.filter(
-      (activity) => activityDateKey(activity) === best.dateKey,
+      (activity) => activityDateKey(activity, timeZone) === best.dateKey,
     ).length;
     const dayCount = activities.filter(
-      (activity) => activityDateKey(activity) === day.dateKey,
+      (activity) => activityDateKey(activity, timeZone) === day.dateKey,
     ).length;
     return dayCount < bestCount ? day : best;
   }).dateKey;
@@ -262,7 +273,7 @@ export default function ItineraryActivities({
   onLocationAdded,
 }: ItineraryActivitiesProps) {
   const isDesktopPlanner = useMediaQuery("(min-width: 1024px)");
-  const plannerDays = buildPlannerDays(startDate, endDate);
+  const plannerDays = buildPlannerDays(startDate, endDate, timeZone);
   const firstPlannerDate =
     plannerDays[0]?.dateKey ?? toDateKey(new Date(startDate));
   const [activities, setActivities] = useState<ApiActivity[]>([]);
@@ -315,8 +326,8 @@ export default function ItineraryActivities({
 
   const getActivitiesForDate = useCallback(
     (dateKey: string, activityList: ApiActivity[] = activities) =>
-      getActivitiesOverlappingDate(activityList, dateKey),
-    [activities],
+      getActivitiesOverlappingDate(activityList, dateKey, timeZone),
+    [activities, timeZone],
   );
 
   const plannerSensors = useSensors(
@@ -1360,7 +1371,7 @@ export default function ItineraryActivities({
     activity: ApiActivity,
     targetDateKey: string,
   ) {
-    if (activityDateKey(activity) === targetDateKey) return;
+    if (activityDateKey(activity, timeZone) === targetDateKey) return;
 
     const durationMinutes = activityDurationMinutes(activity);
     const others = activities.filter((item) => item.id !== activity.id);
@@ -1409,7 +1420,7 @@ export default function ItineraryActivities({
   }
 
   function handleSuggestDay() {
-    const suggested = findSuggestedDay(plannerDays, activities);
+    const suggested = findSuggestedDay(plannerDays, activities, timeZone);
     if (suggested) handleAssignDay(suggested);
   }
 
@@ -1451,14 +1462,18 @@ export default function ItineraryActivities({
     plannerDays.find((day) => day.dateKey === selectedDate) ?? plannerDays[0];
   const activitiesByDate = plannerDays.reduce<Record<string, ApiActivity[]>>(
     (groups, day) => {
-      groups[day.dateKey] = getActivitiesOverlappingDate(activities, day.dateKey);
+      groups[day.dateKey] = getActivitiesOverlappingDate(
+        activities,
+        day.dateKey,
+        timeZone,
+      );
       return groups;
     },
     {},
   );
   const selectedActivities = activitiesByDate[selectedDate] ?? [];
   const nextAvailableActivityTime = findNextAvailableSlot();
-  const suggestedDayKey = findSuggestedDay(plannerDays, activities);
+  const suggestedDayKey = findSuggestedDay(plannerDays, activities, timeZone);
   const suggestedDay =
     plannerDays.find((day) => day.dateKey === suggestedDayKey) ?? null;
   const travelTimeByFromActivity = new Map(
@@ -1473,8 +1488,10 @@ export default function ItineraryActivities({
   );
   const unplannedActivities = activities.filter(
     (activity) =>
-      !plannerDays.some((day) =>
-        getActivitiesOverlappingDate([activity], day.dateKey).length > 0,
+      !plannerDays.some(
+        (day) =>
+          getActivitiesOverlappingDate([activity], day.dateKey, timeZone)
+            .length > 0,
       ),
   );
   const sortedLocations = [...locations].sort((a, b) => a.order - b.order);
@@ -1613,7 +1630,9 @@ export default function ItineraryActivities({
                 {isDraft
                   ? "Draft plan · dates not set"
                   : `${selectedDay?.shortDate ?? selectedDate}${
-                      prayerTimes ? ` · ${prayerTimes.timezone}` : ""
+                      timeZone ?? prayerTimes?.timezone
+                        ? ` · ${timeZone ?? prayerTimes?.timezone}`
+                        : ""
                     }`}
               </p>
               <p className='mt-1 text-xs text-gray-500'>
@@ -1827,6 +1846,7 @@ export default function ItineraryActivities({
             <PlannerStretchTimeline
               tripId={tripId}
               dateKey={selectedDate}
+              timeZone={timeZone}
               activities={selectedActivities}
               prayerTimes={prayerTimes}
               showPrayerTimes={showPrayerTimes}
@@ -2160,8 +2180,8 @@ export default function ItineraryActivities({
                 <div>
                   <p className='font-semibold'>{activity.title}</p>
                   <p className='mt-1 text-sm text-gray-500'>
-                    {formatDateTime(new Date(activity.startTime))} -{" "}
-                    {formatDateTime(new Date(activity.endTime))}
+                    {formatDateTimeInZone(activity.startTime, timeZone)} -{" "}
+                    {formatDateTimeInZone(activity.endTime, timeZone)}
                   </p>
                 </div>
                 <Button
