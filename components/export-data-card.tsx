@@ -50,8 +50,9 @@ export default function ExportDataCard() {
       </CardHeader>
       <CardContent className='space-y-3'>
         <p className='text-sm leading-6 text-gray-600'>
-          Download a JSON copy of your account, trips, expenses, suggestions and
-          community trust votes.
+          Download a JSON copy of your account, trips, expenses, suggestions,
+          follows, comments, notifications, safety records and community trust
+          votes.
         </p>
         <Button
           type='button'

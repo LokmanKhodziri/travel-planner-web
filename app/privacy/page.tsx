@@ -110,10 +110,11 @@ export default function PrivacyPage() {
         <Section title='Retention, export and deletion'>
           <p>
             Trip and account data stays until you delete it. You can download a
-            machine-readable copy from Profile → Your data, and permanently
-            delete your account from Profile → Danger zone. Deleting an account
-            cascades trips, expenses, suggestions, share links and community
-            votes.
+            machine-readable copy from Profile → Your data, including your
+            trips, follows, comments, notifications and safety records, and
+            permanently delete your account from Profile → Danger zone.
+            Deleting an account cascades trips, expenses, suggestions, share
+            links, comments, follows, blocks and community votes.
           </p>
           <p>
             Some backup or security logs may persist for a short period after
