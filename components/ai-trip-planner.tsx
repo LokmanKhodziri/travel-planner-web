@@ -510,25 +510,27 @@ export default function AiTripPlanner() {
                   </p>
                 )}
 
-                <div className='mt-4 flex flex-wrap gap-2'>
-                  <button
-                    type='button'
-                    onClick={() => void generate()}
-                    disabled={generating || status?.configured === false}
-                    className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
-                  >
-                    {generating ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                    ) : (
-                      <Sparkles className='h-4 w-4' />
-                    )}
-                    {generating ? "Planning…" : "Generate plan"}
-                  </button>
+                <div className='sticky bottom-0 -mx-5 -mb-5 mt-4 border-t border-border bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6'>
+                  <div className='flex flex-wrap gap-2'>
+                    <button
+                      type='button'
+                      onClick={() => void generate()}
+                      disabled={generating || status?.configured === false}
+                      className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
+                    >
+                      {generating ? (
+                        <Loader2 className='h-4 w-4 animate-spin' />
+                      ) : (
+                        <Sparkles className='h-4 w-4' />
+                      )}
+                      {generating ? "Planning…" : "Generate plan"}
+                    </button>
+                  </div>
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    One AI pass builds the itinerary. You can add a budget
+                    estimate afterwards only if you need it.
+                  </p>
                 </div>
-                <p className='mt-2 text-xs text-muted-foreground'>
-                  One AI pass builds the itinerary. You can add a budget
-                  estimate afterwards only if you need it.
-                </p>
               </>
             )}
 
