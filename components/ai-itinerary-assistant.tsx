@@ -118,7 +118,7 @@ export default function AiItineraryAssistant({
           setRevision(null);
         }}
         className='inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 text-sm font-semibold text-primary transition hover:bg-primary/10 sm:w-auto sm:px-4'
-        aria-label={`Edit ${tripTitle} with AI`}
+        aria-label={`AI edit: ${tripTitle}`}
       >
         <Wand2 className='h-4 w-4' />
         <span className='hidden sm:inline'>AI edit</span>
