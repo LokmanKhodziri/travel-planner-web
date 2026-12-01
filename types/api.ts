@@ -417,6 +417,70 @@ export interface ApiFollowerTripsResponse {
   trips: ApiFollowerTripSummary[];
 }
 
+export interface AiDraftActivity {
+  title: string;
+  description?: string | null;
+  address?: string | null;
+  startTime: string;
+  endTime: string;
+}
+
+export interface AiDraftDay {
+  date: string;
+  activities: AiDraftActivity[];
+}
+
+export interface AiDateSuggestion {
+  startDate: string;
+  endDate: string;
+  reason: string;
+}
+
+export interface AiTripDraft {
+  title: string;
+  description: string;
+  destinationCity?: string | null;
+  currency: string;
+  startDate: string;
+  endDate: string;
+  dateSuggestions: AiDateSuggestion[];
+  days: AiDraftDay[];
+}
+
+export type AiRevisionOperation =
+  | {
+      type: "add_activity";
+      date: string;
+      title: string;
+      description?: string | null;
+      address?: string | null;
+      startTime: string;
+      endTime: string;
+    }
+  | {
+      type: "update_activity";
+      activityId: string;
+      title?: string;
+      description?: string | null;
+      address?: string | null;
+      startTime?: string;
+      endTime?: string;
+    }
+  | {
+      type: "delete_activity";
+      activityId: string;
+    };
+
+export interface AiItineraryRevision {
+  summary: string;
+  operations: AiRevisionOperation[];
+}
+
+export interface AiStatus {
+  configured: boolean;
+  model: string;
+}
+
 export interface ApiFeedTrip {
   id: string;
   title: string;

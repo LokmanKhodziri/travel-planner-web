@@ -29,6 +29,7 @@ import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripComments from "./trip-comments";
 import TripActivity from "./trip-activity";
+import AiItineraryAssistant from "./ai-itinerary-assistant";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
@@ -557,6 +558,16 @@ export default function TripDetailClient({
               role={role}
               currentUserId={currentUserId}
             />
+            {canEdit && (
+              <AiItineraryAssistant
+                tripId={trip.id}
+                tripTitle={trip.title}
+                activities={tripActivities.map((activity) => ({
+                  id: activity.id,
+                  title: activity.title,
+                }))}
+              />
+            )}
             {!trip.isDraft && (
               <Button asChild variant='outline' className='w-10 px-0 sm:w-auto sm:px-4'>
                 <a

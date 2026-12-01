@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import AiTripPlanner from "@/components/ai-trip-planner";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { buildTripCoverUrl } from "@/lib/trip-image";
@@ -350,6 +351,8 @@ export default function NewTripsPage() {
           destination, or your own image.
         </p>
       </div>
+
+      <AiTripPlanner />
 
       <Card>
         <CardContent className='pt-6'>

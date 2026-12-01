@@ -18,6 +18,8 @@ export type AnalyticsEvent =
   | "guest_suggestion_created"
   | "expense_created"
   | "traveler_followed"
+  | "ai_trip_drafted"
+  | "ai_itinerary_revised"
   | "login_completed"
   | "signup_completed"
   | "trip_duplicated"
