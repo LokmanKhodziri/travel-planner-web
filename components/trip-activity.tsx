@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Ban,
+  CalendarPlus,
+  CalendarX,
   Loader2,
+  Receipt,
   Share2,
   ShieldCheck,
+  Trash2,
   UserMinus,
   UserPlus,
 } from "lucide-react";
@@ -38,12 +42,25 @@ function memberName(metadata: Record<string, unknown> | null) {
   return typeof value === "string" && value.trim() ? value : "a traveler";
 }
 
+function metaText(
+  metadata: Record<string, unknown> | null,
+  key: string,
+  fallback: string,
+) {
+  const value = metadata?.[key];
+  return typeof value === "string" && value.trim() ? value : fallback;
+}
+
 const eventIcons: Record<TripEventType, typeof UserPlus> = {
   MEMBER_ADDED: UserPlus,
   MEMBER_REMOVED: UserMinus,
   ROLE_CHANGED: ShieldCheck,
   SHARED_FOLLOWERS: Share2,
   SHARING_STOPPED: Ban,
+  EXPENSE_ADDED: Receipt,
+  EXPENSE_DELETED: Trash2,
+  ACTIVITY_ADDED: CalendarPlus,
+  ACTIVITY_DELETED: CalendarX,
 };
 
 function describe(event: ApiTripEvent) {
@@ -63,6 +80,35 @@ function describe(event: ApiTripEvent) {
       return "shared the plan with followers";
     case "SHARING_STOPPED":
       return "stopped sharing the plan with followers";
+    case "EXPENSE_ADDED": {
+      const currency = metaText(metadata, "currency", "");
+      const amount = metadata?.amount;
+      const amountText =
+        typeof amount === "number" ? `${currency} ${amount}`.trim() : "";
+      return `added an expense: ${metaText(
+        metadata,
+        "title",
+        "an expense",
+      )}${amountText ? ` (${amountText})` : ""}`;
+    }
+    case "EXPENSE_DELETED":
+      return `deleted an expense: ${metaText(
+        metadata,
+        "title",
+        "an expense",
+      )}`;
+    case "ACTIVITY_ADDED":
+      return `added an activity: ${metaText(
+        metadata,
+        "title",
+        "an activity",
+      )}`;
+    case "ACTIVITY_DELETED":
+      return `deleted an activity: ${metaText(
+        metadata,
+        "title",
+        "an activity",
+      )}`;
     default:
       return "updated the trip";
   }

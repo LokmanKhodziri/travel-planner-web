@@ -325,7 +325,11 @@ export type TripEventType =
   | "MEMBER_REMOVED"
   | "ROLE_CHANGED"
   | "SHARED_FOLLOWERS"
-  | "SHARING_STOPPED";
+  | "SHARING_STOPPED"
+  | "EXPENSE_ADDED"
+  | "EXPENSE_DELETED"
+  | "ACTIVITY_ADDED"
+  | "ACTIVITY_DELETED";
 
 export interface ApiTripEvent {
   id: string;

@@ -147,7 +147,33 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
   await viewerPage.goto("/notifications");
   await expect(viewerPage.getByText(tripTitle, { exact: true })).toHaveCount(0);
 
-  // The owner can see the membership history.
+  // Add a plan change so the activity log covers expenses and activities.
+  const expenseResponse = await page.request.post(
+    `${API_URL}/api/trips/${trip.id}/expenses`,
+    {
+      data: {
+        title: "Activity dinner",
+        amount: 20,
+        currency: "MYR",
+        category: "FOOD",
+        expenseDate: "2026-12-10",
+      },
+    },
+  );
+  expect(expenseResponse.ok()).toBeTruthy();
+  const activityResponse = await page.request.post(
+    `${API_URL}/api/trips/${trip.id}/activities`,
+    {
+      data: {
+        title: "Activity walk",
+        startTime: "2026-12-10T10:00:00.000Z",
+        endTime: "2026-12-10T11:00:00.000Z",
+      },
+    },
+  );
+  expect(activityResponse.ok()).toBeTruthy();
+
+  // The owner can see the membership and plan history.
   await page.goto(`/trips/${trip.id}`);
   await page.getByRole("tab", { name: "Activity" }).click();
   await expect(
@@ -157,6 +183,12 @@ test("owner invites a viewer, promotes them to editor, and the member leaves", a
     page.getByText(/changed Role Viewer's role from viewer to editor/i),
   ).toBeVisible();
   await expect(page.getByText(/left the trip/i)).toBeVisible();
+  await expect(
+    page.getByText(/added an expense: Activity dinner/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/added an activity: Activity walk/i),
+  ).toBeVisible();
 
   // Clean up both accounts.
   await viewerContext.request.delete(`${API_URL}/api/auth/me`, {
