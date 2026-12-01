@@ -48,6 +48,7 @@ export default function NotificationsList() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,16 +57,6 @@ export default function NotificationsList() {
       const result = await api.getNotifications();
       setItems(result.notifications);
       setUnreadCount(result.unreadCount);
-      if (result.unreadCount > 0) {
-        // Opening the inbox clears the bell; the rows keep their "New" tint
-        // for this visit so the traveller can see what changed.
-        void api
-          .markNotificationsRead()
-          .then(() => {
-            window.dispatchEvent(new Event("notifications-read"));
-          })
-          .catch(() => undefined);
-      }
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Could not load notifications",
@@ -98,6 +89,30 @@ export default function NotificationsList() {
     }
   }
 
+  async function handleMarkRead(item: ApiNotification) {
+    if (item.readAt) return;
+    setBusyId(item.id);
+    setError(null);
+    try {
+      const result = await api.markNotificationsRead([item.id]);
+      setUnreadCount(result.unreadCount);
+      setItems((previous) =>
+        previous.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, readAt: new Date().toISOString() }
+            : entry,
+        ),
+      );
+      window.dispatchEvent(new Event("notifications-read"));
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not mark notification as read",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleFollowBack(item: ApiNotification) {
     if (!item.actor) return;
     setBusyId(item.id);
@@ -125,6 +140,9 @@ export default function NotificationsList() {
     );
   }
 
+  const visible =
+    filter === "unread" ? items.filter((item) => !item.readAt) : items;
+
   return (
     <div className='space-y-4'>
       {error && (
@@ -137,13 +155,36 @@ export default function NotificationsList() {
       )}
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
-        <p className='text-sm text-muted-foreground'>
-          {unreadCount > 0
-            ? `${unreadCount} unread`
-            : items.length > 0
-              ? "You are all caught up"
-              : "No notifications yet"}
-        </p>
+        <div className='flex gap-2'>
+          <button
+            type='button'
+            onClick={() => setFilter("all")}
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+              filter === "all"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            All
+            <span className='rounded-full bg-black/10 px-1.5 text-xs'>
+              {items.length}
+            </span>
+          </button>
+          <button
+            type='button'
+            onClick={() => setFilter("unread")}
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+              filter === "unread"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            Unread
+            <span className='rounded-full bg-black/10 px-1.5 text-xs'>
+              {unreadCount}
+            </span>
+          </button>
+        </div>
         {unreadCount > 0 && (
           <button
             type='button'
@@ -174,9 +215,25 @@ export default function NotificationsList() {
             Find travelers →
           </Link>
         </div>
+      ) : visible.length === 0 && filter === "unread" ? (
+        <div className='rounded-2xl border border-dashed border-border bg-card/60 p-5'>
+          <p className='text-sm font-semibold text-foreground'>
+            No unread notifications
+          </p>
+          <p className='mt-1 text-sm leading-6 text-muted-foreground'>
+            You are all caught up.
+          </p>
+          <button
+            type='button'
+            onClick={() => setFilter("all")}
+            className='mt-3 inline-flex text-xs font-semibold text-primary hover:underline'
+          >
+            View all notifications →
+          </button>
+        </div>
       ) : (
         <ul className='space-y-3'>
-          {items.map((item) => {
+          {visible.map((item) => {
             const actor = item.actor;
             const isUnread = !item.readAt;
             const tripContext =
@@ -277,9 +334,19 @@ export default function NotificationsList() {
                   <p className='mt-0.5 text-xs text-muted-foreground'>
                     {timeAgo(item.createAt)}
                     {isUnread && (
-                      <span className='ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary'>
-                        New
-                      </span>
+                      <>
+                        <span className='ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary'>
+                          New
+                        </span>
+                        <button
+                          type='button'
+                          onClick={() => void handleMarkRead(item)}
+                          disabled={busyId === item.id}
+                          className='ml-2 text-[10px] font-semibold text-muted-foreground hover:text-primary disabled:opacity-60'
+                        >
+                          Mark read
+                        </button>
+                      </>
                     )}
                   </p>
                 </div>

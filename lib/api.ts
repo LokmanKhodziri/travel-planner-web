@@ -37,6 +37,10 @@ import type {
   ApiFollowerTripsResponse,
   ApiFeedTrip,
   SharedTrip,
+  AiStatus,
+  AiTripDraft,
+  AiItineraryRevision,
+  AiRevisionOperation,
 } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -566,6 +570,36 @@ export const api = {
       { method: "DELETE" },
     ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
+  getAiStatus: () => fetchApi<AiStatus>("/api/ai/status"),
+  generateAiTripDraft: (body: {
+    prompt: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    travelers?: number;
+    interests?: string[];
+  }) =>
+    fetchApi<{ draft: AiTripDraft }>("/api/ai/trip-draft", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  applyAiTripDraft: (draft: AiTripDraft) =>
+    fetchApi<{ id: string; title: string }>("/api/ai/trip-draft/apply", {
+      method: "POST",
+      body: JSON.stringify({ draft }),
+    }),
+  generateAiItineraryRevision: (tripId: string, instruction: string) =>
+    fetchApi<{ revision: AiItineraryRevision }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/revise`,
+      { method: "POST", body: JSON.stringify({ instruction }) },
+    ),
+  applyAiItineraryRevision: (
+    tripId: string,
+    operations: AiRevisionOperation[],
+  ) =>
+    fetchApi<{ applied: number }>(
+      `/api/ai/trips/${encodeURIComponent(tripId)}/revise/apply`,
+      { method: "POST", body: JSON.stringify({ operations }) },
+    ),
   getTripSuggestions: (id: string) =>
     fetchApi<GuestSuggestion[]>(`/api/trips/${id}/suggestions`),
   updateTripSuggestion: (
