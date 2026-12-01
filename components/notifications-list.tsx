@@ -232,7 +232,11 @@ export default function NotificationsList() {
                                 ? "added you to "
                                 : item.type === "TRIP_COMMENT"
                                   ? "commented on "
-                                  : "shared a plan with followers: "}
+                                  : item.type === "TRIP_ROLE_CHANGED"
+                                    ? "changed your role on "
+                                    : item.type === "TRIP_REMOVED"
+                                      ? "removed you from "
+                                      : "shared a plan with followers: "}
                               <span className='font-medium text-foreground'>
                                 {tripContext.title}
                               </span>
@@ -251,7 +255,11 @@ export default function NotificationsList() {
                                 ? "added you to"
                                 : item.type === "TRIP_COMMENT"
                                   ? "commented on"
-                                  : "shared the plan"
+                                  : item.type === "TRIP_ROLE_CHANGED"
+                                    ? "changed your role on"
+                                    : item.type === "TRIP_REMOVED"
+                                      ? "removed you from"
+                                      : "shared the plan"
                             } “${tripContext.title}”.`
                           : "A traveler started following you."}
                       </span>
@@ -278,18 +286,24 @@ export default function NotificationsList() {
 
                 {actor && (
                   <div className='shrink-0'>
-                    {tripContext ? (
+                    {item.type === "TRIP_REMOVED" ? (
+                      <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>
+                        Access removed
+                      </span>
+                    ) : tripContext ? (
                       <Link
                         href={
                           item.type === "TRIP_ADDED" ||
-                          item.type === "TRIP_COMMENT"
+                          item.type === "TRIP_COMMENT" ||
+                          item.type === "TRIP_ROLE_CHANGED"
                             ? `/trips/${tripContext.id}`
                             : `/u/${actor.username}/trips/${tripContext.id}`
                         }
                         className='inline-flex rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90'
                       >
                         {item.type === "TRIP_ADDED" ||
-                        item.type === "TRIP_COMMENT"
+                        item.type === "TRIP_COMMENT" ||
+                        item.type === "TRIP_ROLE_CHANGED"
                           ? "Open trip"
                           : "View plan"}
                       </Link>

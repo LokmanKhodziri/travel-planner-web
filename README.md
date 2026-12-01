@@ -182,7 +182,7 @@ browser; iOS uses **Share → Add to Home Screen**.
 - **Plan comments** — followers and trip members can ask questions, reply, edit or delete their own notes, and owners can moderate; owner and parent-author notifications included
 - **Trip activity** — an audit trail of member, role, follower-sharing, expense and activity changes
 - **Block and report** — block hides both profiles from search, follows and notifications; reports go to a private admin moderation inbox
-- **Trip invites by email or @username** using the existing viewer/editor roles; follows never grant trip access
+- **Trip invites by email or @username** using the existing viewer/editor roles, with access-change notifications; follows never grant trip access
 - **Guest suggestions** on shared trips with activity context and an owner resolve/delete inbox
 - **Email verification**, password reset and account deletion
 - **Privacy policy, terms and full JSON data export**

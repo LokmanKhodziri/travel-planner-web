@@ -91,7 +91,13 @@ export interface ApiNotificationTrip {
 
 export interface ApiNotification {
   id: string;
-  type: "FOLLOW" | "TRIP_SHARED" | "TRIP_ADDED" | "TRIP_COMMENT";
+  type:
+    | "FOLLOW"
+    | "TRIP_SHARED"
+    | "TRIP_ADDED"
+    | "TRIP_COMMENT"
+    | "TRIP_ROLE_CHANGED"
+    | "TRIP_REMOVED";
   readAt: string | null;
   createAt: string;
   actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;
