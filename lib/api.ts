@@ -655,6 +655,7 @@ export const api = {
       budgetPeriod?: "trip" | "day";
       travelers?: number;
       style?: BudgetTier;
+      currency?: string;
       notes?: string;
     },
   ) =>

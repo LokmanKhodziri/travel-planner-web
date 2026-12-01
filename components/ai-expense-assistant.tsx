@@ -73,6 +73,7 @@ export default function AiExpenseAssistant({
         totalBudget: totalBudget ? Number(totalBudget) : undefined,
         budgetPeriod,
         travelers: travelers ? Number(travelers) : undefined,
+        currency,
         notes: notes.trim() || undefined,
       });
       setPlan(result.suggestion);
