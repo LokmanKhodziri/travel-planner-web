@@ -591,6 +591,7 @@ export const api = {
     prompt: string;
     context?: string;
     destination?: string;
+    variant?: number;
     answers?: { id: string; answer: string }[];
     startDate?: string | null;
     endDate?: string | null;
@@ -601,6 +602,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  estimateAiDraftBudget: (
+    draft: AiTripDraft,
+    body?: { travelers?: number; notes?: string },
+  ) =>
+    fetchApi<{ budget: AiDraftBudget; expenses: AiDraftExpense[] }>(
+      "/api/ai/trip-draft/budget",
+      { method: "POST", body: JSON.stringify({ draft, ...body }) },
+    ),
   applyAiTripDraft: (
     draft: AiTripDraft,
     prompt?: string,
@@ -611,10 +620,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ draft, prompt, context, answers }),
     }),
-  generateAiItineraryRevision: (tripId: string, instruction: string) =>
+  generateAiItineraryRevision: (
+    tripId: string,
+    instruction: string,
+    variant?: number,
+  ) =>
     fetchApi<{ revision: AiItineraryRevision }>(
       `/api/ai/trips/${encodeURIComponent(tripId)}/revise`,
-      { method: "POST", body: JSON.stringify({ instruction }) },
+      { method: "POST", body: JSON.stringify({ instruction, variant }) },
     ),
   applyAiItineraryRevision: (
     tripId: string,

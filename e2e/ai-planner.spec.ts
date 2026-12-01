@@ -284,68 +284,43 @@ test("a scanned bill pre-fills the expense form", async ({ page }) => {
   await deleteAccount(page);
 });
 
-test("the AI planner asks about prayer, halal food and pasted plans", async ({
+test("the AI planner collects prayer, halal and pasted-plan context in one pass", async ({
   page,
 }) => {
   const email = uniqueEmail();
   await signUp(page, email);
 
-  const clarifyRequests: { context?: string; prompt?: string }[] = [];
-  await page.route("**/api/ai/trip-clarify", async (route) => {
-    clarifyRequests.push(
-      route.request().postDataJSON() as {
-        context?: string;
-        prompt?: string;
-      },
-    );
+  const draftRequests: {
+    destination?: string;
+    context?: string;
+    answers?: { id: string; answer: string }[];
+  }[] = [];
+
+  await page.route("**/api/ai/trip-draft/budget", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        clarify: {
-          summary: "A relaxed Istanbul trip for two.",
-          detected: {
-            destination: "Istanbul",
-            startDate: "2026-12-10",
-            endDate: "2026-12-12",
-            travelers: 2,
-            tripPurpose: "Family holiday",
-            halalFood: "strict",
-            prayerStyle: "on_time",
-            pace: "relaxed",
-            interests: ["history"],
-            budgetStyle: "comfort",
-            hasExistingPlan: true,
-          },
-          questions: [
-            {
-              id: "prayer",
-              question: "How would you like to handle prayers?",
-              why: "So we can place surau stops and avoid clashes.",
-              type: "single",
-              options: [
-                "Pray on time",
-                "Jamak/qasar when travelling",
-                "Mix as needed",
-              ],
-              required: true,
-            },
-            {
-              id: "notes",
-              question: "Anything else we should add?",
-              why: "Mobility, children, allergies or a must-see place.",
-              type: "text",
-              options: [],
-              required: false,
-            },
-          ],
-          readyToPlan: false,
+        budget: {
+          totalAmount: 3000,
+          categoryBudgets: { FOOD: 1000, TRANSPORT: 2000 },
         },
+        expenses: [
+          {
+            title: "Halal dinner",
+            category: "FOOD",
+            amount: 150,
+            date: "2026-12-10",
+          },
+        ],
       }),
     });
   });
 
   await page.route("**/api/ai/trip-draft", async (route) => {
+    draftRequests.push(
+      route.request().postDataJSON() as (typeof draftRequests)[number],
+    );
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -367,18 +342,6 @@ test("the AI planner asks about prayer, halal food and pasted plans", async ({
           ],
           prayerNotes: "Dhuhr and Asr at mosques near the old city.",
           halalNotes: "Halal restaurants in Sultanahmet.",
-          budget: {
-            totalAmount: 3000,
-            categoryBudgets: { FOOD: 1000 },
-          },
-          expenses: [
-            {
-              title: "Halal dinner",
-              category: "FOOD",
-              amount: 150,
-              date: "2026-12-10",
-            },
-          ],
           days: [
             {
               date: "2026-12-10",
@@ -402,23 +365,40 @@ test("the AI planner asks about prayer, halal food and pasted plans", async ({
     .getByPlaceholder(/e.g. 5 days in Istanbul/)
     .fill("4 days in Istanbul for 2 people with halal food and pray on time.");
   await page
+    .getByPlaceholder(/e.g. Istanbul, Turkey/)
+    .fill("Istanbul, Turkey");
+  await page
     .getByRole("button", { name: /Already have a plan from another AI/i })
     .click();
   await page
     .getByPlaceholder(/Paste an itinerary from ChatGPT/)
     .fill("Day 1: Blue Mosque, Grand Bazaar, dinner.");
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(page.getByText("A relaxed Istanbul trip for two.")).toBeVisible();
-  expect(clarifyRequests[0]?.context).toContain("Blue Mosque");
   await page
-    .getByLabel("How would you like to handle prayers?")
-    .selectOption("Pray on time");
+    .getByRole("combobox", { name: "Prayer style", exact: true })
+    .selectOption("on_time");
+  await page
+    .getByRole("combobox", { name: "Halal food", exact: true })
+    .selectOption("strict");
+  await page
+    .getByRole("combobox", { name: "Pace", exact: true })
+    .selectOption("relaxed");
   await page.getByRole("button", { name: /Generate plan/i }).click();
 
   await expect(page.getByText("Prayer plan:")).toBeVisible();
-  await expect(page.getByText("Halal food:")).toBeVisible();
+  const draftBody = draftRequests[0];
+  expect(draftBody?.destination).toBe("Istanbul, Turkey");
+  expect(draftBody?.context).toContain("Blue Mosque");
+  expect(draftBody?.answers).toEqual(
+    expect.arrayContaining([
+      { id: "prayer", answer: "Pray on time" },
+      { id: "halal", answer: "Strict halal" },
+      { id: "pace", answer: "Relaxed" },
+    ]),
+  );
+
+  await page.getByRole("button", { name: /Estimate budget/i }).click();
   await expect(page.getByText("Estimated budget")).toBeVisible();
+  await expect(page.getByText(/3,000/)).toBeVisible();
 
   await deleteAccount(page);
 });

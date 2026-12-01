@@ -53,6 +53,7 @@ export default function AiItineraryAssistant({
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [instruction, setInstruction] = useState("");
   const [revision, setRevision] = useState<AiItineraryRevision | null>(null);
+  const [variant, setVariant] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export default function AiItineraryAssistant({
       .catch(() => setStatus({ configured: false, model: "" }));
   }, [open, status]);
 
-  async function generate() {
+  async function generate(variantOverride = variant) {
     if (instruction.trim().length < 5) {
       setError("Describe the change you want.");
       return;
@@ -79,6 +80,7 @@ export default function AiItineraryAssistant({
       const result = await api.generateAiItineraryRevision(
         tripId,
         instruction.trim(),
+        variantOverride,
       );
       setRevision(result.revision);
       trackEvent("ai_itinerary_revised");
@@ -120,6 +122,7 @@ export default function AiItineraryAssistant({
           setOpen(true);
           setError(null);
           setRevision(null);
+          setVariant(0);
         }}
         className='inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full border border-primary/30 bg-primary/5 text-sm font-semibold text-primary transition hover:bg-primary/10 sm:w-auto sm:px-4'
         aria-label={`AI edit: ${tripTitle}`}
@@ -200,7 +203,15 @@ export default function AiItineraryAssistant({
             <div className='mt-4 flex flex-wrap gap-2'>
               <button
                 type='button'
-                onClick={() => void generate()}
+                onClick={() => {
+                  if (revision) {
+                    const next = variant + 1;
+                    setVariant(next);
+                    void generate(next);
+                  } else {
+                    void generate();
+                  }
+                }}
                 disabled={generating || status?.configured === false}
                 className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
               >
