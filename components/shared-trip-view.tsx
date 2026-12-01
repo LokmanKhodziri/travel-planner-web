@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { Button } from "@/components/ui/button";
 import SharedSuggestions from "@/components/shared-suggestions";
+import TripComments from "@/components/trip-comments";
 import TripCoverCredit from "@/components/trip-cover-credit";
 import {
   ArrowLeft,
@@ -331,6 +332,14 @@ export default function SharedTripView({
           token={token}
           activities={trip.activities}
           context={suggestionContext}
+        />
+      )}
+
+      {copySource && (
+        <TripComments
+          mode='follower'
+          tripId={copySource.tripId}
+          username={copySource.username}
         />
       )}
 

@@ -46,6 +46,9 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [notifyTripInvites, setNotifyTripInvites] = useState(
     user.notifyTripInvites ?? true,
   );
+  const [notifyTripComments, setNotifyTripComments] = useState(
+    user.notifyTripComments ?? true,
+  );
   const [discoverable, setDiscoverable] = useState(
     user.discoverable ?? true,
   );
@@ -89,6 +92,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         notifyFollows,
         notifyTripShares,
         notifyTripInvites,
+        notifyTripComments,
         discoverable,
         prayerMethod,
         asrSchool,
@@ -246,6 +250,15 @@ export default function ProfileForm({ user }: ProfileFormProps) {
             className='h-4 w-4 rounded border-gray-300'
           />
           Trip invites when I am added to a trip
+        </label>
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            checked={notifyTripComments}
+            onChange={(event) => setNotifyTripComments(event.target.checked)}
+            className='h-4 w-4 rounded border-gray-300'
+          />
+          Comments on my trips
         </label>
       </div>
 

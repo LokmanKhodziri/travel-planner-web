@@ -13,6 +13,7 @@ export interface ApiUser {
   notifyFollows?: boolean;
   notifyTripShares?: boolean;
   notifyTripInvites?: boolean;
+  notifyTripComments?: boolean;
   discoverable?: boolean;
   prayerMethod?: number;
   asrSchool?: number;
@@ -90,7 +91,7 @@ export interface ApiNotificationTrip {
 
 export interface ApiNotification {
   id: string;
-  type: "FOLLOW" | "TRIP_SHARED" | "TRIP_ADDED";
+  type: "FOLLOW" | "TRIP_SHARED" | "TRIP_ADDED" | "TRIP_COMMENT";
   readAt: string | null;
   createAt: string;
   actor: Omit<ApiPublicUser, "isFollowing" | "followsYou"> | null;
@@ -317,6 +318,18 @@ export interface ExchangeRate {
   to: string;
   rate: number;
   rateDate: string;
+}
+
+export interface ApiTripComment {
+  id: string;
+  body: string;
+  createAt: string;
+  author: {
+    id: string;
+    username: string;
+    name: string | null;
+    image: string | null;
+  };
 }
 
 export interface SharedTrip {

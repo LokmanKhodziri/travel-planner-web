@@ -1,0 +1,199 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Loader2, MessageSquare, Send } from "lucide-react";
+import { api } from "@/lib/api";
+import type { ApiTripComment } from "@/types/api";
+
+function initials(name: string | null, username: string) {
+  const source = name?.trim() || username || "?";
+  return source
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function timeAgo(value: string) {
+  const seconds = Math.max(
+    1,
+    Math.floor((Date.now() - new Date(value).getTime()) / 1000),
+  );
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(value).toLocaleDateString("en-GB");
+}
+
+export default function TripComments({
+  mode,
+  tripId,
+  username,
+}: {
+  mode: "trip" | "follower";
+  tripId: string;
+  username?: string;
+}) {
+  const [comments, setComments] = useState<ApiTripComment[]>([]);
+  const [body, setBody] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result =
+        mode === "trip"
+          ? await api.getTripComments(tripId)
+          : await api.getFollowerTripComments(username ?? "", tripId);
+      setComments(result);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load comments");
+    } finally {
+      setLoading(false);
+    }
+  }, [mode, tripId, username]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = body.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const created =
+        mode === "trip"
+          ? await api.createTripComment(tripId, trimmed)
+          : await api.createFollowerTripComment(
+              username ?? "",
+              tripId,
+              trimmed,
+            );
+      setComments((previous) => [...previous, created]);
+      setBody("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not post comment");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section
+      id='trip-comments'
+      className='rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5'
+    >
+      <div className='flex items-start gap-3'>
+        <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+          <MessageSquare className='h-4 w-4' />
+        </span>
+        <div>
+          <h2 className='font-display text-xl font-semibold text-foreground'>
+            Questions &amp; comments
+          </h2>
+          <p className='mt-0.5 text-sm text-muted-foreground'>
+            Ask about the plan or leave a note for the traveler.
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <p className='mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700' role='alert'>
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className='mt-4 flex items-center gap-2 text-sm text-muted-foreground'>
+          <Loader2 className='h-4 w-4 animate-spin' />
+          Loading comments…
+        </p>
+      ) : comments.length === 0 ? (
+        <p className='mt-4 rounded-xl border border-dashed border-border bg-background/60 p-3 text-sm text-muted-foreground'>
+          No comments yet. Start the conversation.
+        </p>
+      ) : (
+        <ul className='mt-4 space-y-3'>
+          {comments.map((comment) => (
+            <li
+              key={comment.id}
+              className='flex items-start gap-3 rounded-xl border border-border bg-background/60 p-3'
+            >
+              {comment.author.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={comment.author.image}
+                  alt=''
+                  className='h-9 w-9 shrink-0 rounded-full object-cover'
+                />
+              ) : (
+                <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-emerald-500 text-[11px] font-bold text-white'>
+                  {initials(comment.author.name, comment.author.username)}
+                </span>
+              )}
+              <div className='min-w-0 flex-1'>
+                <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+                  <Link
+                    href={`/u/${comment.author.username}`}
+                    className='text-sm font-semibold text-foreground hover:text-primary hover:underline'
+                  >
+                    {comment.author.name ?? `@${comment.author.username}`}
+                  </Link>
+                  <span className='text-[11px] text-muted-foreground'>
+                    @{comment.author.username} · {timeAgo(comment.createAt)}
+                  </span>
+                </div>
+                <p className='mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/90'>
+                  {comment.body}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={submit} className='mt-4 space-y-2'>
+        <label className='sr-only' htmlFor={`trip-comment-${tripId}`}>
+          Add a comment
+        </label>
+        <textarea
+          id={`trip-comment-${tripId}`}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          maxLength={1000}
+          rows={3}
+          className='field min-h-20 resize-y'
+          placeholder='Ask a question or share a tip…'
+        />
+        <div className='flex items-center justify-between gap-2'>
+          <span className='text-[11px] text-muted-foreground'>
+            {body.length}/1000
+          </span>
+          <button
+            type='submit'
+            disabled={submitting || !body.trim()}
+            className='inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
+          >
+            {submitting ? (
+              <Loader2 className='h-4 w-4 animate-spin' />
+            ) : (
+              <Send className='h-3.5 w-3.5' />
+            )}
+            {submitting ? "Posting…" : "Post comment"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

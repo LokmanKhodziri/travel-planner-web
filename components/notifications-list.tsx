@@ -163,8 +163,9 @@ export default function NotificationsList() {
             Nothing here yet
           </p>
           <p className='mt-1 text-sm leading-6 text-muted-foreground'>
-            New followers, trip invites and plans shared by travelers you
-            follow show up here. You can follow people back to become friends.
+            New followers, trip invites, comments and plans shared by travelers
+            you follow show up here. You can follow people back to become
+            friends.
           </p>
           <Link
             href='/people'
@@ -229,7 +230,9 @@ export default function NotificationsList() {
                             <>
                               {item.type === "TRIP_ADDED"
                                 ? "added you to "
-                                : "shared a plan with followers: "}
+                                : item.type === "TRIP_COMMENT"
+                                  ? "commented on "
+                                  : "shared a plan with followers: "}
                               <span className='font-medium text-foreground'>
                                 {tripContext.title}
                               </span>
@@ -246,7 +249,9 @@ export default function NotificationsList() {
                           ? `A traveler ${
                               item.type === "TRIP_ADDED"
                                 ? "added you to"
-                                : "shared the plan"
+                                : item.type === "TRIP_COMMENT"
+                                  ? "commented on"
+                                  : "shared the plan"
                             } “${tripContext.title}”.`
                           : "A traveler started following you."}
                       </span>
@@ -276,13 +281,17 @@ export default function NotificationsList() {
                     {tripContext ? (
                       <Link
                         href={
-                          item.type === "TRIP_ADDED"
+                          item.type === "TRIP_ADDED" ||
+                          item.type === "TRIP_COMMENT"
                             ? `/trips/${tripContext.id}`
                             : `/u/${actor.username}/trips/${tripContext.id}`
                         }
                         className='inline-flex rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90'
                       >
-                        {item.type === "TRIP_ADDED" ? "Open trip" : "View plan"}
+                        {item.type === "TRIP_ADDED" ||
+                        item.type === "TRIP_COMMENT"
+                          ? "Open trip"
+                          : "View plan"}
                       </Link>
                     ) : item.isFollowing ? (
                       <span className='rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground'>

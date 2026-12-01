@@ -30,6 +30,7 @@ import type {
   ApiNotificationsResponse,
   ApiBlockedUser,
   ApiSuggestedUser,
+  ApiTripComment,
   ReportReason,
   TripVisibility,
   ApiFollowerTripsResponse,
@@ -294,6 +295,7 @@ export const api = {
     notifyFollows?: boolean;
     notifyTripShares?: boolean;
     notifyTripInvites?: boolean;
+    notifyTripComments?: boolean;
     discoverable?: boolean;
     prayerMethod?: number;
     asrSchool?: number;
@@ -494,6 +496,28 @@ export const api = {
     fetchApi<ApiTrip>(
       `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/copy`,
       { method: "POST" },
+    ),
+  getFollowerTripComments: (username: string, tripId: string) =>
+    fetchApi<ApiTripComment[]>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
+    ),
+  createFollowerTripComment: (
+    username: string,
+    tripId: string,
+    body: string,
+  ) =>
+    fetchApi<ApiTripComment>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}/comments`,
+      { method: "POST", body: JSON.stringify({ body }) },
+    ),
+  getTripComments: (tripId: string) =>
+    fetchApi<ApiTripComment[]>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments`,
+    ),
+  createTripComment: (tripId: string, body: string) =>
+    fetchApi<ApiTripComment>(
+      `/api/trips/${encodeURIComponent(tripId)}/comments`,
+      { method: "POST", body: JSON.stringify({ body }) },
     ),
   getFollowingFeed: () => fetchApi<ApiFeedTrip[]>("/api/feed/following"),
   getTripSuggestions: (id: string) =>
