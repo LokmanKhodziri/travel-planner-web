@@ -166,9 +166,18 @@ export default function AiTripPlanner() {
     return answers;
   }
 
+  function tripBrief() {
+    const brief = prompt.trim();
+    if (brief.length >= 10) return brief;
+    return context.trim()
+      ? "Plan the itinerary pasted below. Keep its structure and fill in prayer, halal and travel gaps."
+      : brief;
+  }
+
   async function generate(variantOverride = variant) {
-    if (prompt.trim().length < 10) {
-      setError("Describe the trip in a little more detail.");
+    const brief = tripBrief();
+    if (brief.length < 10) {
+      setError("Add a short trip brief, or paste a plan below.");
       return;
     }
     if (!destination.trim()) {
@@ -188,7 +197,7 @@ export default function AiTripPlanner() {
     setBudgetPlan(null);
     try {
       const result = await api.generateAiTripDraft({
-        prompt: prompt.trim(),
+        prompt: brief,
         context: context.trim() || undefined,
         destination: destination.trim() || undefined,
         variant: variantOverride,
@@ -253,7 +262,7 @@ export default function AiTripPlanner() {
     try {
       const trip = await api.applyAiTripDraft(
         draft,
-        prompt.trim(),
+        tripBrief(),
         context.trim() || undefined,
         briefAnswers(),
       );
@@ -416,6 +425,10 @@ export default function AiTripPlanner() {
                         className='field min-h-28 resize-y'
                         placeholder='Paste an itinerary from ChatGPT, Gemini or anywhere else. We will keep its structure and add prayer stops and halal food where they are missing.'
                       />
+                      <span className='text-xs text-muted-foreground'>
+                        A pasted plan is enough — you do not need to fill the
+                        brief above.
+                      </span>
                     </label>
                   )}
                 </div>
