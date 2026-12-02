@@ -171,6 +171,12 @@ export default function AiTripPlanner() {
       setError("Describe the trip in a little more detail.");
       return;
     }
+    if (!destination.trim()) {
+      setError(
+        "Add a destination so we can verify places, prayer times and travel.",
+      );
+      return;
+    }
     if (Boolean(startDate) !== Boolean(endDate)) {
       setError("Choose both dates, or leave both empty.");
       return;
@@ -350,13 +356,14 @@ export default function AiTripPlanner() {
                   <div className='grid gap-3 sm:grid-cols-2'>
                     <label className='block space-y-1 text-sm'>
                       <span className='font-medium text-foreground'>
-                        Destination{" "}
-                        <span className='text-muted-foreground'>(optional)</span>
+                        Destination
                       </span>
                       <input
                         type='text'
                         value={destination}
                         onChange={(event) => setDestination(event.target.value)}
+                        required
+                        aria-required='true'
                         className='field'
                         placeholder='e.g. Istanbul, Turkey'
                       />
