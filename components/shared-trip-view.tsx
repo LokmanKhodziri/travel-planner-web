@@ -172,6 +172,7 @@ export default function SharedTripView({
             src={trip.imageUrl}
             alt={trip.title}
             fill
+            sizes='100vw'
             priority
             className='object-cover'
             unoptimized={isUnoptimizedTripImage(trip.imageUrl)}

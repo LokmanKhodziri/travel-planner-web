@@ -211,6 +211,7 @@ export default function TodayTripHighlight({
                 src={trip.imageUrl}
                 alt={trip.title}
                 fill
+                sizes='(max-width: 768px) 100vw, 50vw'
                 unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
                 className='object-cover'
               />

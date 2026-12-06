@@ -438,6 +438,7 @@ export default function TripDetailClient({
             alt={trip.title}
             className='object-cover'
             fill
+            sizes='100vw'
             priority
             unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
           />
