@@ -449,8 +449,11 @@ export default function NewTripsPage() {
             ) : (
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div>
-                  <label className='field-label'>Start date</label>
+                  <label className='field-label' htmlFor='trip-start-date'>
+                    Start date
+                  </label>
                   <input
+                    id='trip-start-date'
                     type='date'
                     name='startDate'
                     value={startDate}
@@ -462,8 +465,11 @@ export default function NewTripsPage() {
                   />
                 </div>
                 <div>
-                  <label className='field-label'>End date</label>
+                  <label className='field-label' htmlFor='trip-end-date'>
+                    End date
+                  </label>
                   <input
+                    id='trip-end-date'
                     type='date'
                     name='endDate'
                     value={endDate}
@@ -477,8 +483,11 @@ export default function NewTripsPage() {
             )}
 
             <div>
-              <label className='field-label'>Trip currency</label>
+              <label className='field-label' htmlFor='trip-currency'>
+                Trip currency
+              </label>
               <select
+                id='trip-currency'
                 value={localCurrency}
                 onChange={(event) => setLocalCurrency(event.target.value)}
                 className='field mt-1'
@@ -497,9 +506,12 @@ export default function NewTripsPage() {
 
             {!isDraft && (
               <div className='rounded-xl border border-border bg-background/50 p-4'>
-                <label className='field-label'>Trip duration</label>
+                <label className='field-label' htmlFor='trip-duration-amount'>
+                  Trip duration
+                </label>
                 <div className='mt-1 grid grid-cols-[1fr_auto] gap-3'>
                   <input
+                    id='trip-duration-amount'
                     type='number'
                     min='1'
                     value={durationAmount}
@@ -516,6 +528,7 @@ export default function NewTripsPage() {
                         event.target.value as "days" | "months",
                       )
                     }
+                    aria-label='Duration unit'
                     className='field'
                   >
                     <option value='days'>days</option>
