@@ -25,6 +25,8 @@ import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripComments from "./trip-comments";
 import TripActivity from "./trip-activity";
+import AiItineraryAssistant from "./ai-itinerary-assistant";
+import AiExpenseAssistant from "./ai-expense-assistant";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
@@ -60,27 +62,6 @@ const TripPhotosPanel = dynamic(() => import("./trip-photos-panel"), {
 const OfflineMapPanel = dynamic(() => import("./offline-map-panel"), {
   ssr: false,
   loading: () => panelLoading("Loading offline map…"),
-});
-const AiItineraryAssistant = dynamic(
-  () => import("./ai-itinerary-assistant"),
-  {
-    ssr: false,
-    loading: () => (
-      <span
-        aria-hidden
-        className='inline-block h-9 w-24 animate-pulse rounded-full bg-secondary'
-      />
-    ),
-  },
-);
-const AiExpenseAssistant = dynamic(() => import("./ai-expense-assistant"), {
-  ssr: false,
-  loading: () => (
-    <span
-      aria-hidden
-      className='inline-block h-9 w-24 animate-pulse rounded-full bg-secondary'
-    />
-  ),
 });
 
 import { formatDate } from "@/lib/utils";
