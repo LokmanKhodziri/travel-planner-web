@@ -63,10 +63,24 @@ const OfflineMapPanel = dynamic(() => import("./offline-map-panel"), {
 });
 const AiItineraryAssistant = dynamic(
   () => import("./ai-itinerary-assistant"),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <span
+        aria-hidden
+        className='inline-block h-9 w-24 animate-pulse rounded-full bg-secondary'
+      />
+    ),
+  },
 );
 const AiExpenseAssistant = dynamic(() => import("./ai-expense-assistant"), {
   ssr: false,
+  loading: () => (
+    <span
+      aria-hidden
+      className='inline-block h-9 w-24 animate-pulse rounded-full bg-secondary'
+    />
+  ),
 });
 
 import { formatDate } from "@/lib/utils";
