@@ -523,7 +523,12 @@ export default async function AdminPage({
           </Section>
 
           <Section id="locations" title="Locations" description="Latest saved destination locations across all trips.">
-            <div className="max-w-full overflow-x-auto">
+            <div
+              className="max-w-full overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              tabIndex={0}
+              role="region"
+              aria-label="Locations table"
+            >
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-gray-100 text-gray-500">
                   <tr>
