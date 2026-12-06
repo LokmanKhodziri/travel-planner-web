@@ -8,6 +8,16 @@ const META_KEY = "musafir-offline-meta-v1";
 const EVENT = "musafir:offline-queue";
 const SYNCED_EVENT = "musafir:offline-synced";
 
+export function clearOfflineQueue() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(QUEUE_KEY);
+    window.localStorage.removeItem(META_KEY);
+  } catch {
+    // Private mode may block storage.
+  }
+}
+
 export const OFFLINE_ID_PREFIX = "offline-";
 
 export type OfflineMutation =

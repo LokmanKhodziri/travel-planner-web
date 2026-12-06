@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useHydrated } from "@/lib/use-hydrated";
-import { clearOfflinePages } from "@/lib/auth-actions";
+import { clearPrivateOfflineData } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { AlertTriangle } from "lucide-react";
@@ -31,7 +31,7 @@ export default function DeleteAccountCard({
         confirm,
         ...(hasPassword ? { password } : {}),
       });
-      clearOfflinePages();
+      clearPrivateOfflineData();
       window.location.replace("/?account=deleted");
     } catch (err) {
       setError(

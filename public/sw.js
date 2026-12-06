@@ -156,6 +156,9 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "clear-navigation-cache") {
     event.waitUntil(caches.delete(NAV_CACHE));
   }
+  if (event.data?.type === "clear-map-cache") {
+    event.waitUntil(caches.delete(MAP_CACHE));
+  }
 });
 
 self.addEventListener("fetch", (event) => {
