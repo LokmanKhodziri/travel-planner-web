@@ -1,3 +1,4 @@
+import { plannerDateKey } from "@/lib/planner-dates";
 import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
 import TripListCard from "@/components/trip-list-card";
@@ -17,7 +18,6 @@ import { redirect } from "next/navigation";
 import {
   isTripActiveOnDate,
   isTripUpcoming,
-  localDateKey,
 } from "@/lib/trip-dates";
 
 export default async function DashboardPage() {
@@ -39,11 +39,12 @@ export default async function DashboardPage() {
   );
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const todayKey = localDateKey(today);
   const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
-  const todayTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
-  );
+  const todayTrips = sortedTrips.filter((trip) => {
+    if (trip.isDraft) return false;
+    const tripToday = plannerDateKey(new Date(), trip.timeZone ?? "UTC");
+    return isTripActiveOnDate(trip, new Date(`${tripToday}T12:00:00`));
+  });
   const upcomingTrips = sortedTrips.filter(
     (trip) => !trip.isDraft && isTripUpcoming(trip, today),
   );
@@ -56,7 +57,11 @@ export default async function DashboardPage() {
     | null = null;
   let todayPrayerTimes: PrayerTimings | null = null;
 
-  if (todayTrips[0]) {
+  const selectedTodayKey = todayTrips[0]
+    ? plannerDateKey(new Date(), todayTrips[0].timeZone ?? "UTC")
+    : null;
+
+  if (todayTrips[0] && selectedTodayKey) {
     try {
       todayTripDetail = await fetchApiServer<
         ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
@@ -64,7 +69,7 @@ export default async function DashboardPage() {
 
       if (todayTripDetail.locations.length > 0) {
         todayPrayerTimes = await fetchApiServer<PrayerTimings>(
-          `/api/trips/${todayTrips[0].id}/prayer-times?date=${encodeURIComponent(todayKey)}`,
+          `/api/trips/${todayTrips[0].id}/prayer-times?date=${encodeURIComponent(selectedTodayKey)}`,
         );
       }
     } catch {
@@ -99,7 +104,7 @@ export default async function DashboardPage() {
         <TodayTripHighlight
           trip={todayTripDetail}
           prayerTimes={todayPrayerTimes}
-          todayKey={todayKey}
+          todayKey={selectedTodayKey ?? ""}
         />
       )}
 

@@ -4,8 +4,11 @@ import type { ApiActivity, ApiLocation, ApiTrip, PrayerTimings } from "@/types/a
 import {
   getTotalTripDays,
   getTripDayNumber,
-  localDateKey,
 } from "@/lib/trip-dates";
+import {
+  activityPrimaryDateKey,
+  plannerDateKey,
+} from "@/lib/planner-dates";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import {
   ArrowRight,
@@ -39,8 +42,26 @@ function parsePrayerMinutes(time: string) {
   return hours * 60 + minutes;
 }
 
-function getNextPrayer(timings: PrayerTimings["timings"], now: Date) {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+function minutesInTimeZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const values: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+  return Number(values.hour) * 60 + Number(values.minute);
+}
+
+function getNextPrayer(
+  timings: PrayerTimings["timings"],
+  now: Date,
+  timeZone: string,
+) {
+  const nowMinutes = minutesInTimeZone(now, timeZone);
 
   for (const name of PRAYER_ORDER) {
     if (parsePrayerMinutes(timings[name]) > nowMinutes) {
@@ -57,10 +78,16 @@ export default function TodayTripHighlight({
   todayKey,
 }: TodayTripHighlightProps) {
   const now = new Date();
-  const dayNumber = getTripDayNumber(trip.startDate, now);
+  const timeZone = trip.timeZone ?? "UTC";
+  const localTodayKey = plannerDateKey(now, timeZone);
+  const dayKey = todayKey || localTodayKey;
+  const dayNumber = getTripDayNumber(
+    trip.startDate,
+    new Date(`${dayKey}T12:00:00`),
+  );
   const totalDays = getTotalTripDays(trip.startDate, trip.endDate);
   const todayActivities = [...(trip.activities ?? [])]
-    .filter((activity) => localDateKey(new Date(activity.startTime)) === todayKey)
+    .filter((activity) => activityPrimaryDateKey(activity, timeZone) === dayKey)
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const currentActivity = todayActivities.find((activity) => {
@@ -74,7 +101,7 @@ export default function TodayTripHighlight({
   );
 
   const nextPrayer = prayerTimes
-    ? getNextPrayer(prayerTimes.timings, now)
+    ? getNextPrayer(prayerTimes.timings, now, timeZone)
     : null;
   const previewActivities = todayActivities.slice(0, 4);
 
