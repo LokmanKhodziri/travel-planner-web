@@ -14,9 +14,9 @@ export default async function TripDetailPage({
 
   if (!session) {
     return (
-      <div className='flex justify-center items-center h-screen text-gray-700 text-xl'>
+      <main className='flex min-h-screen items-center justify-center text-xl text-gray-700'>
         Please Sign In.
-      </div>
+      </main>
     );
   }
 
@@ -29,9 +29,9 @@ export default async function TripDetailPage({
 
   if (!trip) {
     return (
-      <div className='flex justify-center items-center h-screen text-gray-700 text-xl'>
+      <main className='flex min-h-screen items-center justify-center text-xl text-gray-700'>
         Trip Not Found.
-      </div>
+      </main>
     );
   }
 
@@ -47,11 +47,13 @@ export default async function TripDetailPage({
   } as TripWithLocations;
 
   return (
-    <TripDetailClient
-      trip={tripWithDates}
-      currentUserId={session.id}
-      preferredCurrency={session.preferredCurrency ?? null}
-      autoConvertCurrency={session.autoConvertCurrency ?? false}
-    />
+    <main id='trip-main' className='min-w-0'>
+      <TripDetailClient
+        trip={tripWithDates}
+        currentUserId={session.id}
+        preferredCurrency={session.preferredCurrency ?? null}
+        autoConvertCurrency={session.autoConvertCurrency ?? false}
+      />
+    </main>
   );
 }

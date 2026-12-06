@@ -3,6 +3,7 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Calendar,
@@ -18,24 +19,56 @@ import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Map from "./map";
 import SortableItinerary from "./sortable-itinerary";
 import PrayerTimesPanel from "./prayer-times-panel";
-import NearbyPlacesPanel from "./nearby-places-panel";
-import ItineraryActivities from "./itinerary-activities";
-import TripExpensesPanel from "./trip-expenses-panel";
-import TripPhotosPanel from "./trip-photos-panel";
 import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripComments from "./trip-comments";
 import TripActivity from "./trip-activity";
-import AiItineraryAssistant from "./ai-itinerary-assistant";
-import AiExpenseAssistant from "./ai-expense-assistant";
 import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
 import DateOptionsCard from "./date-options-card";
-import OfflineMapPanel from "./offline-map-panel";
+
+const panelLoading = (label: string) => (
+  <div className='flex min-h-40 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground'>
+    {label}
+  </div>
+);
+
+// Tabs keep these components out of the first paint until the tab is opened.
+const TripMap = dynamic(() => import("./map"), {
+  ssr: false,
+  loading: () => panelLoading("Loading map…"),
+});
+const NearbyPlacesPanel = dynamic(() => import("./nearby-places-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading nearby places…"),
+});
+const ItineraryActivities = dynamic(() => import("./itinerary-activities"), {
+  ssr: false,
+  loading: () => panelLoading("Loading planner…"),
+});
+const TripExpensesPanel = dynamic(() => import("./trip-expenses-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading expenses…"),
+});
+const TripPhotosPanel = dynamic(() => import("./trip-photos-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading photos…"),
+});
+const OfflineMapPanel = dynamic(() => import("./offline-map-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading offline map…"),
+});
+const AiItineraryAssistant = dynamic(
+  () => import("./ai-itinerary-assistant"),
+  { ssr: false },
+);
+const AiExpenseAssistant = dynamic(() => import("./ai-expense-assistant"), {
+  ssr: false,
+});
+
 import { formatDate } from "@/lib/utils";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
@@ -1060,7 +1093,7 @@ export default function TripDetailClient({
                 locations={tripLocations}
               />
               <div className='h-[26rem] overflow-hidden rounded-2xl border border-border sm:h-[32rem] lg:h-[36rem]'>
-                <Map
+                <TripMap
                   itineraries={tripLocations.map((loc, idx) => ({
                     ...loc,
                     order: idx,
