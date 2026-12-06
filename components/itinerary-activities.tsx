@@ -2020,6 +2020,7 @@ export default function ItineraryActivities({
                             dayLabel={selectedDay?.label ?? "day"}
                             startTime={time.startTime}
                             endTime={time.endTime}
+                            timeZone={timeZone}
                             scheduleMeta={scheduleMeta}
                             submitting={submitting}
                             onAdd={() =>

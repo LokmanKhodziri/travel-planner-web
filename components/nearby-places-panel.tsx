@@ -11,7 +11,7 @@ import type {
   PlaceTrustVerdict,
   PrayerTimings,
 } from "@/types/api";
-import { localDateKey } from "@/lib/trip-dates";
+import { activityPrimaryDateKey, plannerDateKey } from "@/lib/planner-dates";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
@@ -46,6 +46,7 @@ const PRAYER_ORDER = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 interface NearbyPlacesPanelProps {
   tripId: string;
   hasLocations: boolean;
+  timeZone?: string | null;
   activities?: Pick<
     ApiActivity,
     "id" | "title" | "startTime" | "endTime" | "latitude" | "longitude"
@@ -59,22 +60,24 @@ interface ItineraryContext {
   detail?: string;
 }
 
-function formatTime(value: string) {
+function formatTime(value: string, timeZone: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
 }
 
 function resolveItineraryContext(
   activities: NearbyPlacesPanelProps["activities"],
   now: Date,
+  timeZone: string,
 ): ItineraryContext {
-  const todayKey = localDateKey(now);
+  const todayKey = plannerDateKey(now, timeZone);
   const today = (activities ?? [])
     .filter(
       (activity) =>
-        localDateKey(new Date(activity.startTime)) === todayKey &&
+        activityPrimaryDateKey(activity, timeZone) === todayKey &&
         activity.latitude != null &&
         activity.longitude != null,
     )
@@ -101,8 +104,8 @@ function resolveItineraryContext(
     latitude: activity.latitude!,
     longitude: activity.longitude!,
   };
-  const start = formatTime(activity.startTime);
-  const end = formatTime(activity.endTime);
+  const start = formatTime(activity.startTime, timeZone);
+  const end = formatTime(activity.endTime, timeZone);
 
   if (current) {
     return {
@@ -313,8 +316,10 @@ function PlaceList({
 export default function NearbyPlacesPanel({
   tripId,
   hasLocations,
+  timeZone: timeZoneProp,
   activities = [],
 }: NearbyPlacesPanelProps) {
+  const timeZone = timeZoneProp ?? "UTC";
   const [mode, setMode] = useState<NearbyMode>("itinerary");
   const [radius, setRadius] = useState(5000);
   const [routeBuffer, setRouteBuffer] = useState(500);
@@ -338,7 +343,7 @@ export default function NearbyPlacesPanel({
   const [trust, setTrust] = useState<Record<string, PlaceTrustSummary>>({});
   const [trustSavingKey, setTrustSavingKey] = useState<string | null>(null);
   const [trustError, setTrustError] = useState<string | null>(null);
-  const todayKey = localDateKey(now);
+  const todayKey = plannerDateKey(now, timeZone);
 
   const trustKeyString = useMemo(() => {
     const keys = [
@@ -435,8 +440,8 @@ export default function NearbyPlacesPanel({
   }, [tripId, hasLocations, todayKey]);
 
   const itineraryContext = useMemo(
-    () => resolveItineraryContext(activities, now),
-    [activities, now],
+    () => resolveItineraryContext(activities, now, timeZone),
+    [activities, now, timeZone],
   );
 
   const activeCoords = useMemo<Coordinates | undefined>(() => {

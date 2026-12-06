@@ -26,10 +26,11 @@ interface TodayTripHighlightProps {
 
 const PRAYER_ORDER = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 
-function timeLabel(value: string) {
+function timeLabel(value: string, timeZone: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
 }
 
@@ -154,7 +155,7 @@ export default function TodayTripHighlight({
                 </p>
                 <p className='mt-1 flex items-center gap-1 text-sm text-muted-foreground'>
                   <Clock className='h-4 w-4' />
-                  Until {timeLabel(currentActivity.endTime)}
+                  Until {timeLabel(currentActivity.endTime, trip.timeZone ?? "UTC")}
                 </p>
               </div>
             ) : nextActivity ? (
@@ -167,7 +168,7 @@ export default function TodayTripHighlight({
                 </p>
                 <p className='mt-1 flex items-center gap-1 text-sm text-muted-foreground'>
                   <Clock className='h-4 w-4' />
-                  Starts at {timeLabel(nextActivity.startTime)}
+                  Starts at {timeLabel(nextActivity.startTime, trip.timeZone ?? "UTC")}
                 </p>
               </div>
             ) : todayActivities.length > 0 ? (
@@ -263,8 +264,8 @@ export default function TodayTripHighlight({
                         </p>
                         <p className='mt-0.5 flex items-center gap-1 text-xs text-muted-foreground'>
                           <Clock className='h-3.5 w-3.5' />
-                          {timeLabel(activity.startTime)} –{" "}
-                          {timeLabel(activity.endTime)}
+                          {timeLabel(activity.startTime, trip.timeZone ?? "UTC")} –{" "}
+                          {timeLabel(activity.endTime, trip.timeZone ?? "UTC")}
                         </p>
                         {activity.address ? (
                           <p className='mt-1 flex items-start gap-1 text-xs text-muted-foreground'>

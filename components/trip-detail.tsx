@@ -1061,6 +1061,7 @@ export default function TripDetailClient({
             <NearbyPlacesPanel
               tripId={trip.id}
               hasLocations={hasLocations}
+              timeZone={trip.timeZone}
               activities={tripActivities.map((activity) => ({
                 id: activity.id,
                 title: activity.title,

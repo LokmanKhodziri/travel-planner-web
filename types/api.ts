@@ -377,6 +377,7 @@ export interface SharedTrip {
   endDate: string;
   isDraft?: boolean;
   destinationCity: string | null;
+  timeZone?: string | null;
   locations: {
     id: string;
     locationTitle: string;
