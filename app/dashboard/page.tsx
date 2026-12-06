@@ -85,7 +85,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className='page-shell space-y-10 py-10'>
+    <main className='page-shell space-y-10 py-10'>
       <PageHeader
         eyebrow='Your journeys'
         title='Dashboard'
@@ -273,7 +273,7 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
-    </div>
+    </main>
   );
 }
 
