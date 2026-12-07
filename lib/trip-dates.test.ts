@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import {
+  formatDateOnly,
   getTotalTripDays,
   getTripDayNumber,
   isTripActiveOnDate,
@@ -26,4 +28,38 @@ test("counts trip days inclusively", () => {
     getTripDayNumber("2026-11-24", new Date(2026, 10, 28, 12)),
     5,
   );
+});
+
+test("formats date-only values without shifting the day", () => {
+  assert.equal(
+    formatDateOnly(
+      "2026-12-10T00:00:00.000Z",
+      { day: "numeric", month: "short" },
+      "en-GB",
+    ),
+    "10 Dec",
+  );
+  assert.equal(
+    formatDateOnly("2026-12-10", { day: "numeric", month: "short" }, "en-GB"),
+    "10 Dec",
+  );
+  assert.equal(formatDateOnly("not-a-date"), "");
+});
+
+test("keeps the day when the device is west of UTC", () => {
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "-e",
+      'import { formatDateOnly } from "./lib/trip-dates.ts"; console.log(formatDateOnly("2026-12-10T00:00:00.000Z", { day: "numeric", month: "short" }, "en-GB"));',
+    ],
+    {
+      cwd: process.cwd(),
+      env: { ...process.env, TZ: "America/Los_Angeles" },
+      encoding: "utf8",
+    },
+  ).trim();
+  assert.equal(output, "10 Dec");
 });

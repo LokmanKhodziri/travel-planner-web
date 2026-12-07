@@ -858,6 +858,7 @@ export default function AiTripPlanner() {
                               weekday: "short",
                               day: "numeric",
                               month: "short",
+                              timeZone: "UTC",
                             },
                           )}
                         </h4>

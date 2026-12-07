@@ -47,13 +47,14 @@ function normalizeDateKey(value: string) {
 
 function displayDate(value: string) {
   const key = normalizeDateKey(value);
-  const date = new Date(`${key}T12:00:00`);
+  const date = new Date(`${key}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
