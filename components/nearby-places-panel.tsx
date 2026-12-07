@@ -158,7 +158,26 @@ function trustRelative(value: string) {
   });
 }
 
-function nextPrayer(timings: PrayerTimings["timings"], now: Date) {  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+function minutesInTimeZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const values: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+  return Number(values.hour) * 60 + Number(values.minute);
+}
+
+function nextPrayer(
+  timings: PrayerTimings["timings"],
+  now: Date,
+  timeZone: string,
+) {
+  const nowMinutes = minutesInTimeZone(now, timeZone);
   for (const name of PRAYER_ORDER) {
     const [hours, minutes] = timings[name].split(":").map(Number);
     const prayerMinutes = hours * 60 + minutes;
@@ -547,9 +566,9 @@ export default function NearbyPlacesPanel({
   }, [loadPlaces]);
 
   const prayer = prayerTimings
-    ? nextPrayer(prayerTimings.timings, now)
+    ? nextPrayer(prayerTimings.timings, now, timeZone)
     : null;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowMinutes = minutesInTimeZone(now, timeZone);
   const isLunch = nowMinutes >= 11 * 60 + 30 && nowMinutes <= 14 * 60 + 30;
   const isDinner = nowMinutes >= 18 * 60 && nowMinutes <= 21 * 60;
 
