@@ -23,11 +23,21 @@ interface PlannerRecommendationCardProps {
   onUpdateTime: (field: "startTime" | "endTime", value: string) => void;
 }
 
+function inputTime(value: string) {
+  // Recommendation times are trip-local `datetime-local` values.
+  const match = /[T ](\d{2}:\d{2})/.exec(value);
+  return match?.[1] ?? null;
+}
+
 function formatTimeRange(
   startTime: string,
   endTime: string,
   timeZone?: string | null,
 ) {
+  const startLabel = inputTime(startTime);
+  const endLabel = inputTime(endTime);
+  if (startLabel && endLabel) return `${startLabel} – ${endLabel}`;
+
   const start = new Date(startTime);
   const end = new Date(endTime);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {

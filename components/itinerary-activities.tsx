@@ -31,6 +31,11 @@ import type {
 } from "@/types/api";
 import { computeTravelAdjustedSchedule, computeScheduleForOrderedActivities, getTravelBufferAfterActivity } from "@/lib/planner-schedule";
 import {
+  dateTimeLocalToIso,
+  wallClockFromLocal,
+} from "@/lib/trip-time";
+import {
+  wallClockDate,
   activityPrimaryDateKey,
   clipActivityToDay,
   getActivitiesOverlappingDate,
@@ -272,6 +277,7 @@ export default function ItineraryActivities({
   timeZone,
   onLocationAdded,
 }: ItineraryActivitiesProps) {
+  const zone = timeZone ?? "UTC";
   const isDesktopPlanner = useMediaQuery("(min-width: 1024px)");
   const plannerDays = buildPlannerDays(startDate, endDate, timeZone);
   const firstPlannerDate =
@@ -529,17 +535,24 @@ export default function ItineraryActivities({
 
     if (dayActivities.length > 0) {
       const lastActivity = dayActivities[dayActivities.length - 1];
-      const cursor = addMinutes(new Date(lastActivity.endTime), 15);
+      const cursor = addMinutes(
+        wallClockDate(new Date(lastActivity.endTime), zone),
+        15,
+      );
       return {
         startTime: toDateTimeLocalValue(cursor),
-        endTime: toDateTimeLocalValue(addMinutes(cursor, durationMinutes)),
+        endTime: toDateTimeLocalValue(
+          addMinutes(cursor, durationMinutes),
+        ),
       };
     }
 
     const cursor = buildDateTime(dateKey, PLANNER_DAY_START_HOUR);
     return {
       startTime: toDateTimeLocalValue(cursor),
-      endTime: toDateTimeLocalValue(addMinutes(cursor, durationMinutes)),
+      endTime: toDateTimeLocalValue(
+        addMinutes(cursor, durationMinutes),
+      ),
     };
   }
 
@@ -549,6 +562,7 @@ export default function ItineraryActivities({
       dateKey: selectedDate,
       activities,
       durationMinutes: DEFAULT_ACTIVITY_DURATION_MINUTES,
+      timeZone: zone,
     });
     return {
       startTime: suggested.startTime,
@@ -572,8 +586,10 @@ export default function ItineraryActivities({
   function getRecommendationScheduleMeta(place: NearbyPlace) {
     const suggested = computeRecommendationTime(place);
     const stored = recommendationTimes[place.id];
-    const start = new Date(stored?.startTime ?? suggested.startTime);
-    const end = new Date(stored?.endTime ?? suggested.endTime);
+    const start = wallClockFromLocal(
+      stored?.startTime ?? suggested.startTime,
+    );
+    const end = wallClockFromLocal(stored?.endTime ?? suggested.endTime);
     const hoursCheck = isVisitWithinOpeningHours(place, start, end, selectedDate);
 
     return {
@@ -781,8 +797,8 @@ export default function ItineraryActivities({
     sourceTitle: string,
   ) {
     let time = defaultRecommendationTime(place);
-    let start = new Date(time.startTime);
-    let end = new Date(time.endTime);
+    let start = new Date(dateTimeLocalToIso(time.startTime, zone));
+    let end = new Date(dateTimeLocalToIso(time.endTime, zone));
 
     if (
       Number.isNaN(start.getTime()) ||
@@ -794,8 +810,8 @@ export default function ItineraryActivities({
         startTime: suggested.startTime,
         endTime: suggested.endTime,
       };
-      start = new Date(time.startTime);
-      end = new Date(time.endTime);
+      start = new Date(dateTimeLocalToIso(time.startTime, zone));
+      end = new Date(dateTimeLocalToIso(time.endTime, zone));
     }
 
     let overlappingActivity = findOverlappingActivity(start, end);
@@ -805,8 +821,8 @@ export default function ItineraryActivities({
         startTime: nextSlot.startTime,
         endTime: nextSlot.endTime,
       };
-      start = new Date(time.startTime);
-      end = new Date(time.endTime);
+      start = new Date(dateTimeLocalToIso(time.startTime, zone));
+      end = new Date(dateTimeLocalToIso(time.endTime, zone));
       setRecommendationTimes((prev) => ({
         ...prev,
         [place.id]: time,
@@ -1082,8 +1098,8 @@ export default function ItineraryActivities({
         slot = findNextAvailableSlot();
       }
 
-      const start = new Date(slot.startTime);
-      const end = new Date(slot.endTime);
+      const start = new Date(dateTimeLocalToIso(slot.startTime, zone));
+      const end = new Date(dateTimeLocalToIso(slot.endTime, zone));
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
         setError("Could not find a valid time slot. Try another position on the timeline.");
         return;
@@ -1380,7 +1396,7 @@ export default function ItineraryActivities({
       others,
       durationMinutes,
     );
-    const start = new Date(slot.startTime);
+    const start = new Date(dateTimeLocalToIso(slot.startTime, zone));
     const end = addMinutes(start, durationMinutes);
 
     setMovingActivityId(activity.id);
@@ -2127,6 +2143,7 @@ export default function ItineraryActivities({
       <ActivityAddDialog
         open={showAddActivityDialog}
         saving={submitting}
+        timeZone={zone}
         dateKey={selectedDate}
         dayLabel={selectedDay?.label ?? "Selected day"}
         shortDate={
@@ -2145,6 +2162,7 @@ export default function ItineraryActivities({
       <ActivityEditDialog
         activity={editingActivity}
         open={editingActivity != null}
+        timeZone={zone}
         saving={editingActivitySaving}
         onClose={() => setEditingActivity(null)}
         onSave={handleEditActivitySave}

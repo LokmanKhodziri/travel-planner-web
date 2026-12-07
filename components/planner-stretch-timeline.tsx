@@ -100,27 +100,11 @@ function minutesSinceMidnight(date: Date) {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-function minutesInTimeZone(date: Date, timeZone?: string | null) {
-  if (!timeZone) return minutesSinceMidnight(date);
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const values: Record<string, string> = {};
-  for (const part of parts) {
-    if (part.type !== "literal") values[part.type] = part.value;
-  }
-  return Number(values.hour) * 60 + Number(values.minute);
-}
-
-function timeOnly(value: string | Date, timeZone?: string | null) {
+function timeOnly(value: string | Date) {
   const date = value instanceof Date ? value : new Date(value);
   return date.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: timeZone || undefined,
   });
 }
 
@@ -322,8 +306,8 @@ function buildStretchTimelineView(
         fullEndAt: clipped.fullEndAt,
         continuesFromPreviousDay: clipped.continuesFromPreviousDay,
         continuesToNextDay: clipped.continuesToNextDay,
-        startMinutes: minutesInTimeZone(clipped.startAt, timeZone),
-        endMinutes: minutesInTimeZone(clipped.endAt, timeZone),
+        startMinutes: minutesSinceMidnight(clipped.startAt),
+        endMinutes: minutesSinceMidnight(clipped.endAt),
       };
     },
   );
@@ -449,10 +433,10 @@ function SortableTimelineActivityRow({
     >
       <div className='pt-3 text-right'>
         <span className='text-[11px] font-semibold text-gray-600'>
-          {timeOnly(block.startAt, timeZone)}
+          {timeOnly(block.startAt)}
         </span>
         <p className='mt-0.5 text-[11px] text-gray-400'>
-          {timeOnly(block.endAt, timeZone)}
+          {timeOnly(block.endAt)}
         </p>
       </div>
 
@@ -499,8 +483,7 @@ function SortableTimelineActivityRow({
                 </div>
                 <p className='mt-1 flex items-center gap-1 text-xs text-gray-500'>
                   <Clock className='h-3.5 w-3.5 shrink-0' />
-                  {timeOnly(block.fullStartAt, timeZone)} –{" "}
-                  {timeOnly(block.fullEndAt, timeZone)}
+                  {timeOnly(block.fullStartAt)} – {timeOnly(block.fullEndAt)}
                 </p>
                 {(block.continuesFromPreviousDay ||
                   block.continuesToNextDay) && (
