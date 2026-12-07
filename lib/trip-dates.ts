@@ -56,11 +56,14 @@ export function getTotalTripDays(startDate: string, endDate: string) {
 
 /** Format a date-only value without letting the device timezone shift the day. */
 export function formatDateOnly(
-  value: string,
+  value: string | Date,
   options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" },
   locale?: string,
 ) {
-  const key = value.slice(0, 10);
+  const key = (value instanceof Date ? value.toISOString() : value).slice(
+    0,
+    10,
+  );
   const date = new Date(`${key}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString(locale, { ...options, timeZone: "UTC" });

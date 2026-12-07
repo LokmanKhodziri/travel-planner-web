@@ -64,7 +64,7 @@ const OfflineMapPanel = dynamic(() => import("./offline-map-panel"), {
   loading: () => panelLoading("Loading offline map…"),
 });
 
-import { formatDate } from "@/lib/utils";
+import { formatDateOnly } from "@/lib/trip-dates";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
 import { api } from "@/lib/api";
@@ -485,7 +485,7 @@ export default function TripDetailClient({
                     (trip.endDate.getTime() - trip.startDate.getTime()) /
                       86_400_000,
                   ) + 1}-day plan`
-                : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
+                : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(trip.endDate)}`}
             </p>
           </div>
           <TripCoverCredit
@@ -509,7 +509,7 @@ export default function TripDetailClient({
                   (trip.endDate.getTime() - trip.startDate.getTime()) /
                     86_400_000,
                 ) + 1}-day plan`
-              : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
+              : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(trip.endDate)}`}
           </p>
         </div>
       )}
@@ -789,7 +789,7 @@ export default function TripDetailClient({
                           <p className='mt-1 text-sm font-semibold text-foreground'>
                             {trip.isDraft
                               ? "Dates not set"
-                              : `${formatDate(trip.startDate)} – ${formatDate(
+                              : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(
                                   trip.endDate,
                                 )}`}
                           </p>

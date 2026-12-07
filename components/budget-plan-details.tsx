@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CalendarDays, Lightbulb, Route } from "lucide-react";
 import { expenseCategoryLabel } from "@/lib/expense-categories";
+import { formatDateOnly } from "@/lib/trip-dates";
 import type { AiBudgetPlan, ExpenseCategory } from "@/types/api";
 
 function money(amount: number, currency: string) {
@@ -17,11 +18,11 @@ function money(amount: number, currency: string) {
 }
 
 function dayLabel(value: string) {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  return formatDateOnly(
+    value,
+    { weekday: "short", day: "numeric", month: "short" },
+    "en-GB",
+  );
 }
 
 export default function BudgetPlanDetails({
