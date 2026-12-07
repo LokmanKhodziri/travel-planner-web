@@ -39,7 +39,6 @@ import {
   activityPrimaryDateKey,
   clipActivityToDay,
   getActivitiesOverlappingDate,
-  plannerDateKey,
 } from "@/lib/planner-dates";
 import { filterRecommendationRows } from "@/lib/recommendation-matching";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -145,7 +144,8 @@ function buildRecommendationCategories(categories: Iterable<string | undefined>)
 }
 
 function toDateKey(date: Date) {
-  return plannerDateKey(date);
+  // Trip dates are stored at UTC midnight; use the UTC calendar day.
+  return date.toISOString().slice(0, 10);
 }
 
 function activityDateKey(activity: ApiActivity, timeZone?: string | null) {
