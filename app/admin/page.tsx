@@ -1,4 +1,5 @@
 import { fetchApiServer, getSession } from "@/lib/auth";
+import { formatDateOnly } from "@/lib/trip-dates";
 import AdminReportActions from "@/components/admin-report-actions";
 import Link from "next/link";
 
@@ -499,8 +500,18 @@ export default async function AdminPage({
                     <div>
                       <p className="font-medium text-gray-900">{trip.title}</p>
                       <p className="text-sm text-gray-500">
-                        {trip.user.name ?? trip.user.email} · {new Date(trip.startDate).toLocaleDateString()} -{" "}
-                        {new Date(trip.endDate).toLocaleDateString()}
+                        {trip.user.name ?? trip.user.email} ·{" "}
+                        {formatDateOnly(
+                          trip.startDate,
+                          { day: "numeric", month: "short", year: "numeric" },
+                          "en-GB",
+                        )}{" "}
+                        -{" "}
+                        {formatDateOnly(
+                          trip.endDate,
+                          { day: "numeric", month: "short", year: "numeric" },
+                          "en-GB",
+                        )}
                       </p>
                     </div>
                     <Link href={`/trips/${trip.id}`} className="text-sm text-blue-600 hover:underline">
