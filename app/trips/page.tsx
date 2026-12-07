@@ -17,18 +17,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function TripsPage() {
-  const session = await getSession();
+  const [session, tripList] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiTrip[]>("/api/trips").catch(() => [] as ApiTrip[]),
+  ]);
 
   if (!session) {
     redirect("/login");
   }
 
-  let trips: ApiTrip[] = [];
-  try {
-    trips = await fetchApiServer<ApiTrip[]>("/api/trips");
-  } catch {
-    trips = [];
-  }
+  const trips: ApiTrip[] = tripList;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

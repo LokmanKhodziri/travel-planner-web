@@ -21,18 +21,16 @@ import {
 } from "@/lib/trip-dates";
 
 export default async function DashboardPage() {
-  const session = await getSession();
+  const [session, tripList] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiTrip[]>("/api/trips").catch(() => [] as ApiTrip[]),
+  ]);
 
   if (!session) {
     redirect("/login");
   }
 
-  let trips: ApiTrip[] = [];
-  try {
-    trips = await fetchApiServer<ApiTrip[]>("/api/trips");
-  } catch {
-    trips = [];
-  }
+  const trips: ApiTrip[] = tripList;
 
   const sortedTrips = [...trips].sort(
     (a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),

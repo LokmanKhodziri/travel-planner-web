@@ -10,7 +10,12 @@ export default async function TripDetailPage({
   params: Promise<{ tripId: string }>;
 }) {
   const { tripId } = await params;
-  const session = await getSession();
+  const [session, shell] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiTripShell>(`/api/trips/${tripId}/shell`).catch(
+      () => null,
+    ),
+  ]);
 
   if (!session) {
     return (
@@ -20,12 +25,7 @@ export default async function TripDetailPage({
     );
   }
 
-  let trip: ApiTripShell | null = null;
-  try {
-    trip = await fetchApiServer<ApiTripShell>(`/api/trips/${tripId}/shell`);
-  } catch {
-    trip = null;
-  }
+  const trip = shell;
 
   if (!trip) {
     return (
