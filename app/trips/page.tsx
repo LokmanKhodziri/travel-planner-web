@@ -37,15 +37,19 @@ export default async function TripsPage() {
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
   );
 
+  const tripDay = (trip: ApiTrip) =>
+    new Date(
+      `${plannerDateKey(new Date(), trip.timeZone ?? "UTC")}T12:00:00`,
+    );
   const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
   const activeTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, tripDay(trip)),
   );
   const upcomingTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+    (trip) => !trip.isDraft && isTripUpcoming(trip, tripDay(trip)),
   );
   const pastTrips = sortedTrips
-    .filter((trip) => !trip.isDraft && isTripPast(trip, today))
+    .filter((trip) => !trip.isDraft && isTripPast(trip, tripDay(trip)))
     .sort(
       (a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime(),
     );

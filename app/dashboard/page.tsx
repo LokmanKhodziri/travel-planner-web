@@ -35,16 +35,16 @@ export default async function DashboardPage() {
   const sortedTrips = [...trips].sort(
     (a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
   );
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const tripDay = (trip: ApiTrip) =>
+    new Date(
+      `${plannerDateKey(new Date(), trip.timeZone ?? "UTC")}T12:00:00`,
+    );
   const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
-  const todayTrips = sortedTrips.filter((trip) => {
-    if (trip.isDraft) return false;
-    const tripToday = plannerDateKey(new Date(), trip.timeZone ?? "UTC");
-    return isTripActiveOnDate(trip, new Date(`${tripToday}T12:00:00`));
-  });
+  const todayTrips = sortedTrips.filter(
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, tripDay(trip)),
+  );
   const upcomingTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+    (trip) => !trip.isDraft && isTripUpcoming(trip, tripDay(trip)),
   );
   const recentTrips = sortedTrips
     .filter((trip) => !todayTrips.some((todayTrip) => todayTrip.id === trip.id))
