@@ -43,9 +43,9 @@ export default function DeleteAccountCard({
   }
 
   return (
-    <Card className='border-red-200'>
+    <Card className='border-destructive/30'>
       <CardHeader>
-        <CardTitle className='flex items-center gap-2 text-red-700'>
+        <CardTitle className='flex items-center gap-2 text-destructive'>
           <AlertTriangle className='h-4 w-4' />
           Danger zone
         </CardTitle>

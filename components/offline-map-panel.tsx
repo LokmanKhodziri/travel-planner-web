@@ -202,7 +202,7 @@ export default function OfflineMapPanel({
               variant='outline'
               size='sm'
               onClick={() => void handleRemove()}
-              className='gap-1.5 border-destructive/30 text-destructive hover:bg-destructive hover:text-white'
+              className='gap-1.5 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground'
             >
               <Trash2 className='h-3.5 w-3.5' />
               Remove
