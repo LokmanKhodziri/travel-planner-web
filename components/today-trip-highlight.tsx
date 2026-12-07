@@ -9,6 +9,7 @@ import {
   activityPrimaryDateKey,
   plannerDateKey,
 } from "@/lib/planner-dates";
+import { minutesInTimeZone } from "@/lib/trip-time";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import {
   ArrowRight,
@@ -40,20 +41,6 @@ function timeLabel(value: string, timeZone: string) {
 function parsePrayerMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
-}
-
-function minutesInTimeZone(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const values: Record<string, string> = {};
-  for (const part of parts) {
-    if (part.type !== "literal") values[part.type] = part.value;
-  }
-  return Number(values.hour) * 60 + Number(values.minute);
 }
 
 function getNextPrayer(

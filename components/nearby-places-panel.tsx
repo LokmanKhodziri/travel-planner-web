@@ -12,6 +12,7 @@ import type {
   PrayerTimings,
 } from "@/types/api";
 import { activityPrimaryDateKey, plannerDateKey } from "@/lib/planner-dates";
+import { minutesInTimeZone } from "@/lib/trip-time";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
@@ -156,20 +157,6 @@ function trustRelative(value: string) {
     month: "short",
     year: "numeric",
   });
-}
-
-function minutesInTimeZone(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const values: Record<string, string> = {};
-  for (const part of parts) {
-    if (part.type !== "literal") values[part.type] = part.value;
-  }
-  return Number(values.hour) * 60 + Number(values.minute);
 }
 
 function nextPrayer(
