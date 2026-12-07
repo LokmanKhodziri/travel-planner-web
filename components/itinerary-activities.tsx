@@ -1647,7 +1647,7 @@ export default function ItineraryActivities({
                   ? "Draft plan · dates not set"
                   : `${selectedDay?.shortDate ?? selectedDate}${
                       timeZone ?? prayerTimes?.timezone
-                        ? ` · ${timeZone ?? prayerTimes?.timezone}`
+                        ? ` · Times shown in ${(timeZone ?? prayerTimes?.timezone ?? "").replace(/_/g, " ")}`
                         : ""
                     }`}
               </p>
