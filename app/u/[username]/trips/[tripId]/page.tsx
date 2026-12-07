@@ -15,18 +15,15 @@ export default async function FollowerTripPage({
   params: Promise<{ username: string; tripId: string }>;
 }) {
   const { username, tripId } = await params;
-  const session = await getSession();
+  const [session, sharedTrip] = await Promise.all([
+    getSession(),
+    fetchApiServer<SharedTrip>(
+      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
+    ).catch(() => null),
+  ]);
   if (!session) redirect("/login");
 
-  let trip: SharedTrip | null = null;
-  try {
-    trip = await fetchApiServer<SharedTrip>(
-      `/api/users/${encodeURIComponent(username)}/trips/${encodeURIComponent(tripId)}`,
-    );
-  } catch {
-    trip = null;
-  }
-
+  const trip = sharedTrip;
   if (!trip) notFound();
 
   return (

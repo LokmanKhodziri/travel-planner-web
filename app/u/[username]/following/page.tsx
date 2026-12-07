@@ -15,16 +15,12 @@ export default async function FollowingPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const viewer = await getSession();
-
-  let people: ApiPublicUser[] | null = null;
-  try {
-    people = await fetchApiServer<ApiPublicUser[]>(
+  const [viewer, people] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiPublicUser[]>(
       `/api/users/${encodeURIComponent(username)}/following`,
-    );
-  } catch {
-    people = null;
-  }
+    ).catch(() => null),
+  ]);
 
   if (!people) notFound();
 
