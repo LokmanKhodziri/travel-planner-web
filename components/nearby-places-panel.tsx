@@ -450,19 +450,26 @@ export default function NearbyPlacesPanel({
     [activities, now, timeZone],
   );
 
+  const itineraryLatitude = itineraryContext.coords?.latitude;
+  const itineraryLongitude = itineraryContext.coords?.longitude;
+
+  // Depend on coordinates by value: the context recomputes every minute, but
+  // the nearby lookup should only rerun when the location actually changes.
   const activeCoords = useMemo<Coordinates | undefined>(() => {
     if (mode === "gps") {
       return gpsCoords
         ? { latitude: gpsCoords.latitude, longitude: gpsCoords.longitude }
         : undefined;
     }
-    if (mode === "itinerary") return itineraryContext.coords;
+    if (
+      mode === "itinerary" &&
+      itineraryLatitude != null &&
+      itineraryLongitude != null
+    ) {
+      return { latitude: itineraryLatitude, longitude: itineraryLongitude };
+    }
     return undefined;
-  }, [
-    mode,
-    gpsCoords,
-    itineraryContext.coords,
-  ]);
+  }, [mode, gpsCoords, itineraryLatitude, itineraryLongitude]);
 
   const loadPlaces = useCallback(async () => {
     if (!hasLocations) return;

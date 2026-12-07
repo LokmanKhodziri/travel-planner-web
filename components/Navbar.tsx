@@ -9,13 +9,14 @@ import type { ApiUser } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Moon, X } from "lucide-react";
 
 export default function Navbar({ session }: { session: ApiUser | null }) {
   const [isClient, setIsClient] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sessionState, setSessionState] = useState<ApiUser | null>(session);
+  const lastCheckRef = useRef(0);
 
   const checkSession = useCallback(async () => {
     // Public pages have no session; skip a request that would always 401.
@@ -23,6 +24,9 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
       setSessionState(null);
       return;
     }
+    const now = Date.now();
+    if (now - lastCheckRef.current < 5_000) return;
+    lastCheckRef.current = now;
     try {
       const user = await api.getMe();
       setSessionState(user);
@@ -33,14 +37,19 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
 
   useEffect(() => {
     setIsClient(true);
-    checkSession();
+    void checkSession();
 
-    const interval = window.setInterval(checkSession, 60_000);
-    window.addEventListener("focus", checkSession);
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void checkSession();
+    };
+    const interval = window.setInterval(refreshIfVisible, 5 * 60_000);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
 
     return () => {
       window.clearInterval(interval);
-      window.removeEventListener("focus", checkSession);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
     };
   }, [checkSession]);
 
