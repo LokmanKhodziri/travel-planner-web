@@ -77,7 +77,7 @@ export default async function TripsPage() {
   }
 
   return (
-    <div className='page-shell space-y-8 py-10'>
+    <main className='page-shell space-y-8 py-10'>
       <PageHeader
         eyebrow='Your journeys'
         title='My Trips'
@@ -241,7 +241,7 @@ export default async function TripsPage() {
             )}
         </div>
       )}
-    </div>
+    </main>
   );
 }
 
