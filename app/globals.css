@@ -21,6 +21,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -138,6 +139,7 @@
   --accent: var(--saffron-soft);
   --accent-foreground: #5c4312;
   --destructive: var(--clay);
+  --destructive-foreground: #fffcf6;
   --border: var(--line);
   --input: var(--line);
   --ring: var(--saffron);
@@ -171,6 +173,7 @@ html.dark {
   --accent: var(--saffron-soft);
   --accent-foreground: #f6e2b8;
   --destructive: var(--clay);
+  --destructive-foreground: #0b1411;
   --border: var(--line);
   --input: var(--line);
   --ring: var(--saffron);

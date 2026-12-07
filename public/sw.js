@@ -47,10 +47,24 @@ self.addEventListener("activate", (event) => {
         keys
           .filter(
             (key) =>
-              key !== STATIC_CACHE && key !== PAGE_CACHE && key !== MAP_CACHE,
+              key !== STATIC_CACHE &&
+              key !== PAGE_CACHE &&
+              key !== MAP_CACHE &&
+              // Keep visited pages across app deploys so an offline reload still
+              // opens the last trip shell. Logout clears this cache explicitly.
+              key !== NAV_CACHE,
           )
           .map((key) => caches.delete(key)),
       );
+      // Remove any older private pages from the navigation cache while
+      // keeping the offline-capable trip shells.
+      const nav = await caches.open(NAV_CACHE);
+      const oldEntries = (await nav.keys()).filter(
+        (request) =>
+          !isCacheableNavigation(new URL(request.url).pathname),
+      );
+      await Promise.all(oldEntries.map((request) => nav.delete(request)));
+
       await self.clients.claim();
     })(),
   );
@@ -80,15 +94,14 @@ async function cacheFirst(request) {
   return response;
 }
 
-function isPrivatePage(pathname) {
+// Only the surfaces that are useful with no signal are kept. Profile, admin,
+// notifications, feed and the traveler directory stay network-only so private
+// HTML does not accumulate in the browser cache.
+function isCacheableNavigation(pathname) {
   return (
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/auth/") ||
-    pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/reset-password") ||
-    pathname.startsWith("/verify-email") ||
-    pathname.startsWith("/api/") ||
-    pathname.startsWith("/backend/")
+    pathname === "/" ||
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/trips")
   );
 }
 
@@ -107,7 +120,7 @@ async function networkFirstNavigation(request) {
       response &&
       response.ok &&
       response.type === "basic" &&
-      !isPrivatePage(new URL(request.url).pathname)
+      isCacheableNavigation(new URL(request.url).pathname)
     ) {
       const cache = await caches.open(NAV_CACHE);
       cache.put(request, response.clone()).catch(() => undefined);
@@ -155,6 +168,9 @@ async function networkFirstOfflinePage(request) {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "clear-navigation-cache") {
     event.waitUntil(caches.delete(NAV_CACHE));
+  }
+  if (event.data?.type === "clear-map-cache") {
+    event.waitUntil(caches.delete(MAP_CACHE));
   }
 });
 

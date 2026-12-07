@@ -1,3 +1,4 @@
+import { plannerDateKey } from "@/lib/planner-dates";
 import { getSession, fetchApiServer } from "@/lib/auth";
 import TodayTripHighlight from "@/components/today-trip-highlight";
 import TripListCard from "@/components/trip-list-card";
@@ -17,35 +18,33 @@ import { redirect } from "next/navigation";
 import {
   isTripActiveOnDate,
   isTripUpcoming,
-  localDateKey,
 } from "@/lib/trip-dates";
 
 export default async function DashboardPage() {
-  const session = await getSession();
+  const [session, tripList] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiTrip[]>("/api/trips").catch(() => [] as ApiTrip[]),
+  ]);
 
   if (!session) {
     redirect("/login");
   }
 
-  let trips: ApiTrip[] = [];
-  try {
-    trips = await fetchApiServer<ApiTrip[]>("/api/trips");
-  } catch {
-    trips = [];
-  }
+  const trips: ApiTrip[] = tripList;
 
   const sortedTrips = [...trips].sort(
     (a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
   );
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayKey = localDateKey(today);
+  const tripDay = (trip: ApiTrip) =>
+    new Date(
+      `${plannerDateKey(new Date(), trip.timeZone ?? "UTC")}T12:00:00`,
+    );
   const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
   const todayTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, tripDay(trip)),
   );
   const upcomingTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+    (trip) => !trip.isDraft && isTripUpcoming(trip, tripDay(trip)),
   );
   const recentTrips = sortedTrips
     .filter((trip) => !todayTrips.some((todayTrip) => todayTrip.id === trip.id))
@@ -56,21 +55,23 @@ export default async function DashboardPage() {
     | null = null;
   let todayPrayerTimes: PrayerTimings | null = null;
 
-  if (todayTrips[0]) {
-    try {
-      todayTripDetail = await fetchApiServer<
-        ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
-      >(`/api/trips/${todayTrips[0].id}`);
+  const selectedTodayKey = todayTrips[0]
+    ? plannerDateKey(new Date(), todayTrips[0].timeZone ?? "UTC")
+    : null;
 
-      if (todayTripDetail.locations.length > 0) {
-        todayPrayerTimes = await fetchApiServer<PrayerTimings>(
-          `/api/trips/${todayTrips[0].id}/prayer-times?date=${encodeURIComponent(todayKey)}`,
-        );
-      }
-    } catch {
-      todayTripDetail = null;
-      todayPrayerTimes = null;
-    }
+  if (todayTrips[0] && selectedTodayKey) {
+    const tripId = todayTrips[0].id;
+    const [detail, prayers] = await Promise.all([
+      fetchApiServer<
+        ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
+      >(`/api/trips/${tripId}`).catch(() => null),
+      fetchApiServer<PrayerTimings>(
+        `/api/trips/${tripId}/prayer-times?date=${encodeURIComponent(selectedTodayKey)}`,
+      ).catch(() => null),
+    ]);
+    todayTripDetail = detail;
+    todayPrayerTimes =
+      detail && detail.locations.length > 0 ? prayers : null;
   }
 
   const stats = [
@@ -80,7 +81,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className='page-shell space-y-10 py-10'>
+    <main className='page-shell space-y-10 py-10'>
       <PageHeader
         eyebrow='Your journeys'
         title='Dashboard'
@@ -99,7 +100,7 @@ export default async function DashboardPage() {
         <TodayTripHighlight
           trip={todayTripDetail}
           prayerTimes={todayPrayerTimes}
-          todayKey={todayKey}
+          todayKey={selectedTodayKey ?? ""}
         />
       )}
 
@@ -268,7 +269,7 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
-    </div>
+    </main>
   );
 }
 

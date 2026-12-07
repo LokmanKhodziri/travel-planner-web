@@ -1,6 +1,8 @@
 "use client";
 
 import { trackEvent } from "@/lib/analytics";
+import { clearOfflinePacks } from "@/lib/offline-pack";
+import { clearOfflineQueue } from "@/lib/offline-mutations";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -74,6 +76,26 @@ export function clearOfflinePages() {
     .catch(() => undefined);
 }
 
+/**
+ * Remove every private trace this browser kept for offline use: cached pages,
+ * saved trip packs, pending writes and downloaded map tiles. Called on logout
+ * and account deletion so another person on the device cannot reopen them.
+ */
+export function clearPrivateOfflineData() {
+  clearOfflinePages();
+  clearOfflinePacks();
+  clearOfflineQueue();
+
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+  const message = { type: "clear-map-cache" };
+  navigator.serviceWorker.controller?.postMessage(message);
+  navigator.serviceWorker.ready
+    .then((registration) => registration.active?.postMessage(message))
+    .catch(() => undefined);
+}
+
 export async function logout() {
   await Promise.allSettled([
     fetch(`${API_URL}/auth/logout`, {
@@ -84,7 +106,7 @@ export async function logout() {
     }),
     fetch("/api/auth/logout", { method: "POST" }),
   ]);
-  clearOfflinePages();
+  clearPrivateOfflineData();
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/";
 }

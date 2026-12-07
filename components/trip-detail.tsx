@@ -3,6 +3,7 @@
 import type { ApiTrip, ApiLocation, ApiActivity } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Calendar,
@@ -18,13 +19,8 @@ import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Map from "./map";
 import SortableItinerary from "./sortable-itinerary";
 import PrayerTimesPanel from "./prayer-times-panel";
-import NearbyPlacesPanel from "./nearby-places-panel";
-import ItineraryActivities from "./itinerary-activities";
-import TripExpensesPanel from "./trip-expenses-panel";
-import TripPhotosPanel from "./trip-photos-panel";
 import DeleteTripButton from "./delete-trip-button";
 import ShareTripButton from "./share-trip-button";
 import TripComments from "./trip-comments";
@@ -35,8 +31,40 @@ import TripMembersButton from "./trip-members-button";
 import TripCoverCredit from "./trip-cover-credit";
 import SetTripDatesDialog from "./set-trip-dates-dialog";
 import DateOptionsCard from "./date-options-card";
-import OfflineMapPanel from "./offline-map-panel";
-import { formatDate } from "@/lib/utils";
+
+const panelLoading = (label: string) => (
+  <div className='flex min-h-40 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground'>
+    {label}
+  </div>
+);
+
+// Tabs keep these components out of the first paint until the tab is opened.
+const TripMap = dynamic(() => import("./map"), {
+  ssr: false,
+  loading: () => panelLoading("Loading map…"),
+});
+const NearbyPlacesPanel = dynamic(() => import("./nearby-places-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading nearby places…"),
+});
+const ItineraryActivities = dynamic(() => import("./itinerary-activities"), {
+  ssr: false,
+  loading: () => panelLoading("Loading planner…"),
+});
+const TripExpensesPanel = dynamic(() => import("./trip-expenses-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading expenses…"),
+});
+const TripPhotosPanel = dynamic(() => import("./trip-photos-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading photos…"),
+});
+const OfflineMapPanel = dynamic(() => import("./offline-map-panel"), {
+  ssr: false,
+  loading: () => panelLoading("Loading offline map…"),
+});
+
+import { formatDateOnly } from "@/lib/trip-dates";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import { CURRENCY_OPTIONS, currencyLabel } from "@/lib/expense-categories";
 import { api } from "@/lib/api";
@@ -438,6 +466,7 @@ export default function TripDetailClient({
             alt={trip.title}
             className='object-cover'
             fill
+            sizes='100vw'
             priority
             unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
           />
@@ -456,7 +485,7 @@ export default function TripDetailClient({
                     (trip.endDate.getTime() - trip.startDate.getTime()) /
                       86_400_000,
                   ) + 1}-day plan`
-                : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
+                : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(trip.endDate)}`}
             </p>
           </div>
           <TripCoverCredit
@@ -480,7 +509,7 @@ export default function TripDetailClient({
                   (trip.endDate.getTime() - trip.startDate.getTime()) /
                     86_400_000,
                 ) + 1}-day plan`
-              : `${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}`}
+              : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(trip.endDate)}`}
           </p>
         </div>
       )}
@@ -760,7 +789,7 @@ export default function TripDetailClient({
                           <p className='mt-1 text-sm font-semibold text-foreground'>
                             {trip.isDraft
                               ? "Dates not set"
-                              : `${formatDate(trip.startDate)} – ${formatDate(
+                              : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(
                                   trip.endDate,
                                 )}`}
                           </p>
@@ -1032,6 +1061,7 @@ export default function TripDetailClient({
             <NearbyPlacesPanel
               tripId={trip.id}
               hasLocations={hasLocations}
+              timeZone={trip.timeZone}
               activities={tripActivities.map((activity) => ({
                 id: activity.id,
                 title: activity.title,
@@ -1059,7 +1089,7 @@ export default function TripDetailClient({
                 locations={tripLocations}
               />
               <div className='h-[26rem] overflow-hidden rounded-2xl border border-border sm:h-[32rem] lg:h-[36rem]'>
-                <Map
+                <TripMap
                   itineraries={tripLocations.map((loc, idx) => ({
                     ...loc,
                     order: idx,

@@ -19,13 +19,18 @@ export default function NotificationBell() {
 
   useEffect(() => {
     void refresh();
-    const interval = window.setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const interval = window.setInterval(refreshIfVisible, 3 * 60_000);
+    window.addEventListener("focus", refreshIfVisible);
     window.addEventListener("notifications-read", refresh);
+    document.addEventListener("visibilitychange", refreshIfVisible);
     return () => {
       window.clearInterval(interval);
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", refreshIfVisible);
       window.removeEventListener("notifications-read", refresh);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
     };
   }, [refresh]);
 

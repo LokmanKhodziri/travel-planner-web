@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiLocation, PlaceSuggestion } from "@/types/api";
 import { Button } from "./ui/button";
+import { dateTimeLocalToIso, isoToDateTimeLocal } from "@/lib/trip-time";
 import { X } from "lucide-react";
 
 const MIN_DURATION_MINUTES = 30;
@@ -22,6 +23,7 @@ interface ActivityAddDialogProps {
   dateKey: string;
   dayLabel: string;
   shortDate: string;
+  timeZone?: string | null;
   locations: Pick<ApiLocation, "id" | "locationTitle" | "latitude" | "longitude">[];
   defaultStartTime: string;
   defaultEndTime: string;
@@ -39,26 +41,17 @@ interface ActivityAddDialogProps {
 }
 
 function toTimeInputValue(dateTimeLocal: string) {
-  const date = new Date(dateTimeLocal);
-  if (Number.isNaN(date.getTime())) return "09:00";
-  const hour = String(date.getHours()).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-  return `${hour}:${minute}`;
+  const match = /[T ](\d{2}:\d{2})/.exec(dateTimeLocal);
+  if (match) return match[1];
+  return "09:00";
 }
 
-function buildDateTime(dateKey: string, timeValue: string) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const [hours, minutes] = timeValue.split(":").map(Number);
-  return new Date(year, month - 1, day, hours, minutes);
-}
-
-function toDateTimeLocalValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hour = String(date.getHours()).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hour}:${minute}`;
+function buildDateTime(
+  dateKey: string,
+  timeValue: string,
+  timeZone: string,
+) {
+  return new Date(dateTimeLocalToIso(`${dateKey}T${timeValue}`, timeZone));
 }
 
 function addMinutes(date: Date, minutes: number) {
@@ -91,6 +84,7 @@ export default function ActivityAddDialog({
   dateKey,
   dayLabel,
   shortDate,
+  timeZone = "UTC",
   locations,
   defaultStartTime,
   defaultEndTime,
@@ -98,6 +92,7 @@ export default function ActivityAddDialog({
   onSave,
   onSearchPlaces,
 }: ActivityAddDialogProps) {
+  const zone = timeZone ?? "UTC";
   const [startTimeValue, setStartTimeValue] = useState("09:00");
   const [durationMinutes, setDurationMinutes] = useState(DEFAULT_DURATION_MINUTES);
   const [showCustomEnd, setShowCustomEnd] = useState(false);
@@ -155,9 +150,9 @@ export default function ActivityAddDialog({
   }, [activityAddress, activityLocationId, onSearchPlaces]);
 
   const endPreview = useMemo(() => {
-    const start = buildDateTime(dateKey, startTimeValue);
+    const start = buildDateTime(dateKey, startTimeValue, zone);
     if (showCustomEnd) {
-      const end = buildDateTime(dateKey, customEndTime);
+      const end = buildDateTime(dateKey, customEndTime, zone);
       return end > start ? end : addMinutes(start, MIN_DURATION_MINUTES);
     }
     return addMinutes(start, durationMinutes);
@@ -167,10 +162,11 @@ export default function ActivityAddDialog({
     durationMinutes,
     showCustomEnd,
     customEndTime,
+    zone,
   ]);
 
   const timeValidation = useMemo(() => {
-    const start = buildDateTime(dateKey, startTimeValue);
+    const start = buildDateTime(dateKey, startTimeValue, zone);
     if (Number.isNaN(start.getTime())) {
       return { valid: false, message: "Choose a valid start time." };
     }
@@ -178,7 +174,7 @@ export default function ActivityAddDialog({
       return { valid: false, message: "End time must be after start time." };
     }
     return { valid: true, message: null as string | null };
-  }, [dateKey, startTimeValue, endPreview]);
+  }, [dateKey, startTimeValue, endPreview, zone]);
 
   if (!open) return null;
 
@@ -208,7 +204,7 @@ export default function ActivityAddDialog({
     const title = String(form.get("title") ?? "").trim();
     if (!title) return;
 
-    const start = buildDateTime(dateKey, startTimeValue);
+    const start = buildDateTime(dateKey, startTimeValue, zone);
     onSave({
       title,
       description: String(form.get("description") ?? "").trim() || undefined,
@@ -369,12 +365,15 @@ export default function ActivityAddDialog({
 
           {timeValidation.valid ? (
             <p className='text-xs text-gray-500'>
-              {toDateTimeLocalValue(buildDateTime(dateKey, startTimeValue)).slice(11)} –{" "}
-              {toDateTimeLocalValue(endPreview).slice(11)} (
+              {startTimeValue} –{" "}
+              {isoToDateTimeLocal(endPreview.toISOString(), zone).slice(
+                11,
+              )}{" "}
+              (
               {formatDuration(
                 Math.round(
                   (endPreview.getTime() -
-                    buildDateTime(dateKey, startTimeValue).getTime()) /
+                    buildDateTime(dateKey, startTimeValue, zone).getTime()) /
                     60000,
                 ),
               )}

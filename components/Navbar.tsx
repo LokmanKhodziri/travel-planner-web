@@ -9,13 +9,14 @@ import type { ApiUser } from "@/types/api";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Moon, X } from "lucide-react";
 
 export default function Navbar({ session }: { session: ApiUser | null }) {
   const [isClient, setIsClient] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sessionState, setSessionState] = useState<ApiUser | null>(session);
+  const lastCheckRef = useRef(0);
 
   const checkSession = useCallback(async () => {
     // Public pages have no session; skip a request that would always 401.
@@ -23,6 +24,9 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
       setSessionState(null);
       return;
     }
+    const now = Date.now();
+    if (now - lastCheckRef.current < 5_000) return;
+    lastCheckRef.current = now;
     try {
       const user = await api.getMe();
       setSessionState(user);
@@ -33,14 +37,19 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
 
   useEffect(() => {
     setIsClient(true);
-    checkSession();
+    void checkSession();
 
-    const interval = window.setInterval(checkSession, 60_000);
-    window.addEventListener("focus", checkSession);
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void checkSession();
+    };
+    const interval = window.setInterval(refreshIfVisible, 5 * 60_000);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
 
     return () => {
       window.clearInterval(interval);
-      window.removeEventListener("focus", checkSession);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
     };
   }, [checkSession]);
 
@@ -72,8 +81,8 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
   return (
     <nav className='sticky top-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-xl'>
       <div className='page-shell'>
-        <div className='flex items-center justify-between gap-4 py-3'>
-          <Link href={brandHref} className='flex items-center gap-3'>
+        <div className='flex items-center justify-between gap-2 py-3 sm:gap-4'>
+          <Link href={brandHref} className='flex min-w-0 items-center gap-2 sm:gap-3'>
             <span className='relative flex h-11 w-11 items-center justify-center'>
               <span className='absolute inset-0 rounded-full bg-primary/10 ring-1 ring-primary/15' />
               <Image
@@ -85,8 +94,8 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
                 className='relative h-9 w-9 object-contain'
               />
             </span>
-            <span className='leading-tight'>
-              <span className='block font-display text-xl font-semibold tracking-tight text-foreground md:text-2xl'>
+            <span className='min-w-0 leading-tight'>
+              <span className='block truncate font-display text-base font-semibold tracking-tight text-foreground sm:text-xl md:text-2xl'>
                 Musafir<span className='text-saffron'>·</span>Go
               </span>
               <span className='hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground sm:block'>
@@ -95,7 +104,7 @@ export default function Navbar({ session }: { session: ApiUser | null }) {
             </span>
           </Link>
 
-          <div className='flex items-center gap-2 md:gap-3'>
+          <div className='flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-3'>
             {isClient && sessionState && <NotificationBell />}
             <ThemeToggle />
             <button

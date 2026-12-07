@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   CalendarDays,
   Check,
@@ -12,12 +13,13 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { expenseCategoryLabel } from "@/lib/expense-categories";
 import BudgetPlanDetails from "./budget-plan-details";
 import type {
   AiBudgetPlan,
+  AiItineraryValidation,
   AiStatus,
   AiTripDraft,
   ExpenseCategory,
@@ -59,6 +61,9 @@ export default function AiTripPlanner() {
   const [travelers, setTravelers] = useState("");
   const [notes, setNotes] = useState("");
   const [draft, setDraft] = useState<AiTripDraft | null>(null);
+  const [validation, setValidation] = useState<AiItineraryValidation | null>(
+    null,
+  );
   const [budgetPlan, setBudgetPlan] = useState<AiBudgetPlan | null>(null);
   const [budgetTotal, setBudgetTotal] = useState("");
   const [budgetPeriod, setBudgetPeriod] = useState<"trip" | "day">("trip");
@@ -161,9 +166,24 @@ export default function AiTripPlanner() {
     return answers;
   }
 
+  function tripBrief() {
+    const brief = prompt.trim();
+    if (brief.length >= 10) return brief;
+    return context.trim()
+      ? "Plan the itinerary pasted below. Keep its structure and fill in prayer, halal and travel gaps."
+      : brief;
+  }
+
   async function generate(variantOverride = variant) {
-    if (prompt.trim().length < 10) {
-      setError("Describe the trip in a little more detail.");
+    const brief = tripBrief();
+    if (brief.length < 10) {
+      setError("Add a short trip brief, or paste a plan below.");
+      return;
+    }
+    if (!destination.trim()) {
+      setError(
+        "Add a destination so we can verify places, prayer times and travel.",
+      );
       return;
     }
     if (Boolean(startDate) !== Boolean(endDate)) {
@@ -173,10 +193,11 @@ export default function AiTripPlanner() {
     setGenerating(true);
     setError(null);
     setDraft(null);
+    setValidation(null);
     setBudgetPlan(null);
     try {
       const result = await api.generateAiTripDraft({
-        prompt: prompt.trim(),
+        prompt: brief,
         context: context.trim() || undefined,
         destination: destination.trim() || undefined,
         variant: variantOverride,
@@ -186,6 +207,7 @@ export default function AiTripPlanner() {
         travelers: travelers ? Number(travelers) : undefined,
       });
       setDraft(result.draft);
+      setValidation(result.validation);
       setStep("draft");
       trackEvent("ai_trip_drafted");
     } catch (e) {
@@ -231,18 +253,26 @@ export default function AiTripPlanner() {
 
   async function apply() {
     if (!draft) return;
+    if (validation && validation.errors.length > 0) {
+      setError("Fix the highlighted itinerary issues before creating the trip.");
+      return;
+    }
     setApplying(true);
     setError(null);
     try {
       const trip = await api.applyAiTripDraft(
         draft,
-        prompt.trim(),
+        tripBrief(),
         context.trim() || undefined,
         briefAnswers(),
       );
       setOpen(false);
       router.push(`/trips/${trip.id}`);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 422) {
+        const body = e.body as { validation?: AiItineraryValidation };
+        if (body?.validation) setValidation(body.validation);
+      }
       setError(e instanceof Error ? e.message : "Could not create the trip");
     } finally {
       setApplying(false);
@@ -335,13 +365,14 @@ export default function AiTripPlanner() {
                   <div className='grid gap-3 sm:grid-cols-2'>
                     <label className='block space-y-1 text-sm'>
                       <span className='font-medium text-foreground'>
-                        Destination{" "}
-                        <span className='text-muted-foreground'>(optional)</span>
+                        Destination
                       </span>
                       <input
                         type='text'
                         value={destination}
                         onChange={(event) => setDestination(event.target.value)}
+                        required
+                        aria-required='true'
                         className='field'
                         placeholder='e.g. Istanbul, Turkey'
                       />
@@ -394,6 +425,10 @@ export default function AiTripPlanner() {
                         className='field min-h-28 resize-y'
                         placeholder='Paste an itinerary from ChatGPT, Gemini or anywhere else. We will keep its structure and add prayer stops and halal food where they are missing.'
                       />
+                      <span className='text-xs text-muted-foreground'>
+                        A pasted plan is enough — you do not need to fill the
+                        brief above.
+                      </span>
                     </label>
                   )}
                 </div>
@@ -609,6 +644,66 @@ export default function AiTripPlanner() {
                     </div>
                   )}
 
+                  {validation &&
+                    (validation.errors.length > 0 ||
+                      validation.warnings.length > 0) && (
+                      <div
+                        role='status'
+                        className={`rounded-xl border p-3 text-sm ${
+                          validation.errors.length > 0
+                            ? "border-red-200 bg-red-50 text-red-900"
+                            : "border-amber-200 bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        <p className='flex flex-wrap items-center gap-2 font-semibold'>
+                          <AlertTriangle className='h-4 w-4 shrink-0' />
+                          {validation.errors.length > 0
+                            ? `${validation.errors.length} issue${
+                                validation.errors.length === 1 ? "" : "s"
+                              } to fix`
+                            : `${validation.warnings.length} check${
+                                validation.warnings.length === 1 ? "" : "s"
+                              } to review`}
+                          <span className='ml-auto text-xs font-normal opacity-80'>
+                            {validation.stats.verified}/
+                            {validation.stats.activities} places verified
+                          </span>
+                        </p>
+                        <ul className='mt-2 space-y-1'>
+                          {[
+                            ...validation.errors,
+                            ...validation.warnings,
+                          ]
+                            .slice(0, 6)
+                            .map((issue, index) => (
+                              <li
+                                key={`${issue.code}-${index}`}
+                                className='text-xs leading-5'
+                              >
+                                <span className='font-semibold'>
+                                  {issue.code
+                                    .replaceAll("_", " ")
+                                    .toLowerCase()}
+                                  :
+                                </span>{" "}
+                                {issue.message}
+                              </li>
+                            ))}
+                        </ul>
+                        {validation.errors.length +
+                          validation.warnings.length >
+                          6 && (
+                          <p className='mt-1 text-xs opacity-80'>
+                            +
+                            {validation.errors.length +
+                              validation.warnings.length -
+                              6}{" "}
+                            more
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                   {draft.dateSuggestions.length > 0 && (
                     <div className='rounded-xl border border-border bg-background/60 p-3'>
                       <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
@@ -763,6 +858,7 @@ export default function AiTripPlanner() {
                               weekday: "short",
                               day: "numeric",
                               month: "short",
+                              timeZone: "UTC",
                             },
                           )}
                         </h4>
@@ -822,7 +918,10 @@ export default function AiTripPlanner() {
                   <button
                     type='button'
                     onClick={() => void apply()}
-                    disabled={applying}
+                    disabled={
+                      applying ||
+                      (validation != null && validation.errors.length > 0)
+                    }
                     className='inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60'
                   >
                     {applying ? (
@@ -830,7 +929,11 @@ export default function AiTripPlanner() {
                     ) : (
                       <Check className='h-4 w-4' />
                     )}
-                    {applying ? "Creating…" : "Create this trip"}
+                    {applying
+                      ? "Creating…"
+                      : validation && validation.errors.length > 0
+                        ? "Fix issues to continue"
+                        : "Create this trip"}
                   </button>
                 </div>
               </>

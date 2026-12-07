@@ -11,7 +11,8 @@ import type {
   PlaceTrustVerdict,
   PrayerTimings,
 } from "@/types/api";
-import { localDateKey } from "@/lib/trip-dates";
+import { activityPrimaryDateKey, plannerDateKey } from "@/lib/planner-dates";
+import { minutesInTimeZone } from "@/lib/trip-time";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
@@ -46,6 +47,7 @@ const PRAYER_ORDER = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const;
 interface NearbyPlacesPanelProps {
   tripId: string;
   hasLocations: boolean;
+  timeZone?: string | null;
   activities?: Pick<
     ApiActivity,
     "id" | "title" | "startTime" | "endTime" | "latitude" | "longitude"
@@ -59,22 +61,24 @@ interface ItineraryContext {
   detail?: string;
 }
 
-function formatTime(value: string) {
+function formatTime(value: string, timeZone: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
 }
 
 function resolveItineraryContext(
   activities: NearbyPlacesPanelProps["activities"],
   now: Date,
+  timeZone: string,
 ): ItineraryContext {
-  const todayKey = localDateKey(now);
+  const todayKey = plannerDateKey(now, timeZone);
   const today = (activities ?? [])
     .filter(
       (activity) =>
-        localDateKey(new Date(activity.startTime)) === todayKey &&
+        activityPrimaryDateKey(activity, timeZone) === todayKey &&
         activity.latitude != null &&
         activity.longitude != null,
     )
@@ -101,8 +105,8 @@ function resolveItineraryContext(
     latitude: activity.latitude!,
     longitude: activity.longitude!,
   };
-  const start = formatTime(activity.startTime);
-  const end = formatTime(activity.endTime);
+  const start = formatTime(activity.startTime, timeZone);
+  const end = formatTime(activity.endTime, timeZone);
 
   if (current) {
     return {
@@ -155,7 +159,12 @@ function trustRelative(value: string) {
   });
 }
 
-function nextPrayer(timings: PrayerTimings["timings"], now: Date) {  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+function nextPrayer(
+  timings: PrayerTimings["timings"],
+  now: Date,
+  timeZone: string,
+) {
+  const nowMinutes = minutesInTimeZone(now, timeZone);
   for (const name of PRAYER_ORDER) {
     const [hours, minutes] = timings[name].split(":").map(Number);
     const prayerMinutes = hours * 60 + minutes;
@@ -313,8 +322,10 @@ function PlaceList({
 export default function NearbyPlacesPanel({
   tripId,
   hasLocations,
+  timeZone: timeZoneProp,
   activities = [],
 }: NearbyPlacesPanelProps) {
+  const timeZone = timeZoneProp ?? "UTC";
   const [mode, setMode] = useState<NearbyMode>("itinerary");
   const [radius, setRadius] = useState(5000);
   const [routeBuffer, setRouteBuffer] = useState(500);
@@ -338,7 +349,7 @@ export default function NearbyPlacesPanel({
   const [trust, setTrust] = useState<Record<string, PlaceTrustSummary>>({});
   const [trustSavingKey, setTrustSavingKey] = useState<string | null>(null);
   const [trustError, setTrustError] = useState<string | null>(null);
-  const todayKey = localDateKey(now);
+  const todayKey = plannerDateKey(now, timeZone);
 
   const trustKeyString = useMemo(() => {
     const keys = [
@@ -435,23 +446,30 @@ export default function NearbyPlacesPanel({
   }, [tripId, hasLocations, todayKey]);
 
   const itineraryContext = useMemo(
-    () => resolveItineraryContext(activities, now),
-    [activities, now],
+    () => resolveItineraryContext(activities, now, timeZone),
+    [activities, now, timeZone],
   );
 
+  const itineraryLatitude = itineraryContext.coords?.latitude;
+  const itineraryLongitude = itineraryContext.coords?.longitude;
+
+  // Depend on coordinates by value: the context recomputes every minute, but
+  // the nearby lookup should only rerun when the location actually changes.
   const activeCoords = useMemo<Coordinates | undefined>(() => {
     if (mode === "gps") {
       return gpsCoords
         ? { latitude: gpsCoords.latitude, longitude: gpsCoords.longitude }
         : undefined;
     }
-    if (mode === "itinerary") return itineraryContext.coords;
+    if (
+      mode === "itinerary" &&
+      itineraryLatitude != null &&
+      itineraryLongitude != null
+    ) {
+      return { latitude: itineraryLatitude, longitude: itineraryLongitude };
+    }
     return undefined;
-  }, [
-    mode,
-    gpsCoords,
-    itineraryContext.coords,
-  ]);
+  }, [mode, gpsCoords, itineraryLatitude, itineraryLongitude]);
 
   const loadPlaces = useCallback(async () => {
     if (!hasLocations) return;
@@ -542,9 +560,9 @@ export default function NearbyPlacesPanel({
   }, [loadPlaces]);
 
   const prayer = prayerTimings
-    ? nextPrayer(prayerTimings.timings, now)
+    ? nextPrayer(prayerTimings.timings, now, timeZone)
     : null;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowMinutes = minutesInTimeZone(now, timeZone);
   const isLunch = nowMinutes >= 11 * 60 + 30 && nowMinutes <= 14 * 60 + 30;
   const isDinner = nowMinutes >= 18 * 60 && nowMinutes <= 21 * 60;
 

@@ -55,7 +55,7 @@ export default function DeleteTripButton({
           onClick={handleDelete}
           disabled={deleting}
           aria-label={`Delete ${tripTitle}`}
-          className='h-9 w-9 border border-white/25 bg-ink/45 text-white shadow-sm backdrop-blur-md hover:bg-clay hover:text-white'
+          className='h-9 w-9 border border-white/25 bg-ink/45 text-white shadow-sm backdrop-blur-md hover:bg-clay hover:text-destructive-foreground'
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -71,7 +71,7 @@ export default function DeleteTripButton({
         variant="outline"
         onClick={handleDelete}
         disabled={deleting}
-        className='border-destructive/30 text-destructive hover:bg-destructive hover:text-white'
+        className='border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground'
       >
         <Trash2 className="h-5 w-5" />
         {deleting ? "Deleting…" : "Delete Trip"}

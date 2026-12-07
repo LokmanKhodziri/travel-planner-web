@@ -53,6 +53,15 @@ export default function VerifyEmailBanner({ email }: { email: string }) {
         setDismissed(true);
         return;
       }
+      if (result.sent === false) {
+        setDeliveryConfigured(result.deliveryConfigured !== false);
+        setError(
+          result.deliveryConfigured === false
+            ? "Email delivery is not configured on this server. Contact support@musafirgo.app."
+            : "We could not send the email. Try again, or contact support@musafirgo.app.",
+        );
+        return;
+      }
       setSent(true);
       setDeliveryConfigured(result.deliveryConfigured !== false);
       if (result.devVerificationUrl) setDevUrl(result.devVerificationUrl);

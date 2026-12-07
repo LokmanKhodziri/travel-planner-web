@@ -12,6 +12,7 @@ import {
 import { saveExpenses } from "@/lib/offline-pack";
 import { compressImage } from "@/lib/image-compress";
 import { computeSettlement } from "@/lib/expense-settlement";
+import { formatDateOnly } from "@/lib/trip-dates";
 import type {
   AiBillScanResult,
   ApiExpense,
@@ -74,12 +75,16 @@ const CATEGORY_ICONS: Record<ExpenseCategory, typeof Bus> = {
 };
 
 function formatExpenseDate(value: string) {
-  return new Date(value).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return formatDateOnly(
+    value,
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    },
+    "en-GB",
+  );
 }
 
 export default function TripExpensesPanel({

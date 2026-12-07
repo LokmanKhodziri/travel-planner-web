@@ -3,6 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ApiActivity } from "@/types/api";
 import { Button } from "./ui/button";
+import {
+  dateTimeLocalToIso,
+  isoToDateTimeLocal,
+  wallClockFromLocal,
+  wallClockToLocal,
+  addMinutes,
+} from "@/lib/trip-time";
 import { X } from "lucide-react";
 
 const MIN_DURATION_MINUTES = 30;
@@ -12,6 +19,7 @@ interface ActivityEditDialogProps {
   activity: ApiActivity | null;
   open: boolean;
   saving: boolean;
+  timeZone?: string | null;
   onClose: () => void;
   onSave: (values: {
     title: string;
@@ -20,19 +28,6 @@ interface ActivityEditDialogProps {
     endTime: string;
     address: string;
   }) => void;
-}
-
-function toDateTimeLocalValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hour = String(date.getHours()).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hour}:${minute}`;
-}
-
-function addMinutes(date: Date, minutes: number) {
-  return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
 function activityDurationMinutes(activity: ApiActivity) {
@@ -56,9 +51,11 @@ export default function ActivityEditDialog({
   activity,
   open,
   saving,
+  timeZone = "UTC",
   onClose,
   onSave,
 }: ActivityEditDialogProps) {
+  const zone = timeZone ?? "UTC";
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(DEFAULT_DURATION_MINUTES);
@@ -66,18 +63,16 @@ export default function ActivityEditDialog({
   useEffect(() => {
     if (!open || !activity) return;
 
-    const start = new Date(activity.startTime);
-    const end = new Date(activity.endTime);
     const duration = activityDurationMinutes(activity);
 
-    setStartTime(toDateTimeLocalValue(start));
-    setEndTime(toDateTimeLocalValue(end));
+    setStartTime(isoToDateTimeLocal(activity.startTime, zone));
+    setEndTime(isoToDateTimeLocal(activity.endTime, zone));
     setDurationMinutes(duration);
-  }, [activity, open]);
+  }, [activity, open, zone]);
 
   const timeValidation = useMemo(() => {
-    const start = new Date(startTime);
-    const end = new Date(endTime);
+    const start = wallClockFromLocal(startTime);
+    const end = wallClockFromLocal(endTime);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       return { valid: false, message: "Choose valid start and end times." };
     }
@@ -94,17 +89,21 @@ export default function ActivityEditDialog({
 
   function handleStartChange(value: string) {
     setStartTime(value);
-    const start = new Date(value);
+    const start = wallClockFromLocal(value);
     if (Number.isNaN(start.getTime())) return;
 
-    setEndTime(toDateTimeLocalValue(addMinutes(start, durationMinutes)));
+    setEndTime(wallClockToLocal(addMinutes(start, durationMinutes)));
   }
 
   function handleEndChange(value: string) {
     setEndTime(value);
-    const start = new Date(startTime);
-    const end = new Date(value);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    const start = wallClockFromLocal(startTime);
+    const end = wallClockFromLocal(value);
+    if (
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime()) ||
+      end <= start
+    ) {
       return;
     }
 
@@ -124,8 +123,8 @@ export default function ActivityEditDialog({
     onSave({
       title: String(form.get("title") ?? "").trim(),
       description: String(form.get("description") ?? "").trim(),
-      startTime,
-      endTime,
+      startTime: dateTimeLocalToIso(startTime, zone),
+      endTime: dateTimeLocalToIso(endTime, zone),
       address: String(form.get("address") ?? "").trim(),
     });
   }

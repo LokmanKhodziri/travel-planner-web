@@ -13,6 +13,7 @@ import CopyProfileLink from "@/components/copy-profile-link";
 import FollowButton from "@/components/follow-button";
 import ProfileSafetyActions from "@/components/profile-safety-actions";
 import { fetchApiServer, getSession } from "@/lib/auth";
+import { formatDateOnly } from "@/lib/trip-dates";
 import { formatDate } from "@/lib/utils";
 import type { ApiFollowerTripsResponse, ApiUserProfile } from "@/types/api";
 
@@ -363,8 +364,8 @@ export default async function PublicProfilePage({
                     <p className='mt-1 text-xs text-muted-foreground'>
                       {trip.isDraft
                         ? "Draft plan · dates not set"
-                        : `${formatDate(new Date(trip.startDate))} – ${formatDate(
-                            new Date(trip.endDate),
+                        : `${formatDateOnly(trip.startDate)} – ${formatDateOnly(
+                            trip.endDate,
                           )}`}
                     </p>
                     <p className='mt-2 text-xs text-muted-foreground'>

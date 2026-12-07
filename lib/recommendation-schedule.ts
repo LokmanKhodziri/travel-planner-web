@@ -1,5 +1,11 @@
 import type { ApiActivity, NearbyPlace, PlaceOpeningHours } from "@/types/api";
-import { dayStart } from "@/lib/planner-dates";
+import {
+  addDays,
+  addMinutes,
+  wallClockDate,
+  wallClockDayStart,
+  wallClockToLocal,
+} from "@/lib/trip-time";
 
 export interface RecommendationTimeSlot {
   startTime: string;
@@ -18,27 +24,8 @@ function parseGoogleTime(value: string) {
 function applyTime(base: Date, time: string) {
   const { hours, minutes } = parseGoogleTime(time);
   const next = new Date(base);
-  next.setHours(hours, minutes, 0, 0);
+  next.setUTCHours(hours, minutes, 0, 0);
   return next;
-}
-
-function addDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
-function toDateTimeLocalValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hour = String(date.getHours()).padStart(2, "0");
-  const minute = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hour}:${minute}`;
-}
-
-function addMinutes(date: Date, minutes: number) {
-  return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
 function timeRangesOverlap(
@@ -56,8 +43,8 @@ function getOpenWindowsForDate(
 ): Array<{ start: Date; end: Date }> {
   if (!openingHours?.periods?.length) return [];
 
-  const base = dayStart(dateKey);
-  const targetDay = base.getDay();
+  const base = wallClockDayStart(dateKey);
+  const targetDay = base.getUTCDay();
   const windows: Array<{ start: Date; end: Date }> = [];
 
   for (const period of openingHours.periods) {
@@ -87,7 +74,7 @@ function getOpenWindowsForDate(
 
 function inferLocalSpecialWindow(place: NearbyPlace, dateKey: string) {
   const label = `${place.name} ${place.address}`.toLowerCase();
-  const base = dayStart(dateKey);
+  const base = wallClockDayStart(dateKey);
 
   if (label.includes("night market") || label.includes("pasar malam")) {
     return {
@@ -144,7 +131,7 @@ function getPreferredWindows(place: NearbyPlace, dateKey: string) {
     };
   }
 
-  const base = dayStart(dateKey);
+  const base = wallClockDayStart(dateKey);
   return {
     windows: [
       {
@@ -165,20 +152,24 @@ function findSlotInWindow(
   durationMinutes: number,
   activities: ApiActivity[],
   dateKey: string,
+  timeZone: string,
 ) {
+  const dayStartAt = wallClockDayStart(dateKey);
+  const dayEndAt = addDays(dayStartAt, 1);
   const dayActivities = activities
-    .filter((activity) => {
-      const activityStart = new Date(activity.startTime);
-      const activityEnd = new Date(activity.endTime);
-      const dayStartAt = dayStart(dateKey);
-      const dayEndAt = addDays(dayStartAt, 1);
-      return activityStart < dayEndAt && activityEnd > dayStartAt;
-    })
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    .map((activity) => ({
+      start: wallClockDate(activity.startTime, timeZone),
+      end: wallClockDate(activity.endTime, timeZone),
+    }))
+    .filter(
+      (activity) =>
+        activity.start < dayEndAt && activity.end > dayStartAt,
+    )
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
 
   const candidates: Date[] = [window.start];
   for (const activity of dayActivities) {
-    candidates.push(addMinutes(new Date(activity.endTime), 15));
+    candidates.push(addMinutes(activity.end, 15));
   }
 
   for (const candidate of candidates) {
@@ -187,12 +178,7 @@ function findSlotInWindow(
     if (end > window.end) continue;
 
     const overlaps = dayActivities.some((activity) =>
-      timeRangesOverlap(
-        candidate,
-        end,
-        new Date(activity.startTime),
-        new Date(activity.endTime),
-      ),
+      timeRangesOverlap(candidate, end, activity.start, activity.end),
     );
     if (!overlaps) {
       return { start: candidate, end };
@@ -207,7 +193,7 @@ export function getOpeningHoursLabel(
   dateKey: string,
 ) {
   if (!openingHours?.weekdayText?.length) return null;
-  const dayIndex = dayStart(dateKey).getDay();
+  const dayIndex = wallClockDayStart(dateKey).getUTCDay();
   return openingHours.weekdayText[dayIndex] ?? null;
 }
 
@@ -219,6 +205,7 @@ function isClosedOnDate(
   return label ? /closed/i.test(label) : false;
 }
 
+// `start` and `end` are wall-clock Dates (see `wallClockFromLocal`).
 export function isVisitWithinOpeningHours(
   place: NearbyPlace,
   start: Date,
@@ -252,17 +239,24 @@ export function suggestRecommendationTimeSlot(options: {
   dateKey: string;
   activities: ApiActivity[];
   durationMinutes: number;
+  timeZone?: string;
 }): RecommendationTimeSlot {
-  const { place, dateKey, activities, durationMinutes } = options;
+  const {
+    place,
+    dateKey,
+    activities,
+    durationMinutes,
+    timeZone = "UTC",
+  } = options;
   const { windows, note } = getPreferredWindows(place, dateKey);
   const hoursLabel = getOpeningHoursLabel(place.openingHours, dateKey);
 
   if (windows.length === 0) {
-    const fallbackStart = applyTime(dayStart(dateKey), "0900");
+    const fallbackStart = applyTime(wallClockDayStart(dateKey), "0900");
     const fallbackEnd = addMinutes(fallbackStart, durationMinutes);
     return {
-      startTime: toDateTimeLocalValue(fallbackStart),
-      endTime: toDateTimeLocalValue(fallbackEnd),
+      startTime: wallClockToLocal(fallbackStart),
+      endTime: wallClockToLocal(fallbackEnd),
       scheduleNote: hoursLabel
         ? `Closed on this day (${hoursLabel}). Pick another day or time.`
         : "Opening hours unavailable for this day.",
@@ -271,7 +265,13 @@ export function suggestRecommendationTimeSlot(options: {
   }
 
   for (const window of windows) {
-    const slot = findSlotInWindow(window, durationMinutes, activities, dateKey);
+    const slot = findSlotInWindow(
+      window,
+      durationMinutes,
+      activities,
+      dateKey,
+      timeZone,
+    );
     if (!slot) continue;
 
     const withinOpeningHours = fitsWithinWindow(slot.start, slot.end, window);
@@ -286,8 +286,8 @@ export function suggestRecommendationTimeSlot(options: {
       .join(" ");
 
     return {
-      startTime: toDateTimeLocalValue(slot.start),
-      endTime: toDateTimeLocalValue(slot.end),
+      startTime: wallClockToLocal(slot.start),
+      endTime: wallClockToLocal(slot.end),
       scheduleNote: scheduleNote || undefined,
       withinOpeningHours,
     };
@@ -297,10 +297,8 @@ export function suggestRecommendationTimeSlot(options: {
   const start = firstWindow.start;
   const end = addMinutes(start, Math.min(durationMinutes, 90));
   return {
-    startTime: toDateTimeLocalValue(start),
-    endTime: toDateTimeLocalValue(
-      end > firstWindow.end ? firstWindow.end : end,
-    ),
+    startTime: wallClockToLocal(start),
+    endTime: wallClockToLocal(end > firstWindow.end ? firstWindow.end : end),
     scheduleNote: [
       note,
       hoursLabel ? `Hours: ${hoursLabel}` : null,

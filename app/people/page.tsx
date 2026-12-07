@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Compass, Share2 } from "lucide-react";
 import Link from "next/link";
 import PeopleDirectory from "@/components/people-directory";
-import { fetchApiServer, getSession } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import type { ApiUser } from "@/types/api";
 
 export const metadata = {
@@ -15,12 +15,7 @@ export default async function PeoplePage() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  let user: ApiUser = session;
-  try {
-    user = await fetchApiServer<ApiUser>("/api/auth/me");
-  } catch {
-    user = session;
-  }
+  const user: ApiUser = session;
 
   return (
     <main className='page-shell min-w-0 space-y-6 py-8 sm:py-10'>

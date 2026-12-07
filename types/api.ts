@@ -377,6 +377,7 @@ export interface SharedTrip {
   endDate: string;
   isDraft?: boolean;
   destinationCity: string | null;
+  timeZone?: string | null;
   locations: {
     id: string;
     locationTitle: string;
@@ -418,12 +419,22 @@ export interface ApiFollowerTripsResponse {
   trips: ApiFollowerTripSummary[];
 }
 
+export type AiActivityKind =
+  | "activity"
+  | "food"
+  | "prayer"
+  | "transport"
+  | "lodging"
+  | "other";
+
 export interface AiDraftActivity {
   title: string;
   description?: string | null;
   address?: string | null;
   startTime: string;
   endTime: string;
+  placeId?: string | null;
+  kind?: AiActivityKind | null;
 }
 
 export interface AiDraftDay {
@@ -494,6 +505,37 @@ export interface AiTripDraft {
   halalNotes?: string | null;
   budget?: AiDraftBudget;
   expenses?: AiDraftExpense[];
+}
+
+export type AiValidationIssueCode =
+  | "INVALID_DATE"
+  | "INVALID_TIME"
+  | "ACTIVITY_OVERLAP"
+  | "TRAVEL_TIME_CONFLICT"
+  | "PLACE_NOT_VERIFIED"
+  | "OUTSIDE_OPENING_HOURS"
+  | "PRAYER_CONFLICT"
+  | "JUMMAH_CONFLICT"
+  | "MISSING_RETURN_JOURNEY";
+
+export interface AiValidationIssue {
+  code: AiValidationIssueCode;
+  message: string;
+  severity: "error" | "warning";
+  day?: string;
+  activityTitle?: string;
+}
+
+export interface AiItineraryValidation {
+  valid: boolean;
+  errors: AiValidationIssue[];
+  warnings: AiValidationIssue[];
+  stats: {
+    days: number;
+    activities: number;
+    verified: number;
+    unverified: number;
+  };
 }
 
 export type AiRevisionOperation =

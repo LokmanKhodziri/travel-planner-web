@@ -6,7 +6,7 @@ import ProfileAvatar from "@/components/profile-avatar";
 import ProfileForm from "@/components/profile-form";
 import FeedbackButton from "@/components/feedback-button";
 import { Button } from "@/components/ui/button";
-import { fetchApiServer, getSession } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { formatTimezoneLabel } from "@/lib/timezones";
 import { formatDate } from "@/lib/utils";
 import type { ApiUser } from "@/types/api";
@@ -58,13 +58,7 @@ export default async function ProfilePage() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  let user: ApiUser = session;
-
-  try {
-    user = await fetchApiServer<ApiUser>("/api/auth/me");
-  } catch {
-    user = session;
-  }
+  const user: ApiUser = session;
 
   const stats = user.stats ?? {
     trips: 0,

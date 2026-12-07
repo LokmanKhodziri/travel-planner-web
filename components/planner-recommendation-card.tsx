@@ -16,13 +16,28 @@ interface PlannerRecommendationCardProps {
   dayLabel: string;
   startTime: string;
   endTime: string;
+  timeZone?: string | null;
   scheduleMeta: RecommendationScheduleMeta;
   submitting: boolean;
   onAdd: () => void;
   onUpdateTime: (field: "startTime" | "endTime", value: string) => void;
 }
 
-function formatTimeRange(startTime: string, endTime: string) {
+function inputTime(value: string) {
+  // Recommendation times are trip-local `datetime-local` values.
+  const match = /[T ](\d{2}:\d{2})/.exec(value);
+  return match?.[1] ?? null;
+}
+
+function formatTimeRange(
+  startTime: string,
+  endTime: string,
+  timeZone?: string | null,
+) {
+  const startLabel = inputTime(startTime);
+  const endLabel = inputTime(endTime);
+  if (startLabel && endLabel) return `${startLabel} – ${endLabel}`;
+
   const start = new Date(startTime);
   const end = new Date(endTime);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
@@ -31,6 +46,7 @@ function formatTimeRange(startTime: string, endTime: string) {
   const timeFmt: Intl.DateTimeFormatOptions = {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: timeZone || undefined,
   };
   return `${start.toLocaleTimeString("en-GB", timeFmt)} – ${end.toLocaleTimeString("en-GB", timeFmt)}`;
 }
@@ -40,6 +56,7 @@ export default function PlannerRecommendationCard({
   dayLabel,
   startTime,
   endTime,
+  timeZone,
   scheduleMeta,
   submitting,
   onAdd,
@@ -101,7 +118,7 @@ export default function PlannerRecommendationCard({
 
       <div className='mt-3 flex flex-wrap items-center gap-2'>
         <span className='rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800'>
-          {formatTimeRange(startTime, endTime)}
+          {formatTimeRange(startTime, endTime, timeZone)}
         </span>
         <button
           type='button'

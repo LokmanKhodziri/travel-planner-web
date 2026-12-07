@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, MapPin, Route } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { formatDateOnly } from "@/lib/trip-dates";
 
 interface SharedPlanCardProps {
   href: string;
@@ -78,8 +78,8 @@ export default function SharedPlanCard({
           <CalendarDays className='h-3.5 w-3.5 shrink-0' />
           {plan.isDraft
             ? "Draft plan · dates not set"
-            : `${formatDate(new Date(plan.startDate))} – ${formatDate(
-                new Date(plan.endDate),
+            : `${formatDateOnly(plan.startDate)} – ${formatDateOnly(
+                plan.endDate,
               )}`}
         </p>
         {plan.destinationCity && (

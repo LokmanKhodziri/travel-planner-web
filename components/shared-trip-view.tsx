@@ -29,24 +29,24 @@ function formatDate(value: string) {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Asia/Kuala_Lumpur",
+    timeZone: "UTC",
   });
 }
 
-function formatDay(value: string) {
+function formatDay(value: string, timeZone: string) {
   return new Date(value).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: "Asia/Kuala_Lumpur",
+    timeZone,
   });
 }
 
-function formatTime(value: string) {
+function formatTime(value: string, timeZone: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Kuala_Lumpur",
+    timeZone,
   });
 }
 
@@ -66,6 +66,7 @@ export default function SharedTripView({
   copySource?: { username: string; tripId: string };
 }) {
   const router = useRouter();
+  const timeZone = trip.timeZone ?? "UTC";
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [suggestionContext, setSuggestionContext] = useState<{
@@ -95,7 +96,7 @@ export default function SharedTripView({
       const dayNumber = days.size + 1;
       days.set(dateKey, {
         dateKey,
-        label: trip.isDraft ? `Day ${dayNumber}` : formatDay(activity.startTime),
+        label: trip.isDraft ? `Day ${dayNumber}` : formatDay(activity.startTime, timeZone),
         activities: [activity],
       });
     }
@@ -172,6 +173,7 @@ export default function SharedTripView({
             src={trip.imageUrl}
             alt={trip.title}
             fill
+            sizes='100vw'
             priority
             className='object-cover'
             unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
@@ -293,8 +295,8 @@ export default function SharedTripView({
                       </p>
                       <p className='flex items-center gap-1 text-xs text-gray-500'>
                         <Clock className='h-3.5 w-3.5' />
-                        {formatTime(activity.startTime)} –{" "}
-                        {formatTime(activity.endTime)}
+                        {formatTime(activity.startTime, timeZone)} –{" "}
+                        {formatTime(activity.endTime, timeZone)}
                       </p>
                     </div>
                     {activity.address && (

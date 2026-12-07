@@ -12,23 +12,22 @@ import {
   isTripUpcoming,
   localDateKey,
 } from "@/lib/trip-dates";
+import { plannerDateKey } from "@/lib/planner-dates";
 import { MapPin, PlusIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function TripsPage() {
-  const session = await getSession();
+  const [session, tripList] = await Promise.all([
+    getSession(),
+    fetchApiServer<ApiTrip[]>("/api/trips").catch(() => [] as ApiTrip[]),
+  ]);
 
   if (!session) {
     redirect("/login");
   }
 
-  let trips: ApiTrip[] = [];
-  try {
-    trips = await fetchApiServer<ApiTrip[]>("/api/trips");
-  } catch {
-    trips = [];
-  }
+  const trips: ApiTrip[] = tripList;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -38,21 +37,28 @@ export default async function TripsPage() {
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
   );
 
+  const tripDay = (trip: ApiTrip) =>
+    new Date(
+      `${plannerDateKey(new Date(), trip.timeZone ?? "UTC")}T12:00:00`,
+    );
   const draftTrips = sortedTrips.filter((trip) => trip.isDraft === true);
   const activeTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripActiveOnDate(trip, today),
+    (trip) => !trip.isDraft && isTripActiveOnDate(trip, tripDay(trip)),
   );
   const upcomingTrips = sortedTrips.filter(
-    (trip) => !trip.isDraft && isTripUpcoming(trip, today),
+    (trip) => !trip.isDraft && isTripUpcoming(trip, tripDay(trip)),
   );
   const pastTrips = sortedTrips
-    .filter((trip) => !trip.isDraft && isTripPast(trip, today))
+    .filter((trip) => !trip.isDraft && isTripPast(trip, tripDay(trip)))
     .sort(
       (a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime(),
     );
 
   const primaryActiveTrip = activeTrips[0] ?? null;
   const otherActiveTrips = activeTrips.slice(1);
+  const activeTripTodayKey = primaryActiveTrip
+    ? plannerDateKey(new Date(), primaryActiveTrip.timeZone ?? "UTC")
+    : todayKey;
 
   let activeTripDetail:
     | (ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] })
@@ -60,24 +66,22 @@ export default async function TripsPage() {
   let activeTripPrayerTimes: PrayerTimings | null = null;
 
   if (primaryActiveTrip) {
-    try {
-      activeTripDetail = await fetchApiServer<
+    const tripId = primaryActiveTrip.id;
+    const [detail, prayers] = await Promise.all([
+      fetchApiServer<
         ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
-      >(`/api/trips/${primaryActiveTrip.id}`);
-
-      if (activeTripDetail.locations.length > 0) {
-        activeTripPrayerTimes = await fetchApiServer<PrayerTimings>(
-          `/api/trips/${primaryActiveTrip.id}/prayer-times?date=${encodeURIComponent(todayKey)}`,
-        );
-      }
-    } catch {
-      activeTripDetail = null;
-      activeTripPrayerTimes = null;
-    }
+      >(`/api/trips/${tripId}`).catch(() => null),
+      fetchApiServer<PrayerTimings>(
+        `/api/trips/${tripId}/prayer-times?date=${encodeURIComponent(activeTripTodayKey)}`,
+      ).catch(() => null),
+    ]);
+    activeTripDetail = detail;
+    activeTripPrayerTimes =
+      detail && detail.locations.length > 0 ? prayers : null;
   }
 
   return (
-    <div className='page-shell space-y-8 py-10'>
+    <main className='page-shell space-y-8 py-10'>
       <PageHeader
         eyebrow='Your journeys'
         title='My Trips'
@@ -164,7 +168,7 @@ export default async function TripsPage() {
                 <TodayTripHighlight
                   trip={activeTripDetail}
                   prayerTimes={activeTripPrayerTimes}
-                  todayKey={todayKey}
+                  todayKey={activeTripTodayKey}
                 />
               ) : primaryActiveTrip ? (
                 <Link href={`/trips/${primaryActiveTrip.id}`}>
@@ -241,7 +245,7 @@ export default async function TripsPage() {
             )}
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

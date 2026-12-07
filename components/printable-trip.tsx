@@ -29,18 +29,20 @@ function dateKeysBetween(startDate: string, endDate: string) {
 }
 
 function formatDayLabel(key: string) {
-  return new Date(`${key}T12:00:00`).toLocaleDateString("en-GB", {
+  return new Date(`${key}T12:00:00Z`).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
-function formatTime(value: string) {
+function formatTime(value: string, timeZone: string) {
   return new Date(value).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
 }
 
@@ -53,8 +55,12 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([api.getTripShell(tripId), api.getActivities(tripId)])
-      .then(([loadedTrip, loadedActivities]) => {
+    api
+      .getTripShell(tripId)
+      .then(async (loadedTrip) => {
+        if (cancelled) return;
+        const loadedActivities =
+          loadedTrip.activities ?? (await api.getActivities(tripId));
         if (cancelled) return;
         setTrip(loadedTrip);
         setActivities(loadedActivities);
@@ -97,12 +103,12 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
   const days = dateKeysBetween(trip.startDate, trip.endDate);
   const dateLabel = trip.isDraft
     ? `Draft plan · ${days.length}-day plan · dates not set`
-    : `${new Date(`${trip.startDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
+    : `${new Date(`${trip.startDate.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
         "en-GB",
-        { day: "numeric", month: "long", year: "numeric" },
-      )} – ${new Date(`${trip.endDate.slice(0, 10)}T12:00:00`).toLocaleDateString(
+        { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+      )} – ${new Date(`${trip.endDate.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
         "en-GB",
-        { day: "numeric", month: "long", year: "numeric" },
+        { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
       )}`;
 
   return (
@@ -183,8 +189,15 @@ export default function PrintableTrip({ tripId }: PrintableTripProps) {
                       >
                         <div className="flex flex-wrap items-baseline gap-x-3">
                           <span className="text-sm font-semibold text-blue-700">
-                            {formatTime(activity.startTime)} –{" "}
-                            {formatTime(activity.endTime)}
+                            {formatTime(
+                              activity.startTime,
+                              trip.timeZone ?? "UTC",
+                            )}{" "}
+                            –{" "}
+                            {formatTime(
+                              activity.endTime,
+                              trip.timeZone ?? "UTC",
+                            )}
                           </span>
                           <span className="font-semibold text-gray-900">
                             {activity.title}

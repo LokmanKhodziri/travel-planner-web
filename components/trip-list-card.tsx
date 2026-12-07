@@ -1,7 +1,12 @@
 import DeleteTripButton from "@/components/delete-trip-button";
 import TripCoverCredit from "@/components/trip-cover-credit";
 import type { ApiTrip } from "@/types/api";
-import { getTotalTripDays, getTripDayNumber } from "@/lib/trip-dates";
+import {
+  formatDateOnly,
+  getTotalTripDays,
+  getTripDayNumber,
+} from "@/lib/trip-dates";
+import { plannerDateKey } from "@/lib/planner-dates";
 import { isUnoptimizedTripImage } from "@/lib/trip-image";
 import {
   ArrowRight,
@@ -23,7 +28,11 @@ export default function TripListCard({
   variant = "default",
 }: TripListCardProps) {
   const today = new Date();
-  const dayNumber = getTripDayNumber(trip.startDate, today);
+  const todayKey = plannerDateKey(today, trip.timeZone ?? "UTC");
+  const dayNumber = getTripDayNumber(
+    trip.startDate,
+    new Date(`${todayKey}T12:00:00`),
+  );
   const totalDays = getTotalTripDays(trip.startDate, trip.endDate);
   const isActive = variant === "active";
   const isDraft = trip.isDraft === true;
@@ -42,6 +51,7 @@ export default function TripListCard({
                 src={trip.imageUrl}
                 alt={trip.title}
                 fill
+                sizes='(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
                 unoptimized={isUnoptimizedTripImage(trip.imageUrl)}
                 className='object-cover transition duration-700 group-hover:scale-105'
               />
@@ -91,12 +101,12 @@ export default function TripListCard({
                   "Dates not set"
                 ) : (
                   <>
-                    {new Date(trip.startDate).toLocaleDateString(undefined, {
+                    {formatDateOnly(trip.startDate, {
                       day: "numeric",
                       month: "short",
                     })}{" "}
                     –{" "}
-                    {new Date(trip.endDate).toLocaleDateString(undefined, {
+                    {formatDateOnly(trip.endDate, {
                       day: "numeric",
                       month: "short",
                     })}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useHydrated } from "@/lib/use-hydrated";
-import { clearOfflinePages } from "@/lib/auth-actions";
+import { clearPrivateOfflineData } from "@/lib/auth-actions";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { AlertTriangle } from "lucide-react";
@@ -31,7 +31,7 @@ export default function DeleteAccountCard({
         confirm,
         ...(hasPassword ? { password } : {}),
       });
-      clearOfflinePages();
+      clearPrivateOfflineData();
       window.location.replace("/?account=deleted");
     } catch (err) {
       setError(
@@ -43,9 +43,9 @@ export default function DeleteAccountCard({
   }
 
   return (
-    <Card className='border-red-200'>
+    <Card className='border-destructive/30'>
       <CardHeader>
-        <CardTitle className='flex items-center gap-2 text-red-700'>
+        <CardTitle className='flex items-center gap-2 text-destructive'>
           <AlertTriangle className='h-4 w-4' />
           Danger zone
         </CardTitle>

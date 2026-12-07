@@ -59,6 +59,10 @@ test("login, dashboard, travelers and trip pages have no serious or critical acc
   await signUp(page, email);
   const dashboardViolations = await audit(page, "dashboard");
 
+  await page.goto("/trips/new");
+  await page.waitForTimeout(1200);
+  const newTripViolations = await audit(page, "new trip");
+
   const meResponse = await page.request.get(`${API_URL}/api/auth/me`);
   expect(meResponse.ok()).toBeTruthy();
   const me = (await meResponse.json()) as { username?: string | null };
@@ -92,6 +96,7 @@ test("login, dashboard, travelers and trip pages have no serious or critical acc
   const blockers = [
     ...loginViolations,
     ...dashboardViolations,
+    ...newTripViolations,
     ...peopleViolations,
     ...profileViolations,
     ...tripViolations,
