@@ -12,6 +12,7 @@ import {
   isTripUpcoming,
   localDateKey,
 } from "@/lib/trip-dates";
+import { plannerDateKey } from "@/lib/planner-dates";
 import { MapPin, PlusIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -51,6 +52,9 @@ export default async function TripsPage() {
 
   const primaryActiveTrip = activeTrips[0] ?? null;
   const otherActiveTrips = activeTrips.slice(1);
+  const activeTripTodayKey = primaryActiveTrip
+    ? plannerDateKey(new Date(), primaryActiveTrip.timeZone ?? "UTC")
+    : todayKey;
 
   let activeTripDetail:
     | (ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] })
@@ -58,20 +62,18 @@ export default async function TripsPage() {
   let activeTripPrayerTimes: PrayerTimings | null = null;
 
   if (primaryActiveTrip) {
-    try {
-      activeTripDetail = await fetchApiServer<
+    const tripId = primaryActiveTrip.id;
+    const [detail, prayers] = await Promise.all([
+      fetchApiServer<
         ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
-      >(`/api/trips/${primaryActiveTrip.id}`);
-
-      if (activeTripDetail.locations.length > 0) {
-        activeTripPrayerTimes = await fetchApiServer<PrayerTimings>(
-          `/api/trips/${primaryActiveTrip.id}/prayer-times?date=${encodeURIComponent(todayKey)}`,
-        );
-      }
-    } catch {
-      activeTripDetail = null;
-      activeTripPrayerTimes = null;
-    }
+      >(`/api/trips/${tripId}`).catch(() => null),
+      fetchApiServer<PrayerTimings>(
+        `/api/trips/${tripId}/prayer-times?date=${encodeURIComponent(activeTripTodayKey)}`,
+      ).catch(() => null),
+    ]);
+    activeTripDetail = detail;
+    activeTripPrayerTimes =
+      detail && detail.locations.length > 0 ? prayers : null;
   }
 
   return (
@@ -162,7 +164,7 @@ export default async function TripsPage() {
                 <TodayTripHighlight
                   trip={activeTripDetail}
                   prayerTimes={activeTripPrayerTimes}
-                  todayKey={todayKey}
+                  todayKey={activeTripTodayKey}
                 />
               ) : primaryActiveTrip ? (
                 <Link href={`/trips/${primaryActiveTrip.id}`}>

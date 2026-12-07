@@ -60,20 +60,18 @@ export default async function DashboardPage() {
     : null;
 
   if (todayTrips[0] && selectedTodayKey) {
-    try {
-      todayTripDetail = await fetchApiServer<
+    const tripId = todayTrips[0].id;
+    const [detail, prayers] = await Promise.all([
+      fetchApiServer<
         ApiTrip & { locations: ApiLocation[]; activities: ApiActivity[] }
-      >(`/api/trips/${todayTrips[0].id}`);
-
-      if (todayTripDetail.locations.length > 0) {
-        todayPrayerTimes = await fetchApiServer<PrayerTimings>(
-          `/api/trips/${todayTrips[0].id}/prayer-times?date=${encodeURIComponent(selectedTodayKey)}`,
-        );
-      }
-    } catch {
-      todayTripDetail = null;
-      todayPrayerTimes = null;
-    }
+      >(`/api/trips/${tripId}`).catch(() => null),
+      fetchApiServer<PrayerTimings>(
+        `/api/trips/${tripId}/prayer-times?date=${encodeURIComponent(selectedTodayKey)}`,
+      ).catch(() => null),
+    ]);
+    todayTripDetail = detail;
+    todayPrayerTimes =
+      detail && detail.locations.length > 0 ? prayers : null;
   }
 
   const stats = [
