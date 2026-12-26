@@ -612,9 +612,32 @@ export interface AiBillScanResult {
   confidence: "high" | "medium" | "low";
 }
 
+export type HalalVerdict = "contains_haram" | "doubtful" | "no_haram_found";
+
+export interface HalalScanFlag {
+  id: string;
+  category: "haram" | "doubtful";
+  term: string;
+  reason: string;
+}
+
+export interface HalalLabelScanResult {
+  verdict: HalalVerdict;
+  productName: string | null;
+  ingredientsText: string;
+  ingredientsTextEnglish: string | null;
+  flags: HalalScanFlag[];
+  halalLogo: {
+    detected: boolean;
+    detail: string | null;
+  };
+  textQuality: "good" | "partial";
+}
+
 export interface AiStatus {
   configured: boolean;
   model: string;
+  visionConfigured?: boolean;
 }
 
 export interface ApiFeedTrip {
