@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { saveNearbyPlaces } from "@/lib/offline-pack";
 import type {
@@ -23,6 +24,7 @@ import {
   MapPin,
   RefreshCw,
   Route,
+  ScanLine,
   ShieldAlert,
 } from "lucide-react";
 
@@ -869,6 +871,23 @@ export default function NearbyPlacesPanel({
               />
             </TabsContent>
             <TabsContent value='halal' className='mt-4'>
+              <div className='mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-semibold text-foreground'>
+                    Check packaged food
+                  </p>
+                  <p className='mt-0.5 text-xs leading-5 text-muted-foreground'>
+                    Scan a label or search by brand, product or barcode for
+                    pork, alcohol and additives that need verification.
+                  </p>
+                </div>
+                <Button asChild size='sm' variant='outline' className='gap-2'>
+                  <Link href='/halal-scanner'>
+                    <ScanLine className='h-4 w-4' />
+                    Open halal scanner
+                  </Link>
+                </Button>
+              </div>
               <PlaceList
                 places={halal}
                 emptyMessage='No Halal restaurants found in this radius.'

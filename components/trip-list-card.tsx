@@ -63,7 +63,7 @@ export default function TripListCard({
             <div className='absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent' />
 
             {isActive && (
-              <span className='absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-saffron px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-ink shadow-sm'>
+              <span className='absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-saffron px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#17241f] shadow-sm'>
                 <Sparkles className='h-3 w-3' />
                 Active now
               </span>

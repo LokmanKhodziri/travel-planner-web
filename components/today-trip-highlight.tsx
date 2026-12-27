@@ -293,7 +293,7 @@ export default function TodayTripHighlight({
                           Now
                         </span>
                       ) : isNext ? (
-                        <span className='shrink-0 rounded-full bg-saffron px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink'>
+                        <span className='shrink-0 rounded-full bg-saffron px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#17241f]'>
                           Next
                         </span>
                       ) : null}

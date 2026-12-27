@@ -48,6 +48,8 @@ import type {
   AiBudgetTier,
   BudgetTier,
   AiBillScanResult,
+  HalalLabelScanResult,
+  HalalProductSearchResponse,
   AiItineraryRevision,
   AiRevisionOperation,
 } from "@/types/api";
@@ -688,6 +690,16 @@ export const api = {
         body: file,
       },
     ),
+  searchHalalProducts: (query: string) =>
+    fetchApi<HalalProductSearchResponse>(
+      `/api/halal/products/search?q=${encodeURIComponent(query)}`,
+    ),
+  scanHalalLabel: (file: Blob) =>
+    fetchApi<{ result: HalalLabelScanResult }>("/api/ai/halal/scan", {
+      method: "POST",
+      headers: { "Content-Type": file.type || "image/jpeg" },
+      body: file,
+    }),
   parseAiBillText: (tripId: string, text: string) =>
     fetchApi<{ expense: AiBillScanResult }>(
       `/api/ai/trips/${encodeURIComponent(tripId)}/expenses/parse-text`,

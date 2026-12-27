@@ -11,7 +11,7 @@ import type {
   ApiTrip,
   PrayerTimings,
 } from "@/types/api";
-import { ArrowRight, Globe2, MapIcon, PlusIcon } from "lucide-react";
+import { ArrowRight, Globe2, MapIcon, PlusIcon, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -145,6 +145,16 @@ export default async function DashboardPage() {
                 <Link href='/globe'>
                   <Globe2 className='h-4 w-4' />
                   Explore globe
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant='outline'
+                className='gap-2 border-white/25 bg-transparent text-[#f7f1e6] hover:bg-white/10 hover:text-[#f7f1e6]'
+              >
+                <Link href='/halal-scanner'>
+                  <ScanLine className='h-4 w-4' />
+                  Halal scanner
                 </Link>
               </Button>
             </div>
