@@ -634,6 +634,30 @@ export interface HalalLabelScanResult {
   textQuality: "good" | "partial";
 }
 
+export type HalalProductVerdict = HalalVerdict | "unknown";
+
+export interface HalalProductSearchItem {
+  code: string;
+  name: string;
+  brand: string | null;
+  imageUrl: string | null;
+  imageUrlLarge: string | null;
+  ingredientsText: string | null;
+  ingredientsTextEnglish: string | null;
+  halalLabels: string[];
+  countries: string[];
+  verdict: HalalProductVerdict;
+  flags: HalalScanFlag[];
+}
+
+export interface HalalProductSearchResponse {
+  query: string;
+  mode: "search" | "barcode";
+  count: number;
+  pageSize: number;
+  items: HalalProductSearchItem[];
+}
+
 export interface AiStatus {
   configured: boolean;
   model: string;

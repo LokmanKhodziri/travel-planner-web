@@ -2,56 +2,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Camera,
-  CheckCircle2,
-  ImagePlus,
-  Loader2,
-  ScanLine,
-  ShieldAlert,
-} from "lucide-react";
+import { Camera, ImagePlus, Loader2, ScanLine } from "lucide-react";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { compressImage } from "@/lib/image-compress";
 import { Button } from "@/components/ui/button";
-import type { HalalLabelScanResult, HalalVerdict } from "@/types/api";
-
-const VERDICT_CONTENT: Record<
-  HalalVerdict,
-  {
-    title: string;
-    message: string;
-    panel: string;
-    accent: string;
-    Icon: typeof ShieldAlert;
-  }
-> = {
-  contains_haram: {
-    title: "Prohibited ingredients detected",
-    message:
-      "The label lists ingredients that are not halal. Avoid this product.",
-    panel: "border-destructive/30 bg-destructive/10",
-    accent: "text-destructive",
-    Icon: ShieldAlert,
-  },
-  doubtful: {
-    title: "Needs verification",
-    message:
-      "Some ingredients may be animal-derived or contain alcohol, and the label does not confirm the source. Check with the brand or a recognised halal certifier.",
-    panel: "border-saffron/40 bg-accent/60",
-    accent: "text-accent-foreground",
-    Icon: AlertTriangle,
-  },
-  no_haram_found: {
-    title: "No prohibited ingredients detected",
-    message:
-      "The screened text does not list pork, alcohol or the source-dependent ingredients we flag. This is not a halal certification.",
-    panel: "border-primary/30 bg-primary/5",
-    accent: "text-primary",
-    Icon: CheckCircle2,
-  },
-};
+import HalalResultCard from "@/components/halal-result-card";
+import type { HalalLabelScanResult } from "@/types/api";
 
 export default function HalalLabelScanner() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -108,7 +65,7 @@ export default function HalalLabelScanner() {
           </span>
           <div className='min-w-0'>
             <h2 className='font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl'>
-              Halal label scanner
+              Scan a label
             </h2>
             <p className='mt-1 max-w-2xl text-sm leading-6 text-muted-foreground'>
               Photograph the ingredients panel on packaged food. We screen the
@@ -217,109 +174,27 @@ export default function HalalLabelScanner() {
               </p>
             )}
 
-            {result && <ResultPanel result={result} />}
+            {result && (
+              <HalalResultCard
+                verdict={result.verdict}
+                eyebrow={result.productName}
+                flags={result.flags}
+                ingredientsText={result.ingredientsText}
+                ingredientsTextEnglish={result.ingredientsTextEnglish}
+                textQuality={result.textQuality}
+                logo={{
+                  detected: result.halalLogo.detected,
+                  detectedTitle: "Halal logo detected.",
+                  detectedDetail: result.halalLogo.detail,
+                  missingText:
+                    "No halal certification logo was recognised in this photo.",
+                }}
+                announce
+              />
+            )}
           </div>
         </div>
       )}
     </section>
-  );
-}
-
-function ResultPanel({ result }: { result: HalalLabelScanResult }) {
-  const content = VERDICT_CONTENT[result.verdict];
-  const Icon = content.Icon;
-
-  return (
-    <div
-      role='status'
-      aria-live='polite'
-      className={`rounded-xl border p-3 sm:p-4 ${content.panel}`}
-    >
-      <div className='flex items-start gap-2.5'>
-        <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${content.accent}`} />
-        <div className='min-w-0'>
-          {result.productName && (
-            <p className='break-words text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'>
-              {result.productName}
-            </p>
-          )}
-          <h3 className={`font-semibold ${content.accent}`}>{content.title}</h3>
-          <p className='mt-1 text-sm leading-6 text-foreground/85'>
-            {content.message}
-          </p>
-        </div>
-      </div>
-
-      {result.textQuality === "partial" && (
-        <p className='mt-3 rounded-lg bg-accent/70 px-2.5 py-1.5 text-xs leading-5 text-accent-foreground'>
-          Some parts of the label were hard to read. Check the extracted text
-          and the full packaging.
-        </p>
-      )}
-
-      {result.flags.length > 0 && (
-        <ul className='mt-3 space-y-2'>
-          {result.flags.map((flag) => (
-            <li
-              key={`${flag.category}-${flag.id}`}
-              className='rounded-lg border border-border bg-background/75 p-2.5'
-            >
-              <div className='flex flex-wrap items-center gap-1.5'>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    flag.category === "haram"
-                      ? "bg-destructive/15 text-destructive"
-                      : "bg-accent text-accent-foreground"
-                  }`}
-                >
-                  {flag.category === "haram" ? "Avoid" : "Verify"}
-                </span>
-                <span className='break-words text-sm font-semibold text-foreground'>
-                  {flag.term}
-                </span>
-              </div>
-              <p className='mt-1 text-xs leading-5 text-muted-foreground'>
-                {flag.reason}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {result.halalLogo.detected ? (
-        <p className='mt-3 rounded-lg border border-primary/25 bg-primary/5 p-2.5 text-xs leading-5 text-foreground'>
-          <strong>Halal logo detected.</strong> Check that the certifying body
-          is recognised where you are and that the logo belongs to this product.
-          {result.halalLogo.detail
-            ? ` Marking seen: ${result.halalLogo.detail}.`
-            : ""}
-        </p>
-      ) : (
-        <p className='mt-3 text-xs leading-5 text-muted-foreground'>
-          No halal certification logo was recognised in this photo.
-        </p>
-      )}
-
-      <details className='mt-3 rounded-lg border border-border bg-background/70 p-2.5'>
-        <summary className='cursor-pointer text-xs font-medium text-foreground'>
-          Show what the scanner read
-        </summary>
-        <div className='mt-2 space-y-2'>
-          <p className='whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground'>
-            {result.ingredientsText || "No label text was extracted."}
-          </p>
-          {result.ingredientsTextEnglish && (
-            <>
-              <p className='text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'>
-                English reading
-              </p>
-              <p className='whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground'>
-                {result.ingredientsTextEnglish}
-              </p>
-            </>
-          )}
-        </div>
-      </details>
-    </div>
   );
 }

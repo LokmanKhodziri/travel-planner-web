@@ -874,17 +874,17 @@ export default function NearbyPlacesPanel({
               <div className='mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3'>
                 <div className='min-w-0'>
                   <p className='text-sm font-semibold text-foreground'>
-                    Check a packaged food label
+                    Check packaged food
                   </p>
                   <p className='mt-0.5 text-xs leading-5 text-muted-foreground'>
-                    Scan ingredients for pork, alcohol and additives that need
-                    verification.
+                    Scan a label or search by brand, product or barcode for
+                    pork, alcohol and additives that need verification.
                   </p>
                 </div>
                 <Button asChild size='sm' variant='outline' className='gap-2'>
                   <Link href='/halal-scanner'>
                     <ScanLine className='h-4 w-4' />
-                    Open scanner
+                    Open halal scanner
                   </Link>
                 </Button>
               </div>

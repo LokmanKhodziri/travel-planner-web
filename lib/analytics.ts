@@ -25,6 +25,7 @@ export type AnalyticsEvent =
   | "ai_expenses_suggested"
   | "expense_bill_scanned"
   | "halal_label_scanned"
+  | "halal_product_searched"
   | "login_completed"
   | "signup_completed"
   | "trip_duplicated"
